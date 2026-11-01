@@ -1,0 +1,1086 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme.dart';
+import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../../services/firestore_service.dart';
+import '../../services/gamification_service.dart';
+import '../../widgets/gamification_sync.dart';
+import '../../widgets/glass_card.dart';
+import '../../widgets/waitlist_dialog.dart';
+
+class AICoachScreen extends ConsumerStatefulWidget {
+  const AICoachScreen({super.key});
+
+  @override
+  ConsumerState<AICoachScreen> createState() => _AICoachScreenState();
+}
+
+class _AICoachScreenState extends ConsumerState<AICoachScreen> {
+  final _inputController = TextEditingController();
+  final _scrollController = ScrollController();
+  final _responseBuffer = StringBuffer();
+
+  CoachMode _mode = CoachMode.essay;
+  bool _isInitializing = false; // submitted, awaiting first chunk
+  bool _isStreaming = false; // first chunk received, still receiving
+  String _streamedText = '';
+  String? _error;
+  bool _saved = false;
+
+  StreamSubscription<String>? _sub;
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _inputController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // ─── Submit ───────────────────────────────────────────────────────────────
+
+  Future<void> _submit() async {
+    final input = _inputController.text.trim();
+    if (input.isEmpty) {
+      _showEmptyInputSnack();
+      return;
+    }
+
+    _sub?.cancel();
+    _responseBuffer.clear();
+
+    setState(() {
+      _streamedText = '';
+      _isInitializing = true;
+      _isStreaming = false;
+      _error = null;
+      _saved = false;
+    });
+
+    // Scroll so the response area is about to come into view.
+    _scrollAfterFrame();
+
+    _sub = ref
+        .read(aiCoachServiceProvider)
+        .streamResponse(_mode, input)
+        .listen(
+          (chunk) {
+            _responseBuffer.write(chunk);
+            setState(() {
+              _streamedText = _responseBuffer.toString();
+              _isInitializing = false;
+              _isStreaming = true;
+            });
+            _scrollToBottom();
+          },
+          onDone: () {
+            setState(() => _isStreaming = false);
+            _persistSession(input, _responseBuffer.toString());
+          },
+          onError: (Object e) {
+            setState(() {
+              _isInitializing = false;
+              _isStreaming = false;
+              _error = _friendlyError(e);
+            });
+          },
+          cancelOnError: true,
+        );
+  }
+
+  void _stop() {
+    _sub?.cancel();
+    setState(() => _isStreaming = false);
+    if (_responseBuffer.isNotEmpty) {
+      _persistSession(_inputController.text.trim(), _responseBuffer.toString());
+    }
+  }
+
+  Future<void> _persistSession(String input, String response) async {
+    if (response.isEmpty) return;
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+    try {
+      await ref
+          .read(firestoreServiceProvider)
+          .saveCoachSession(
+            uid,
+            CoachSession(
+              mode: _mode,
+              input: input,
+              response: response,
+              timestamp: DateTime.now(),
+            ),
+          );
+      final fs = ref.read(firestoreServiceProvider);
+      await fs.addXp(uid, Gamification.xpPerCoachSession);
+      await maybeAwardBonusXp(fs, uid);
+      if (mounted) setState(() => _saved = true);
+    } catch (e) {
+      FirestoreService.logError('saveCoachSession', e);
+    }
+  }
+
+  void _showEmptyInputSnack() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Please enter text before submitting.'),
+        backgroundColor: AppColors.surfaceBright,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  static String _friendlyError(Object e) {
+    final msg = e.toString();
+    if (msg.contains('permission') || msg.contains('403')) {
+      return 'Firebase AI Logic is not enabled for this project.\n'
+          'Enable it in the Firebase Console → AI Logic → Google AI backend.';
+    }
+    if (msg.contains('network') || msg.contains('SocketException')) {
+      return 'Network error. Check your internet connection and try again.';
+    }
+    return 'Something went wrong. Please try again.';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _scrollAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+  }
+
+  // ─── Build ────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    final sessionsAsync = ref.watch(coachSessionsProvider);
+    final bool busy = _isInitializing || _isStreaming;
+    final bool hasResponse =
+        _streamedText.isNotEmpty || _isInitializing || _error != null;
+
+    final now = DateTime.now();
+    final monthlyCount =
+        sessionsAsync.valueOrNull
+            ?.where(
+              (s) =>
+                  s.timestamp.year == now.year &&
+                  s.timestamp.month == now.month,
+            )
+            .length ??
+        0;
+    final isGated = monthlyCount >= 3;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          _Header(mode: _mode),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Mode selector
+                  _ModeSelector(
+                    selected: _mode,
+                    enabled: !busy && !isGated,
+                    onSelect: (m) => setState(() {
+                      _mode = m;
+                      _streamedText = '';
+                      _responseBuffer.clear();
+                      _error = null;
+                      _saved = false;
+                    }),
+                  ),
+                  const SizedBox(height: 20),
+
+                  if (isGated)
+                    const _SessionGate()
+                  else ...[
+                    // Input
+                    _InputField(
+                      controller: _inputController,
+                      mode: _mode,
+                      enabled: !busy,
+                    ),
+                    const SizedBox(height: 8),
+                    const _SafetyNote(),
+                    const SizedBox(height: 16),
+
+                    // Submit / Stop
+                    _SubmitButton(
+                      isInitializing: _isInitializing,
+                      isStreaming: _isStreaming,
+                      mode: _mode,
+                      onSubmit: _submit,
+                      onStop: _stop,
+                    ),
+                  ],
+
+                  // Response area
+                  if (hasResponse) ...[
+                    const SizedBox(height: 28),
+                    _ResponseArea(
+                      text: _streamedText,
+                      mode: _mode,
+                      isInitializing: _isInitializing,
+                      isStreaming: _isStreaming,
+                      error: _error,
+                      saved: _saved,
+                    ),
+                  ],
+
+                  // Session history
+                  const SizedBox(height: 40),
+                  sessionsAsync.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (err, st) => const SizedBox.shrink(),
+                    data: (sessions) => sessions.isEmpty
+                        ? const SizedBox.shrink()
+                        : _SessionHistory(
+                            sessions: sessions,
+                            onDelete: (s) async {
+                              final uid = ref.read(currentUidProvider);
+                              if (uid == null || s.id == null) return;
+                              await ref
+                                  .read(firestoreServiceProvider)
+                                  .deleteCoachSession(uid, s.id!);
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+
+class _Header extends StatelessWidget {
+  final CoachMode mode;
+  const _Header({required this.mode});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 56, 20, 16),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: mode == CoachMode.essay
+                    ? [AppColors.violet, AppColors.primary]
+                    : [AppColors.teal, AppColors.emerald],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              mode == CoachMode.essay
+                  ? Icons.edit_document
+                  : Icons.calculate_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Reasoning Coach',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                Text(
+                  'Powered by Gemini 2.5 Flash · Firebase AI Logic',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Mode selector ────────────────────────────────────────────────────────────
+
+class _ModeSelector extends StatelessWidget {
+  final CoachMode selected;
+  final bool enabled;
+  final ValueChanged<CoachMode> onSelect;
+
+  const _ModeSelector({
+    required this.selected,
+    required this.enabled,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ModeButton(
+            label: 'Essay Feedback',
+            icon: Icons.edit_document,
+            mode: CoachMode.essay,
+            selected: selected,
+            enabled: enabled,
+            onTap: () => onSelect(CoachMode.essay),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _ModeButton(
+            label: 'Problem Breakdown',
+            icon: Icons.calculate_rounded,
+            mode: CoachMode.problem,
+            selected: selected,
+            enabled: enabled,
+            onTap: () => onSelect(CoachMode.problem),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModeButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final CoachMode mode;
+  final CoachMode selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ModeButton({
+    required this.label,
+    required this.icon,
+    required this.mode,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  Color get _accent =>
+      mode == CoachMode.essay ? AppColors.violet : AppColors.teal;
+  bool get _active => selected == mode;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClickableCursor(
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+          decoration: BoxDecoration(
+            color: _active ? _accent.withAlpha(30) : AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _active ? _accent.withAlpha(120) : AppColors.border,
+              width: _active ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: _active ? _accent : AppColors.textMuted,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: _active ? _accent : AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: _active ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Input field ──────────────────────────────────────────────────────────────
+
+class _InputField extends StatelessWidget {
+  final TextEditingController controller;
+  final CoachMode mode;
+  final bool enabled;
+
+  const _InputField({
+    required this.controller,
+    required this.mode,
+    required this.enabled,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = mode == CoachMode.essay
+        ? 'Paste your essay, thesis paragraph, or introduction here…\n\n'
+              'The coach will score your thesis, logic, evidence, and originality '
+              'against the John Locke Institute standard, and give you specific, '
+              'actionable improvements without rewriting a word for you.'
+        : 'Enter your Olympiad problem here (math or physics)…\n\n'
+              'The coach will classify it, sketch the solution path step by step, '
+              'surface the key insight as a guiding question, and flag common traps, '
+              'without giving you the final answer.';
+
+    return TextField(
+      controller: controller,
+      enabled: enabled,
+      maxLines: 10,
+      minLines: 6,
+      style: TextStyle(color: AppColors.textPrimary, fontSize: 14, height: 1.6),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 13,
+          height: 1.6,
+        ),
+        filled: true,
+        fillColor: enabled ? AppColors.surfaceElevated : AppColors.surface,
+        contentPadding: const EdgeInsets.all(16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.border, width: 0.5),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Safety note ──────────────────────────────────────────────────────────────
+
+class _SafetyNote extends StatelessWidget {
+  const _SafetyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 12,
+            color: AppColors.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'This tool gives academic feedback, not counseling. If you\'re '
+              'struggling, please talk to a trusted adult or counselor — or '
+              'find a helpline at findahelpline.com.',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 10.5,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Submit / Stop button ─────────────────────────────────────────────────────
+
+class _SubmitButton extends StatelessWidget {
+  final bool isInitializing;
+  final bool isStreaming;
+  final CoachMode mode;
+  final VoidCallback onSubmit;
+  final VoidCallback onStop;
+
+  const _SubmitButton({
+    required this.isInitializing,
+    required this.isStreaming,
+    required this.mode,
+    required this.onSubmit,
+    required this.onStop,
+  });
+
+  bool get _busy => isInitializing || isStreaming;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClickableCursor(
+      child: GestureDetector(
+        onTap: _busy ? (_isStreaming ? onStop : null) : onSubmit,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: _busy
+                ? null
+                : LinearGradient(
+                    colors: mode == CoachMode.essay
+                        ? [AppColors.violet, AppColors.primary]
+                        : [AppColors.teal, AppColors.emerald],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+            color: _busy ? AppColors.surfaceElevated : null,
+            borderRadius: BorderRadius.circular(13),
+            border: _busy
+                ? Border.all(
+                    color: isStreaming
+                        ? AppColors.rose.withAlpha(80)
+                        : AppColors.border,
+                  )
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: _buildContent(),
+        ),
+      ),
+    );
+  }
+
+  bool get _isStreaming => isStreaming;
+
+  Widget _buildContent() {
+    if (isInitializing) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.textMuted,
+            ),
+          ),
+          SizedBox(width: 12),
+          Text(
+            'Connecting to Gemini…',
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      );
+    }
+    if (isStreaming) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.stop_rounded, color: AppColors.rose, size: 18),
+          SizedBox(width: 10),
+          Text(
+            'Stop generating',
+            style: TextStyle(
+              color: AppColors.rose,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      );
+    }
+    return Text(
+      mode == CoachMode.essay
+          ? 'Submit for Feedback'
+          : 'Break Down This Problem',
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+// ─── Response area ────────────────────────────────────────────────────────────
+
+class _ResponseArea extends StatelessWidget {
+  final String text;
+  final CoachMode mode;
+  final bool isInitializing;
+  final bool isStreaming;
+  final String? error;
+  final bool saved;
+
+  const _ResponseArea({
+    required this.text,
+    required this.mode,
+    required this.isInitializing,
+    required this.isStreaming,
+    required this.error,
+    required this.saved,
+  });
+
+  Color get _accent =>
+      mode == CoachMode.essay ? AppColors.violet : AppColors.teal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: error != null
+              ? AppColors.rose.withAlpha(80)
+              : isStreaming
+              ? _accent.withAlpha(100)
+              : AppColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Toolbar
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  error != null
+                      ? Icons.error_outline_rounded
+                      : Icons.auto_awesome_rounded,
+                  size: 14,
+                  color: error != null ? AppColors.rose : _accent,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  error != null
+                      ? 'Error'
+                      : isInitializing
+                      ? 'Thinking…'
+                      : isStreaming
+                      ? 'Generating…'
+                      : 'Response',
+                  style: TextStyle(
+                    color: error != null
+                        ? AppColors.rose
+                        : AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                if (isStreaming) _StreamingCursor(color: _accent),
+                if (saved && !isStreaming)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.emerald.withAlpha(20),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: AppColors.emerald.withAlpha(60),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.check_rounded,
+                          size: 11,
+                          color: AppColors.emerald,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Saved to history',
+                          style: TextStyle(
+                            color: AppColors.emerald,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // Body
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: error != null
+                ? Text(
+                    error!,
+                    style: TextStyle(
+                      color: AppColors.rose,
+                      fontSize: 13,
+                      height: 1.6,
+                    ),
+                  )
+                : isInitializing
+                ? const _ThinkingDots()
+                : SelectableText(
+                    text,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13.5,
+                      height: 1.75,
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StreamingCursor extends StatefulWidget {
+  final Color color;
+  const _StreamingCursor({required this.color});
+
+  @override
+  State<_StreamingCursor> createState() => _StreamingCursorState();
+}
+
+class _StreamingCursorState extends State<_StreamingCursor>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _c,
+      child: Container(
+        width: 2,
+        height: 14,
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: BorderRadius.circular(1),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThinkingDots extends StatefulWidget {
+  const _ThinkingDots();
+
+  @override
+  State<_ThinkingDots> createState() => _ThinkingDotsState();
+}
+
+class _ThinkingDotsState extends State<_ThinkingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(
+        3,
+        (i) => AnimatedBuilder(
+          animation: _c,
+          builder: (ctx, child) {
+            final t = ((_c.value * 3) - i).clamp(0.0, 1.0);
+            final opacity = (t < 0.5 ? t : 1 - t) * 2;
+            return Container(
+              width: 7,
+              height: 7,
+              margin: const EdgeInsets.only(right: 5),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withAlpha((opacity * 200).toInt()),
+                shape: BoxShape.circle,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Session history ──────────────────────────────────────────────────────────
+
+class _SessionHistory extends StatelessWidget {
+  final List<CoachSession> sessions;
+  final Future<void> Function(CoachSession) onDelete;
+
+  const _SessionHistory({required this.sessions, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Recent Sessions'),
+        ...sessions.map(
+          (s) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _SessionTile(session: s, onDelete: () => onDelete(s)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SessionTile extends StatefulWidget {
+  final CoachSession session;
+  final VoidCallback onDelete;
+
+  const _SessionTile({required this.session, required this.onDelete});
+
+  @override
+  State<_SessionTile> createState() => _SessionTileState();
+}
+
+class _SessionTileState extends State<_SessionTile> {
+  bool _expanded = false;
+
+  Color get _accent => widget.session.mode == CoachMode.essay
+      ? AppColors.violet
+      : AppColors.teal;
+
+  String get _modeLabel => widget.session.mode == CoachMode.essay
+      ? 'Essay Feedback'
+      : 'Problem Breakdown';
+
+  @override
+  Widget build(BuildContext context) {
+    final session = widget.session;
+    return GlassCard(
+      borderColor: _accent.withAlpha(40),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                CategoryBadge(label: _modeLabel, color: _accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    session.input.length > 80
+                        ? '${session.input.substring(0, 80)}…'
+                        : session.input,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(
+                  DateFormat('d MMM').format(session.timestamp),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+                ),
+                const SizedBox(width: 4),
+                GestureDetector(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  child: Icon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                GestureDetector(
+                  onTap: widget.onDelete,
+                  child: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 16,
+                    color: AppColors.rose,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Expandable response
+          if (_expanded) ...[
+            Container(
+              height: 1,
+              color: AppColors.border,
+              margin: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: SelectableText(
+                session.response,
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.7,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Session gate (free tier limit) ──────────────────────────────────────────
+
+class _SessionGate extends StatelessWidget {
+  const _SessionGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.gold.withAlpha(80)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.gold.withAlpha(18),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.gold.withAlpha(70)),
+            ),
+            child: Icon(Icons.lock_rounded, color: AppColors.gold, size: 22),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "You've used your 3 free sessions this month.",
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Upgrade to Strategic for unlimited AI coaching sessions, plus the full intelligence layer.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          ClickableCursor(
+            child: GestureDetector(
+              onTap: () => showWaitlistDialog(
+                context,
+                featureName: 'Unlimited AI Coaching',
+              ),
+              child: Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.gold, AppColors.amber],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.star_rounded, color: Colors.white, size: 16),
+                    SizedBox(width: 8),
+                    Text(
+                      'Unlock Strategic - \$39/month',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

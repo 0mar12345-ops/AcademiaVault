@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "competeos"
+  },
+  "targets": {
+    "competeos": {
+      "hosting": {
+        "app": [
+          "competeos"
+        ],
+        "marketing": [
+          "academiavault-marketing"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

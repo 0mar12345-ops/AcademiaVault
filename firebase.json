@@ -1,0 +1,86 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "competeos",
+          "appId": "1:725904656944:android:6c82feecd8c728c557bbf5",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "competeos",
+          "configurations": {
+            "android": "1:725904656944:android:6c82feecd8c728c557bbf5",
+            "ios": "1:725904656944:ios:964cad2e745404f257bbf5",
+            "web": "1:725904656944:web:6e2a3ed5a3d058c557bbf5"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": [
+    {
+      "target": "app",
+      "public": "build/web",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    {
+      "target": "marketing",
+      "public": "marketing-site",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "redirects": [
+        { "source": "/terms", "destination": "https://app.academiavault.com/terms", "type": 301 },
+        { "source": "/privacy", "destination": "https://app.academiavault.com/privacy", "type": 301 },
+        { "source": "/about", "destination": "https://app.academiavault.com/about", "type": 301 },
+        { "source": "/trust", "destination": "https://app.academiavault.com/trust", "type": 301 },
+        { "source": "/blog", "destination": "https://app.academiavault.com/blog", "type": 301 },
+        { "source": "/blog/:slug", "destination": "https://app.academiavault.com/blog/:slug", "type": 301 },
+        { "source": "/universities", "destination": "https://app.academiavault.com/universities", "type": 301 },
+        { "source": "/faq", "destination": "https://app.academiavault.com/faq", "type": 301 },
+        { "source": "/status", "destination": "https://app.academiavault.com/status", "type": 301 },
+        { "source": "/auth", "destination": "https://app.academiavault.com/auth", "type": 301 },
+        { "source": "/onboarding", "destination": "https://app.academiavault.com/onboarding", "type": 301 },
+        { "source": "/shield", "destination": "https://app.academiavault.com/shield", "type": 301 },
+        { "source": "/curriculum", "destination": "https://app.academiavault.com/curriculum", "type": 301 },
+        { "source": "/university-match", "destination": "https://app.academiavault.com/university-match", "type": 301 },
+        { "source": "/gci", "destination": "https://app.academiavault.com/gci", "type": 301 },
+        { "source": "/quizzes", "destination": "https://app.academiavault.com/quizzes", "type": 301 },
+        { "source": "/quizzes/:id", "destination": "https://app.academiavault.com/quizzes/:id", "type": 301 },
+        { "source": "/quizzes/:id/battle", "destination": "https://app.academiavault.com/quizzes/:id/battle", "type": 301 },
+        { "source": "/quizzes/:id/leaderboard", "destination": "https://app.academiavault.com/quizzes/:id/leaderboard", "type": 301 },
+        { "source": "/peer-rescue", "destination": "https://app.academiavault.com/peer-rescue", "type": 301 },
+        { "source": "/peer-rescue/:id", "destination": "https://app.academiavault.com/peer-rescue/:id", "type": 301 },
+        { "source": "/lessons", "destination": "https://app.academiavault.com/lessons", "type": 301 },
+        { "source": "/lessons/:id", "destination": "https://app.academiavault.com/lessons/:id", "type": 301 },
+        { "source": "/dashboard", "destination": "https://app.academiavault.com/dashboard", "type": 301 },
+        { "source": "/strategy", "destination": "https://app.academiavault.com/strategy", "type": 301 },
+        { "source": "/matchmaker", "destination": "https://app.academiavault.com/matchmaker", "type": 301 },
+        { "source": "/scholarships", "destination": "https://app.academiavault.com/scholarships", "type": 301 },
+        { "source": "/coach", "destination": "https://app.academiavault.com/coach", "type": 301 },
+        { "source": "/syndicates", "destination": "https://app.academiavault.com/syndicates", "type": 301 },
+        { "source": "/portfolio/:uid", "destination": "https://app.academiavault.com/portfolio/:uid", "type": 301 },
+        { "source": "/teacher-portal/:token", "destination": "https://app.academiavault.com/teacher-portal/:token", "type": 301 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AcademiaVault: The Free Workspace for University Admissions</title>
+  <meta name="description" content="Track international competitions and scholarships, explore 150+ universities, and see your Global Competitiveness Index. Free, built by a student for students.">
+  <link rel="canonical" href="https://academiavault.com/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AcademiaVault">
+  <meta property="og:title" content="AcademiaVault: The Free Workspace for University Admissions">
+  <meta property="og:description" content="Track competitions and scholarships, explore 150+ universities, and see your Global Competitiveness Index. Free, built by a student for students.">
+  <meta property="og:image" content="https://academiavault.com/assets/hero-screenshot.png">
+  <meta property="og:url" content="https://academiavault.com/">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AcademiaVault: The Free Workspace for University Admissions">
+  <meta name="twitter:description" content="Track competitions and scholarships, explore 150+ universities, and see your Global Competitiveness Index.">
+  <meta name="twitter:image" content="https://academiavault.com/assets/hero-screenshot.png">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Applied before first paint so a returning visitor's theme choice
+    // never flashes the wrong palette on load.
+    try {
+      var t = localStorage.getItem('av_theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Thin fill tracking scroll position 0-100%, matching _ScrollProgressBar -->
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress-fill" id="scrollProgressFill"></div></div>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#top">
+        <img src="assets/logo.png" alt="" width="32" height="32">
+        <span>AcademiaVault</span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primaryNav">
+        <a href="#problem">How It Works</a>
+        <a href="#what-it-does">For Students</a>
+        <a href="#for-schools">For Schools</a>
+        <a href="#pricing">Pricing</a>
+        <a href="https://app.academiavault.com/blog">Guides</a>
+        <a href="https://app.academiavault.com/universities">University Directory</a>
+        <a href="https://app.academiavault.com/faq">FAQ</a>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 4a1 1 0 0 1-1-1V1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1zm0 20a1 1 0 0 1-1-1v-2a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1zM4 13H2a1 1 0 1 1 0-2h2a1 1 0 1 1 0 2zm18 0h-2a1 1 0 1 1 0-2h2a1 1 0 1 1 0 2zM5.6 6.99a1 1 0 0 1-.7-.29L3.5 5.28a1 1 0 1 1 1.41-1.41L6.3 5.28a1 1 0 0 1-.7 1.71zm12.8 12.8a1 1 0 0 1-.7-.29l-1.41-1.42a1 1 0 1 1 1.41-1.41l1.42 1.41a1 1 0 0 1-.72 1.71zM4.9 19.79a1 1 0 0 1-.71-1.71l1.41-1.41a1 1 0 1 1 1.41 1.41L5.6 19.5a1 1 0 0 1-.7.29zM16.99 6.99a1 1 0 0 1-.7-1.71l1.41-1.41a1 1 0 1 1 1.41 1.41L17.7 6.7a1 1 0 0 1-.71.29zM12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12z"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="nav-cta" href="https://app.academiavault.com/auth">Sign In</a>
+        <a class="btn btn-primary nav-cta-btn" href="https://app.academiavault.com/auth">Get Started Free</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         HERO
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy" data-reveal>
+          <p class="eyebrow">Strategic university preparation</p>
+          <h1 class="hero-headline" data-assemble>Your university profile is being<br>built right now.</h1>
+          <p class="hero-italic">The question is whether you're building it deliberately.</p>
+          <p class="hero-sub">
+            AcademiaVault is the strategic workspace for ambitious students who take
+            university admissions seriously.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="https://app.academiavault.com/auth">Start Building Your Profile</a>
+            <a class="btn btn-ghost btn-lg" href="#problem">See How It Works</a>
+          </div>
+          <div class="trust-badge">
+            <span class="dot" aria-hidden="true"></span>
+            In early pilot discussions with Australian International School Sharjah
+          </div>
+          <!-- Real counts from the data files, counted up once on scroll into
+               view (see gsap-peak.js) — no "+" rounding, matching the app. -->
+          <div class="hero-stats" id="heroStats">
+            <div class="hero-stat-block">
+              <span class="hero-stat-num" data-count="150" data-num>0</span>
+              <span class="hero-stat-label">Verified Universities</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat-block">
+              <span class="hero-stat-num" data-count="53" data-num>0</span>
+              <span class="hero-stat-label">Tracked Competitions</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat-block">
+              <span class="hero-stat-num" data-count="16" data-num>0</span>
+              <span class="hero-stat-label">Scholarships</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-visual" data-reveal data-gsap-parallax="0.08">
+          <div class="browser-frame">
+            <div class="browser-chrome">
+              <span class="chrome-dot chrome-dot--rose"></span>
+              <span class="chrome-dot chrome-dot--ochre"></span>
+              <span class="chrome-dot chrome-dot--emerald"></span>
+            </div>
+            <div class="browser-screenshot">
+              <img id="heroScreenshot" src="assets/hero-screenshot.png"
+                   data-src-light="assets/hero-screenshot.png" data-src-dark="assets/hero-screenshot-dark.png"
+                   width="1698" height="907"
+                   alt="AcademiaVault dashboard showing tracked competitions, scholarship deadlines, and a Global Competitiveness Index score">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         HERO QUIZ — "Discover Your Student Profile"
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="quiz-section" id="quiz">
+      <div class="wrap quiz-wrap" data-reveal>
+        <div class="quiz-card" id="quizCard">
+
+          <div class="quiz-stage" data-stage="intro">
+            <div class="quiz-icon"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M12 2l1.6 5.2L19 9l-5.4 1.8L12 16l-1.6-5.2L5 9l5.4-1.8L12 2zM5 15l.8 2.6L8.4 18.4 5.8 19.2 5 22l-.8-2.8-2.6-.8 2.6-.8L5 15zm14-2l1 3.2L23.2 17.2 20 18.2 19 22l-1-3.8-3.2-1L18 16.2 19 13z"/></svg></div>
+            <h3>Not sure where to start?</h3>
+            <p>Find out your student profile in 30 seconds: 3 quick questions, no sign-up required.</p>
+            <button class="btn btn-primary" type="button" data-quiz-start>Start the 30-Second Quiz</button>
+          </div>
+
+          <div class="quiz-stage" data-stage="question" hidden>
+            <p class="quiz-progress-label" data-quiz-progress-label>Question 1 of 3</p>
+            <div class="quiz-progress-track"><div class="quiz-progress-fill" data-quiz-progress-fill></div></div>
+            <h3 class="quiz-question" data-quiz-question></h3>
+            <div class="quiz-options" data-quiz-options></div>
+          </div>
+
+          <div class="quiz-stage" data-stage="result" hidden>
+            <p class="quiz-result-kicker">Your student profile</p>
+            <div class="quiz-result-icon" data-quiz-result-icon></div>
+            <h3 class="quiz-result-name" data-quiz-result-name></h3>
+            <p class="quiz-result-desc" data-quiz-result-desc></p>
+            <a class="btn btn-primary" data-quiz-result-cta href="https://app.academiavault.com/auth">Get Started</a>
+            <button class="quiz-retake" type="button" data-quiz-retake>Retake the quiz</button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         PERSONAS
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section" id="personas">
+      <div class="wrap">
+        <h2 class="section-title center" data-reveal-blur>Built for everyone in the process.</h2>
+        <p class="section-lede center" data-reveal-blur>One workspace, three very different views of the same progress.</p>
+
+        <div class="persona-grid">
+          <article class="persona-card" data-reveal data-accent="teal">
+            <div class="persona-icon persona-icon--rocket" data-icon-anim="rocket">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2c3 2 5 6 5 10 0 1.5-.3 2.8-.8 4l2.6 2.6-1.4 1.4-2.4-2.4c-.8.8-1.8 1.4-3 1.8V22h-2v-2.6c-1.2-.4-2.2-1-3-1.8L4.6 20 3.2 18.6 5.8 16c-.5-1.2-.8-2.5-.8-4 0-4 2-8 5-10a5 5 0 0 1 4 0zm-1 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+              <span class="persona-icon-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <p class="persona-label">For Students</p>
+            <h3>Track everything, coach yourself smarter.</h3>
+            <p>Competition deadlines, AI essay feedback, and a live ranking that shows exactly where you stand.</p>
+            <a href="https://app.academiavault.com/auth">Get started free &rarr;</a>
+          </article>
+
+          <article class="persona-card" data-reveal data-accent="harbor">
+            <div class="persona-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/></svg>
+            </div>
+            <p class="persona-label">For Parents</p>
+            <h3>See real progress, not just promises.</h3>
+            <p>A clear view of your child's achievement score, saved competitions, and university readiness, updated in real time.</p>
+            <a href="https://app.academiavault.com/auth">Get started free &rarr;</a>
+          </article>
+
+          <article class="persona-card" data-reveal data-accent="violet">
+            <div class="persona-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm-7 7.2l7 3.5 7-3.5v3.5l-7 3.5-7-3.5v-3.5z"/></svg>
+            </div>
+            <p class="persona-label">For Schools</p>
+            <h3>A future pilot, not a sales pitch.</h3>
+            <p>In early pilot discussions with AIS Sharjah. Free for schools exploring whether this fits their students.</p>
+            <a href="mailto:hello@academiavault.com?subject=School%20Pilot%20Inquiry">Request a pilot &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         FOUNDER
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section section-tint" id="founder">
+      <div class="wrap founder-grid">
+        <img class="founder-photo" src="assets/founder.jpg" width="480" height="719" alt="Omar, founder of AcademiaVault" data-reveal>
+        <div class="founder-copy" data-reveal>
+          <h2 class="section-title">Built by a student, for students.</h2>
+          <p>
+            I'm Omar, 18, based in Sharjah. I founded my school's Entrepreneurship Club
+            and taught myself to build software. AcademiaVault exists because I needed
+            exactly this and it didn't exist. Every feature comes from a real problem I
+            ran into applying to university myself.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         PROBLEM — differentiated by accent color, not decorative numbering
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section" id="problem">
+      <div class="wrap">
+        <h2 class="section-title" data-reveal style="max-width:14ch">The problem every ambitious student faces.</h2>
+
+        <div class="problem-grid">
+          <article class="problem-card" data-reveal>
+            <span class="problem-number">01</span>
+            <div class="problem-mark" aria-hidden="true"></div>
+            <h3>Opportunities missed</h3>
+            <p>Competitions like the ICSC or the Breakthrough Junior Challenge get announced across 40+ different websites. By the time you find them, the entry window has closed.</p>
+          </article>
+          <article class="problem-card" data-reveal>
+            <span class="problem-number">02</span>
+            <div class="problem-mark" aria-hidden="true"></div>
+            <h3>No strategic picture</h3>
+            <p>There is no way to see how your profile compares to what top universities actually want, until you're already deep in the application process.</p>
+          </article>
+          <article class="problem-card" data-reveal>
+            <span class="problem-number">03</span>
+            <div class="problem-mark" aria-hidden="true"></div>
+            <h3>Expensive advice</h3>
+            <p>Private university consultants charge $2,000&ndash;$10,000 for guidance that should be accessible to every serious student, not just those who can afford it.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         SOLUTION
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section section-tint" id="what-it-does">
+      <div class="wrap">
+        <h2 class="section-title center" data-reveal>AcademiaVault changes all of this.</h2>
+        <p class="section-lede center" data-reveal>Four tools. One platform. Zero guesswork.</p>
+
+        <div class="feature-grid">
+          <article class="feature-card" data-reveal>
+            <div class="feature-icon" data-accent="violet"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2a10 10 0 1 0 3.6 19.3L22 22l-1-4.4A10 10 0 0 0 12 2zm-4 9h8v2H8v-2zm0-4h8v2H8V7z"/></svg></div>
+            <h3>Your Academic Coach</h3>
+            <p>Structured feedback on your essays and step-by-step guidance on complex problems, tailored to your specific subject areas and the competitions you're entering.</p>
+          </article>
+          <article class="feature-card" data-reveal>
+            <div class="feature-icon" data-accent="ochre"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2l2.4 5.5L20 8l-4.6 3.8L16.8 18 12 14.8 7.2 18l1.4-6.2L4 8l5.6-.5L12 2z"/></svg></div>
+            <h3>Competition Command Centre</h3>
+            <p>Discover and track international competitions matched to your strengths. Verified deadlines, entry requirements, and past results, all in one place.</p>
+          </article>
+          <article class="feature-card" data-reveal>
+            <div class="feature-icon" data-accent="harbor"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg></div>
+            <h3>University Readiness Report</h3>
+            <p>A thorough audit of your full profile against what selective universities actually look for, with a clear, prioritised action plan to close the gaps.</p>
+          </article>
+          <article class="feature-card" data-reveal>
+            <div class="feature-icon feature-icon--globe" data-accent="emerald" data-icon-anim="globe">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15 15 0 0 0-1.3-3.9A8 8 0 0 1 18.9 8zM12 4c.8 1 1.6 2.4 2.1 4H9.9c.5-1.6 1.3-3 2.1-4zM4.3 14a8.1 8.1 0 0 1 0-4h3.4a16 16 0 0 0 0 4H4.3zm.8 2h3a15 15 0 0 0 1.3 3.9A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.3-3.9A15 15 0 0 0 8.1 8zM12 20c-.8-1-1.6-2.4-2.1-4h4.2c-.5 1.6-1.3 3-2.1 4zm2.6-6H9.4a14 14 0 0 1 0-4h5.2a14 14 0 0 1 0 4zm.9 5.9A15 15 0 0 0 16.8 16h3a8 8 0 0 1-4.3 3.9zM16.6 14a16 16 0 0 0 0-4h3.4a8.1 8.1 0 0 1 0 4h-3.4z"/></svg>
+            </div>
+            <h3>Global Student Index</h3>
+            <p>See where you rank among ambitious students worldwide and understand exactly which parts of your profile are holding your competitiveness score back.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         SOCIAL PROOF
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section" id="social-proof">
+      <div class="wrap social-proof-wrap">
+        <h2 class="section-title center" data-reveal>Built for students who mean it.</h2>
+        <p class="social-proof-line" data-reveal>Tracking deadlines for 53 verified international competitions across 150 partner-tracked universities.
+          <span class="mini-stamp" data-mini-stamp aria-hidden="true">
+            <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" /><circle cx="16" cy="16" r="11" /></svg>
+            <span class="mini-stamp-check">&#10003;</span>
+          </span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         FOR SCHOOLS
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section section-tint" id="for-schools">
+      <div class="wrap for-schools-grid">
+        <img class="for-schools-photo" src="assets/for-schools.jpg" width="700" height="1050" alt="Students collaborating at Australian International School Sharjah" data-reveal data-parallax="0.04">
+        <div class="for-schools-copy" data-reveal>
+          <h2 class="section-title">AcademiaVault for Schools</h2>
+          <p>Give your students a structured advantage. Cohort dashboards, competition goal-setting and performance reports, built for teachers and counsellors who want every student to reach their potential, not just those who can afford a private consultant.</p>
+          <button class="btn btn-ghost btn-ghost--harbor" type="button" data-open-dialog="registerInterest">Register Your School's Interest</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         MISSION / VISION / APPROACH
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section" id="mission">
+      <div class="wrap">
+        <h2 class="section-title center" data-reveal>What we're here to do.</h2>
+        <p class="section-lede center" data-reveal>The short version, in three parts.</p>
+
+        <div class="mission-band" data-reveal data-gsap-parallax="0.06">
+          <img src="assets/mission-band.jpg" width="1400" height="933" alt="Students working together on their university applications">
+        </div>
+
+        <div class="mva-grid">
+          <article class="mva-card" data-reveal data-accent="teal">
+            <div class="mva-icon" data-icon-anim="wave">
+              <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M4 3v18h2v-6.1c1-.5 2-.7 3-.7 1.6 0 2.6.9 4.6.9 1.4 0 2.7-.4 4.4-1.4V4.6C16.3 5.6 15 6 13.6 6 11.6 6 10.6 5.1 9 5.1c-1 0-2 .2-3 .7V3H4z"/></svg>
+            </div>
+            <h3>Mission</h3>
+            <div class="mva-rule"></div>
+            <p>Give ambitious students a single, structured workspace to track verified competitions, build a defensible profile, and get real feedback, without paying for a private consultant. We're focused on making that workspace genuinely useful for the students and schools we're building it with.</p>
+          </article>
+          <article class="mva-card" data-reveal data-accent="harbor">
+            <div class="mva-icon" data-icon-anim="spin">
+              <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.5 6.5l-2 5.5-5.5 2 2-5.5 5.5-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+            </div>
+            <h3>Vision</h3>
+            <div class="mva-rule"></div>
+            <p>A world where the quality of a student's university guidance has nothing to do with their family's income. Long-term, that means verified data coverage for every major competition and university worldwide, and a serious AI coach available to any student who wants one.</p>
+          </article>
+          <article class="mva-card" data-reveal data-accent="violet">
+            <div class="mva-icon" data-icon-anim="reveal">
+              <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.69-2.5 1.68-3.4 2.94-.08.14-.23.23-.39.23zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.72.49 1.55.73 2.54.73.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.4.07-.79.1-1.12.1zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.06.24-.27.4-.51.38z"/></svg>
+            </div>
+            <h3>Approach</h3>
+            <div class="mva-rule"></div>
+            <p>Not a generic EdTech platform bolted onto a course catalog. AcademiaVault is built by a student who lived the problem, grounded in manually verified data rather than scraped guesses, and free-first by design.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         PRICING
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section section-tint" id="pricing">
+      <div class="wrap">
+        <h2 class="section-title center" data-reveal>Simple, transparent pricing.</h2>
+        <p class="section-lede center" data-reveal>No commitments. No hidden fees. Cancel any time.</p>
+
+        <div class="pricing-grid">
+          <article class="pricing-card" data-reveal>
+            <h3>Explorer</h3>
+            <p class="price"><span>$0</span> forever</p>
+            <p class="price-sub">Everything you need to get started.</p>
+            <hr>
+            <ul class="pricing-list">
+              <li class="included">Student profile</li>
+              <li class="included">Competition tracker</li>
+              <li class="included">Scholarship finder (basic)</li>
+              <li class="included">Portfolio page</li>
+              <li class="included">AI coach (3 sessions / month)</li>
+              <li class="included">Curriculum guide</li>
+              <li class="included">Peer network access</li>
+              <li class="included">Global Competitive Index</li>
+              <li>GCI Peer Deficit Analysis</li>
+              <li>App Shield Deep Scan</li>
+              <li>Intelligence Report</li>
+              <li>University Match Score</li>
+              <li>Profile Simulator</li>
+            </ul>
+            <a class="btn btn-primary" href="https://app.academiavault.com/auth" style="width:100%">Get Started Free</a>
+          </article>
+
+          <article class="pricing-card pricing-card--pro" data-reveal>
+            <div class="pricing-heading-row">
+              <h3>Strategic</h3>
+              <span class="pricing-badge">Founding Member Pricing</span>
+            </div>
+            <p class="price"><span>$39</span> / month</p>
+            <p class="price-sub">The full intelligence layer for serious students.</p>
+            <hr>
+            <ul class="pricing-list">
+              <li class="included">Everything in Explorer</li>
+              <li class="included">Unlimited AI coaching sessions</li>
+              <li class="included">GCI Peer Deficit Analysis</li>
+              <li class="included">App Shield Deep Scan</li>
+              <li class="included">Intelligence Report (AI-powered)</li>
+              <li class="included">University Match Score</li>
+              <li class="included">Profile Simulator</li>
+              <li class="included">Priority support</li>
+              <li class="included">Locked-in founding price for life</li>
+            </ul>
+            <button class="btn btn-gold" type="button" data-open-dialog="waitlist" style="width:100%">&#9733; Join Priority Waitlist</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         CONTACT
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="section" id="contact">
+      <div class="wrap contact-wrap">
+        <h2 class="section-title center" data-reveal>Get in touch.</h2>
+        <p class="section-lede center" data-reveal>Feedback, a bug report, or a partnership inquiry. We read every message.</p>
+
+        <form class="form-card" id="contactForm" data-reveal novalidate>
+          <div class="form-view" data-form-view="form">
+            <label class="field-label" for="contactName">Name</label>
+            <input class="field-input" type="text" id="contactName" name="name" placeholder="e.g. Alex Johnson" required>
+
+            <label class="field-label" for="contactEmail">Email address</label>
+            <input class="field-input" type="email" id="contactEmail" name="email" placeholder="you@email.com" required>
+
+            <label class="field-label" for="contactMessage">Message</label>
+            <textarea class="field-input" id="contactMessage" name="message" rows="4" placeholder="How can we help?" required></textarea>
+
+            <p class="form-error" data-form-error hidden></p>
+
+            <button class="btn btn-teal" type="submit" style="width:100%">
+              <span data-btn-label>Send Message</span>
+              <span class="spinner" data-btn-spinner hidden></span>
+            </button>
+            <p class="form-footnote">We read every message and respond promptly &mdash; no auto-replies.</p>
+          </div>
+
+          <div class="form-view form-success" data-form-view="success" hidden>
+            <div class="success-check">&#10003;</div>
+            <h3>Message sent &mdash; thank you.</h3>
+            <p>A real person reads every message that comes through here, and we respond promptly.</p>
+            <button class="link-btn" type="button" data-form-reset>Send another message</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <img src="assets/logo.png" alt="" width="28" height="28">
+          <span>AcademiaVault</span>
+        </a>
+        <p>The portfolio, competition and university platform for ambitious students.</p>
+      </div>
+
+      <nav class="footer-links" aria-label="Product">
+        <p class="footer-links-title">Product</p>
+        <a href="https://app.academiavault.com/blog">Guides</a>
+        <a href="https://app.academiavault.com/universities">University Directory</a>
+        <a href="https://app.academiavault.com/faq">FAQ</a>
+      </nav>
+
+      <nav class="footer-links" aria-label="Company">
+        <p class="footer-links-title">Company</p>
+        <a href="https://app.academiavault.com/about">About</a>
+        <a href="#contact">Contact Us</a>
+        <a href="https://app.academiavault.com/status">Status</a>
+      </nav>
+
+      <nav class="footer-links" aria-label="Legal">
+        <p class="footer-links-title">Legal</p>
+        <a href="https://app.academiavault.com/terms">Terms</a>
+        <a href="https://app.academiavault.com/privacy">Privacy</a>
+        <a href="https://app.academiavault.com/trust">Trust Center</a>
+        <a href="#" data-open-cookie-prefs>Cookie Preferences</a>
+      </nav>
+
+      <p class="footer-copyright">hello@academiavault.com &nbsp; &middot; &nbsp; &copy; 2026 AcademiaVault. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       DIALOGS
+       ═══════════════════════════════════════════════════════════════════ -->
+
+  <!-- Register Interest (For Schools) -->
+  <div class="dialog-overlay" id="dialog-registerInterest" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="riTitle">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close">&#10005;</button>
+      <div class="dialog-view" data-dialog-view="form">
+        <div class="dialog-header">
+          <div class="dialog-header-icon"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M12 1L3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4zm0 2.2l7 3.1v4.7c0 4.5-3 8.8-7 9.9-4-1.1-7-5.4-7-9.9V6.3l7-3.1z"/></svg></div>
+          <div>
+            <h3 id="riTitle">Register Interest</h3>
+            <p class="dialog-subtitle">For Schools - coming soon</p>
+          </div>
+        </div>
+        <form id="registerInterestForm" novalidate>
+          <label class="field-label" for="riName">Full name</label>
+          <input class="field-input" type="text" id="riName" placeholder="e.g. Alex Johnson" required>
+
+          <label class="field-label" for="riEmail">Email address</label>
+          <input class="field-input" type="email" id="riEmail" placeholder="you@school.edu" required>
+
+          <label class="field-label">I am a&hellip;</label>
+          <div class="role-selector" data-role-selector>
+            <button type="button" class="role-chip is-active" data-role="Student">Student</button>
+            <button type="button" class="role-chip" data-role="Teacher">Teacher</button>
+            <button type="button" class="role-chip" data-role="School Administrator">School Administrator</button>
+          </div>
+          <input type="hidden" id="riRole" value="Student">
+
+          <p class="form-error" data-form-error hidden></p>
+
+          <button class="btn btn-teal" type="submit" style="width:100%;margin-top:20px">
+            <span data-btn-label>Register Interest</span>
+            <span class="spinner" data-btn-spinner hidden></span>
+          </button>
+        </form>
+      </div>
+      <div class="dialog-view" data-dialog-view="success" hidden>
+        <div class="success-check">&#10003;</div>
+        <h3>We'll be in touch!</h3>
+        <p>Thanks for registering your interest. We'll notify you when school accounts launch.</p>
+        <button class="btn btn-teal" type="button" data-close-dialog style="width:100%">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Waitlist (Strategic plan) -->
+  <div class="dialog-overlay" id="dialog-waitlist" hidden>
+    <div class="dialog dialog--gold" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
+      <div class="dialog-view" data-dialog-view="form">
+        <div class="dialog-header">
+          <div class="dialog-header-icon dialog-header-icon--gold">&#9733;</div>
+          <div>
+            <h3 id="wlTitle">Strategic - Priority Access</h3>
+            <p class="dialog-subtitle dialog-subtitle--gold">Founding Member Pricing</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close">&#10005;</button>
+        </div>
+        <p class="dialog-lede">Premium access is currently limited to selected early-access cohorts.</p>
+        <div class="benefits-card">
+          <p class="benefits-title">Founding Members get:</p>
+          <ul>
+            <li>Locked-in $39/month pricing for life</li>
+            <li>Direct input on new features</li>
+            <li>Priority onboarding support</li>
+          </ul>
+        </div>
+        <form id="waitlistForm" novalidate>
+          <input class="field-input" type="email" id="wlEmail" placeholder="your@email.com" required style="margin-top:16px">
+          <p class="form-error" data-form-error hidden></p>
+          <button class="btn btn-waitlist-cta" type="submit" style="width:100%;margin-top:14px">
+            <span data-btn-label>&#9733; Join Priority Waitlist - $39/month</span>
+            <span class="spinner" data-btn-spinner hidden></span>
+          </button>
+        </form>
+        <button class="link-btn" type="button" data-close-dialog style="margin:10px auto 0;display:block">Not now</button>
+      </div>
+      <div class="dialog-view" data-dialog-view="success" hidden>
+        <div class="success-check success-check--gold">&#10003;</div>
+        <h3>You're on the list.</h3>
+        <p>We'll reach out when your cohort opens.</p>
+        <button class="btn btn-ghost" type="button" data-close-dialog style="width:100%">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cookie Preferences sheet -->
+  <div class="dialog-overlay dialog-overlay--bottom" id="dialog-cookiePrefs" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
+      <div class="sheet-handle"></div>
+      <h3 id="cpTitle">Cookie Preferences</h3>
+      <p class="dialog-subtitle">Choose what AcademiaVault can use beyond what's required to run.</p>
+
+      <div class="toggle-row">
+        <div><strong>Necessary</strong><p>Required for login, security, and core functionality. Cannot be disabled.</p></div>
+        <label class="switch switch--disabled"><input type="checkbox" checked disabled><span></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><strong>Performance</strong><p>Helps us understand how AcademiaVault is used so we can improve it. No personal data is shared with third parties.</p></div>
+        <label class="switch"><input type="checkbox" id="perfToggle"><span></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><strong>Marketing</strong><p>Used to measure the effectiveness of outreach campaigns. Currently limited to basic analytics.</p></div>
+        <label class="switch"><input type="checkbox" id="marketingToggle"><span></span></label>
+      </div>
+
+      <button class="btn btn-teal" type="button" id="savePrefsBtn" style="width:100%">Save Preferences</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       COOKIE CONSENT BANNER
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="cookie-banner" id="cookieBanner" hidden>
+    <div class="cookie-banner-inner">
+      <p>We use cookies to improve your experience and understand how AcademiaVault is used.</p>
+      <div class="cookie-actions">
+        <button class="cookie-btn cookie-btn--amber" type="button" data-cookie-action="customize">Customize</button>
+        <button class="cookie-btn cookie-btn--rose" type="button" data-cookie-action="reject">Reject Non-Essential</button>
+        <button class="cookie-btn cookie-btn--filled" type="button" data-cookie-action="accept">Accept All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       MASCOT COMPANION ("Vault")
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="mascot-root" id="mascotRoot">
+    <div class="mascot-bubble" id="mascotBubble" hidden></div>
+    <button class="mascot-avatar" id="mascotAvatar" type="button" aria-label="Open AcademiaVault assistant">
+      <img src="assets/mascot-fox.png" width="56" height="56" alt="">
+    </button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/ScrollTrigger.min.js"></script>
+  <script src="script.js"></script>
+  <script src="gsap-peak.js"></script>
+</body>
+</html>
