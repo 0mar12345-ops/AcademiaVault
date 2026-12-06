@@ -83,7 +83,8 @@ final kScholarships = <ScholarshipEntry>[
         'One of the most transformative scholarships available to teenagers worldwide. Students complete their final two years of high school (IB Diploma) at one of 18 UWC campuses globally, fully funded based on potential rather than academic results alone.',
     url: 'https://www.uwc.org/scholarships',
     ageRange: 'Ages 16–17 (for IB Diploma years)',
-    eligibility: 'Apply through your national UWC committee. Open globally.',
+    eligibility:
+        'Apply through your national UWC committee. Students in the UAE can check the UWC GCC committee at gcc.uwc.org for dates, which vary by committee.',
   ),
   ScholarshipEntry(
     name: 'Kennedy-Lugar Youth Exchange and Study (YES)',
@@ -98,7 +99,7 @@ final kScholarships = <ScholarshipEntry>[
     url: 'https://www.yesprograms.org/',
     ageRange: 'Ages 15–17',
     eligibility:
-        'Citizens of eligible countries - check the YES website for your country\'s eligibility.',
+        'Only open to students in a short list of countries. When checked in November 2026, the countries listed for the Spring 2027 round did not include the UAE. Check yesprogram.org for your country.',
   ),
   ScholarshipEntry(
     name: 'Coca-Cola Scholars Program',
@@ -214,7 +215,7 @@ final kScholarships = <ScholarshipEntry>[
     provider: 'American University of Sharjah',
     region: 'UAE',
     category: 'merit',
-    deadline: DateTime(2026, 5, 14),
+    deadline: DateTime(2027, 4, 1),
     amount: 'Full tuition, housing, monthly stipend, and medical insurance',
     description:
         'AUS\'s flagship merit scholarship for new first-year students who completed secondary education outside the UAE, covering full tuition alongside housing, a living stipend, and medical insurance. AUS also offers the related Chancellor\'s Scholars Award (75-100% coverage) and tiered Merit Scholarships (10-30% coverage) for students within different eligibility bands.',

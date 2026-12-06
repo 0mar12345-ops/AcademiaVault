@@ -53,7 +53,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'arts',
     deadline: DateTime(2026, 8, 14),
     description:
-        'Create original visual art integrating advanced technologies. Winner receives AED 50,000 and a showcase at Abu Dhabi Festival 2027.',
+        'Create original visual art integrating advanced technologies. Winner receives AED 50,000 and a showcase at Abu Dhabi Festival 2027. Open to Emirati and UAE-based artists aged 18 and over.',
     url: 'https://admaf.org/award/g42-advanced_technology-arts-award/',
     ageRange: 'UAE residents · 18 and above',
     cost: 'Free',
@@ -94,7 +94,7 @@ final kCompetitions = <CompetitionEntry>[
     organizer: 'IYEC',
     category: 'Environmental Science',
     categoryKey: 'science',
-    deadline: DateTime(2026, 10, 15),
+    deadline: DateTime(2026, 11, 1),
     description:
         'Submit an environmental project - essay, video, or creative media - addressing a local challenge.',
     url: 'https://www.globalenvironmentchallenge.org/',
@@ -148,7 +148,8 @@ final kCompetitions = <CompetitionEntry>[
         'Eight-week real-world investing competition managing a \$100,000 virtual portfolio. Weekly coaching calls, certificate, and cash prizes for top performers. Open internationally.',
     url: 'https://www.teachmewallstreet.com/teen-investor-cup',
     ageRange: 'Grades 8-12',
-    cost: '\$200 entry (+ optional programme)',
+    cost:
+        'Paid. As listed in December 2026: \$200 for alumni, \$597 for new students, plus a \$997 Elite Coaching Track. Check teachmewallstreet.com for current prices.',
   ),
   CompetitionEntry(
     name: 'Verge Challenge - Business Pitch Competition',
@@ -157,13 +158,13 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'business',
     deadline: DateTime(2026, 9, 30),
     description:
-        'Online two-round pitch competition. Submit a written business concept in Round 1. No product, deck or revenue required. Top submissions pitch by video in Round 2 for cash prizes.',
+        'Online two-round pitch competition. Submit a written business concept in Round 1. No product, deck or revenue required. Top submissions pitch by video in Round 2 for cash prizes. The official site says Round 1 closes in December 2026 (exact day not published). Check vergechallenge.org.',
     url: 'https://vergechallenge.org/',
     ageRange: 'Grades 9-12, worldwide',
     cost: 'Free to apply',
   ),
   CompetitionEntry(
-    name: 'Regeneron Science Talent Search 2026',
+    name: 'Regeneron Science Talent Search 2027',
     organizer: 'Society for Science',
     category: 'Science',
     categoryKey: 'science',
@@ -191,10 +192,10 @@ final kCompetitions = <CompetitionEntry>[
     organizer: 'LSE Students Union Economics Society',
     category: 'Essay',
     categoryKey: 'essay',
-    deadline: DateTime(2026, 9, 30),
+    deadline: DateTime(2026, 9, 1),
     description:
         'Prestigious economics essay competition run by the London School of Economics Students Union. Open to high school students worldwide. Submit a well-argued essay on a current economics question. Excellent for university applications.',
-    url: 'https://www.lsesu.com/communities/societies/group/economicssociety/',
+    url: 'https://lsesueconsoc.org/competitions/',
     ageRange: 'High school students worldwide',
     cost: 'Free',
   ),
@@ -215,11 +216,11 @@ final kCompetitions = <CompetitionEntry>[
     organizer: 'UAE Ministry of Education & ATRC',
     category: 'Science',
     categoryKey: 'science',
-    deadline: DateTime(2026, 10, 31),
+    deadline: DateTime(2026, 9, 20),
     description:
-        'UAE national science competition organised by the Ministry of Education. Students develop original scientific research and engineering projects. Teams of 2-3 from the same school compete through three stages. Winners gain national recognition and potential international exposure.',
+        'UAE national science competition organised by the Ministry of Education. Students develop original scientific research and engineering projects. Teams of 2-3 from the same school compete through three stages. Winners gain national recognition and potential international exposure. Open to UAE school students in Grades 5 to 12, in teams of 2 to 3 from the same school, with a supervising teacher submitting the proposal.',
     url: 'https://challengeon.atrc.ae/en/challenges/eysc2026',
-    ageRange: 'Grades 9-12, UAE school students',
+    ageRange: 'Grades 5-12, UAE school students',
     cost: 'Free',
   ),
   CompetitionEntry(
@@ -241,7 +242,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'science',
     deadline: DateTime(2026, 12, 1),
     description:
-        'The world\'s largest international pre-college science competition. Students must first win or place at a local or regional affiliated fair to qualify. Grand Award winners earn scholarships and international recognition. Over 1,800 finalists from 60+ countries annually.',
+        'The world\'s largest international pre-college science competition. Students must first win or place at a local or regional affiliated fair to qualify. Grand Award winners earn scholarships and international recognition. Over 1,800 finalists from 60+ countries annually. There is no direct application. Students qualify by winning at a Society-affiliated science fair. ISEF 2027 is in May 2027 in Los Angeles.',
     url: 'https://www.societyforscience.org/isef/',
     ageRange: 'Grades 9-12, worldwide via national affiliates',
     cost: 'Free (via affiliated fair)',
@@ -259,7 +260,7 @@ final kCompetitions = <CompetitionEntry>[
     ageRange: 'Grades 9-12, minimum age 15 by August 1',
     cost: 'Free',
     eligibility:
-        'High school students grades 9-12, minimum age 15 by August 1 of the competition year. Teams of up to two (varies slightly by country/region) may enter with a completed water-related research project.',
+        'High school students grades 9-12, minimum age 15 by August 1 of the competition year. Teams of up to two (varies slightly by country/region) may enter with a completed water-related research project. US students only. Entry is through a US state competition.',
     prepTips: [
       'Choose a genuinely original water-related research angle — judges have seen countless generic "water filtration" projects, so specificity and real experimental rigor stand out',
       'Start early: regional and state competitions run through winter before the national round in spring, so a project needs to be well underway by autumn',
@@ -487,7 +488,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'math',
     organizer: 'Mathematical Association of America (MAA)',
     description:
-        'A 25-question, 75-minute multiple-choice mathematics examination serving as the entry point to the US\'s most prestigious math competition pipeline, leading toward the AIME and eventually the USA Mathematical Olympiad. Over 300,000 students in 30+ countries take the AMC series each year.',
+        'A 25-question, 75-minute multiple-choice mathematics examination serving as the entry point to the US\'s most prestigious math competition pipeline, leading toward the AIME and eventually the USA Mathematical Olympiad. Over 300,000 students in 30+ countries take the AMC series each year. Students cannot register directly with the MAA. A school, college, math circle or learning center hosts the test. Outside the US and Canada, check whether your country takes part in the AMC International program.',
     eligibility:
         'AMC 10 is open to students in grade 10 or below, under 17.5 years old on competition day. AMC 12 is open to students in grade 12 or below, under 19.5 years old. Students register through their school\'s competition manager, not individually.',
     deadline: DateTime(2026, 10, 15),
@@ -528,7 +529,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'math',
     organizer: 'Harvard University and MIT students',
     description:
-        'One of the largest and most prestigious high school math tournaments in the world, entirely student-organized by Harvard and MIT students. Held twice annually (November and February), each drawing close to 1,000 students globally, including top national and international Olympiad scorers.',
+        'One of the largest and most prestigious high school math tournaments in the world, entirely student-organized by Harvard and MIT students. Held twice annually (November and February), each drawing close to 1,000 students globally, including top national and international Olympiad scorers. Teams apply once a year through an organization such as a school, with an adult coach. Registration for the November 2026 and February 2027 tournaments has closed.',
     eligibility:
         'Open to high school students worldwide, competing individually and in teams. November tournament requires teams of 6; February requires teams of 8. An online format is also available with no advance registration or coach required.',
     deadline: DateTime(2026, 11, 9),
@@ -626,7 +627,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'business',
     organizer: 'Wharton School, University of Pennsylvania',
     description:
-        'A free, global investment simulation where teams of high school students act as financial consultants for a real Wharton alum, managing a virtual \$500,000 portfolio on the Wharton Investment Simulator to build a long-term strategy aligned with the client\'s actual financial goals. Success is judged on strategy quality and reasoning, not portfolio performance.',
+        'A free, global investment simulation where teams of high school students act as financial consultants for a real Wharton alum, managing a virtual \$500,000 portfolio on the Wharton Investment Simulator to build a long-term strategy aligned with the client\'s actual financial goals. Success is judged on strategy quality and reasoning, not portfolio performance. Teams register through a teacher advisor at their own school. Registration for 2026-2027 closed on 11 September 2026.',
     eligibility:
         'High school students in grades 9-12, worldwide. Teams of 4-6 members, each with one teacher/educator advisor. Students may only participate on one team.',
     deadline: DateTime(2026, 9, 12),
@@ -734,8 +735,8 @@ final kCompetitions = <CompetitionEntry>[
     description:
         'One of the most respected and long-running creative recognition programmes for teens in the US, spanning 28 categories across writing and visual art, including poetry, short stories, journalism, and more. Past winners include figures like Sylvia Plath, Andy Warhol, and Stephen King.',
     eligibility:
-        'Students in grades 7-12 in the US (or American students studying abroad through participating regions). Multiple pieces may be submitted across different categories.',
-    deadline: DateTime(2026, 12, 1),
+        'Students in grades 7-12 who live in the US, US territories, military bases or Canada. Multiple pieces may be submitted across different categories. Deadlines vary by region, from 1 December 2026 to as late as 4 January 2027.',
+    deadline: DateTime(2027, 1, 4),
     ageRange: 'Grades 7-12 (roughly ages 12-18)',
     cost:
         'Minimal entry fee per submission, with fee waivers available for students who need financial support',
@@ -850,7 +851,7 @@ final kCompetitions = <CompetitionEntry>[
     description:
         'A national visual art competition where high school students submit an original 2D artwork (painting, drawing, collage, print, mixed media, computer-generated art, or photograph) to their congressional district. Each Member of Congress selects one district winner, whose work is displayed in the US Capitol for nearly a year.',
     eligibility:
-        'High school students residing in a participating congressional district within the US. One original 2D piece per student.',
+        'High school students residing in a participating congressional district within the US. One original 2D piece per student. US residents only. Open to high school students in a US congressional district, and each office sets its own deadline.',
     deadline: DateTime(2026, 5, 1),
     ageRange: 'High school (roughly ages 14-18)',
     cost: 'Free to enter',
@@ -890,7 +891,7 @@ final kCompetitions = <CompetitionEntry>[
         'One of the largest high school student film festivals in the US, held annually in New York City, showcasing short films, documentaries, and animations created by high schoolers, culminating in the Teen Indie Awards Show and red carpet event.',
     eligibility:
         'High school students creating an original film of 20 minutes or less (unless a specific category states otherwise). Entries submitted after the deadline are ineligible.',
-    deadline: DateTime(2026, 7, 3),
+    deadline: DateTime(2027, 7, 2),
     ageRange: 'High school (roughly ages 14-18)',
     cost: 'Entry fee applies (varies by submission timing/category)',
     url: 'https://www.hsfilmfest.com/',
@@ -906,10 +907,10 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'humanities',
     organizer: 'National Speech & Debate Association (NSDA)',
     description:
-        'The largest academic competition in the world, serving as the annual national championship for middle and high school speech and debate. Held since 1931, the 2026 tournament brought together over 7,000 students from 1,500 schools across formats including Congressional Debate, Public Forum, Lincoln-Douglas, and World Schools Debate.',
+        'The largest academic competition in the world, serving as the annual national championship for middle and high school speech and debate. Held since 1931, the 2026 tournament brought together over 7,000 students from 1,500 schools across formats including Congressional Debate, Public Forum, Lincoln-Douglas, and World Schools Debate. Students qualify through district tournaments held earlier in the season, not by registering directly for Nationals.',
     eligibility:
         'Students must qualify through NSDA district tournaments or a last-chance qualifier — this is not a direct-entry competition. Individual event limits apply (e.g. up to 4 speech events, no double entry between debate and speech).',
-    deadline: DateTime(2026, 6, 2),
+    deadline: DateTime(2027, 6, 13),
     ageRange: 'Middle and high school (roughly ages 11-18)',
     cost:
         'Registration and judge bond fees apply at the qualifying/national level',
@@ -945,7 +946,7 @@ final kCompetitions = <CompetitionEntry>[
     categoryKey: 'humanities',
     organizer: 'International Model United Nations Association (IMUNA)',
     description:
-        'The world\'s largest, most diverse, and most prestigious Model UN conference for secondary school students, established in 1975. Held annually in New York City at the New York Hilton Midtown, with delegates simulating major UN committees and, availability permitting, meeting at UN Headquarters itself.',
+        'The world\'s largest, most diverse, and most prestigious Model UN conference for secondary school students, established in 1975. Held annually in New York City at the New York Hilton Midtown, with delegates simulating major UN committees and, availability permitting, meeting at UN Headquarters itself. Registration is through a school delegation. Late registration opened on 1 November 2026 with no published end date. The 2027 conference runs 12 to 20 March 2027 in New York.',
     eligibility:
         'Open to schools and students from all countries worldwide; NHSMUN has hosted students from 130+ countries across its history. Delegates register as part of a school group.',
     deadline: DateTime(2026, 8, 31),
