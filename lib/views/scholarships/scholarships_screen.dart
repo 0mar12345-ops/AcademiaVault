@@ -222,7 +222,7 @@ class _Header extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '· Curated for international students, verified deadlines',
+                '· Curated for international students, with links to official pages',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],

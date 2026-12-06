@@ -4783,7 +4783,7 @@ const kUniversities = <UniversityEntry>[
     satNote:
         "SAT (or GRE/GMAT for graduate study) accepted directly as part of ITAM's dedicated International Access pathway, sent straight from the testing agency to the university.",
     keyFacts: [
-      "ITAM maintains a genuine, documented International Access pathway (dreamers.itam.mx) specifically for non-Mexican applicants, accepting SAT scores sent directly from the testing agency rather than requiring Mexico's national exams",
+      "ITAM's admissions site lists an SAT route for applicants abroad. Its main admissions page is in Spanish, so contact admisiones@itam.mx to confirm the process for your country.",
       'ITAM is genuinely one of Mexico\'s most prestigious and selective private universities, with a sharp focus on Economics, Finance, Law, and Data-related fields — not a broad general university',
       'Despite being a private elite institution with tuition exceeding one million Mexican pesos for a full degree, roughly one in three students receives some form of scholarship support, worth investigating before ruling ITAM out on cost alone',
       "ITAM's flexible curriculum allows students to combine undergraduate programmes to earn a second degree with an average of just two additional semesters of study, a genuinely distinctive academic structure",
@@ -4792,7 +4792,7 @@ const kUniversities = <UniversityEntry>[
         'SAT (or GRE/GMAT for graduate programmes) required via the International Access pathway',
     applicationDeadline:
         "Check ITAM's official International Access page for current-cycle deadlines",
-    url: 'http://dreamers.itam.mx/',
+    url: 'https://aspirantes.itam.mx/es/admision',
   ),
 ];
 

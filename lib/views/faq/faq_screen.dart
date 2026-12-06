@@ -12,7 +12,7 @@ const _faqs = <_FaqItem>[
   _FaqItem(
     'What is AcademiaVault?',
     'AcademiaVault is a strategic workspace for ambitious students preparing '
-        'for university applications. It brings verified competition '
+        'for university applications. It brings competition '
         'tracking, a structured profile builder, and AI-assisted coaching '
         'into one platform, instead of forty different websites and '
         'guesswork.',
@@ -34,20 +34,19 @@ const _faqs = <_FaqItem>[
         'strengths and gaps, rather than generic advice.',
   ),
   _FaqItem(
-    'What does "verified" mean for competitions?',
-    'A competition is marked verified once someone on the team has manually '
-        'checked its deadline, eligibility rules, and entry requirements '
-        "against the organiser's own official page — not scraped from a "
-        'third-party list. Verified entries are re-checked periodically so '
-        'stale deadlines get caught.',
+    'How is the competition data checked?',
+    'Each entry is entered by hand from the organiser\'s own official page, '
+        'and that page is linked from the entry. Dates change every year, '
+        'so entries whose next date has not been published show Next date '
+        'to be confirmed. Always confirm on the official page before you '
+        'apply.',
   ),
   _FaqItem(
-    'What does "verified" mean for universities?',
-    'The same standard applies to the University Directory: admissions '
-        'requirements, application deadlines, and key facts are checked '
-        "against each university's own official admissions pages, rather "
-        "than aggregated from unofficial sources. Where a detail genuinely "
-        'varies by programme, the entry says so instead of guessing.',
+    'How is the university data checked?',
+    'University listings are entered by hand from each university\'s own '
+        'admissions pages. Application cycles change every year, and some '
+        'deadlines show the most recent known cycle, so confirm dates on '
+        'the official page before you apply.',
   ),
   _FaqItem(
     'How can my school get involved?',
@@ -103,7 +102,7 @@ const _faqs = <_FaqItem>[
     'Who built AcademiaVault, and can I trust the guidance?',
     'AcademiaVault was built by a Year 12 student who ran into these exact '
         'problems firsthand. Every competition and university entry is '
-        'manually verified rather than auto-generated, and the AI Coach is '
+        'entered by hand rather than auto-generated, and the AI Coach is '
         'a support tool, not a replacement for your own judgement or your '
         "school's counsellors.",
   ),

@@ -550,7 +550,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                   _HeroStatsRow(
                     isMobile: isMobile,
                     stats: [
-                      _StatData(kUniversities.length, 'Verified Universities'),
+                      _StatData(kUniversities.length, 'Universities Listed'),
                       _StatData(kCompetitions.length, 'Tracked Competitions'),
                       _StatData(kScholarships.length, 'Scholarships'),
                     ],
@@ -962,8 +962,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         title: 'Competition Command Centre',
         description:
             'Discover and track international competitions matched '
-            'to your strengths. Verified deadlines, entry '
-            'requirements, and past results, all in one place.',
+            'to your strengths. Deadlines, entry '
+            'requirements, and past results, with a link to the '
+            'official page for every entry.',
       ),
       _FeatureData(
         icon: Icons.analytics_outlined,
@@ -1295,7 +1296,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         title: 'Mission',
         body:
             'Give ambitious students a single, structured workspace to '
-            'track verified competitions, build a defensible profile, and '
+            'track competitions, build a defensible profile, and '
             'get real feedback, without paying for a private consultant. '
             "We're focused on making that workspace genuinely useful for "
             "the students and schools we're building it with.",
@@ -1309,7 +1310,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         body:
             "A world where the quality of a student's university guidance "
             "has nothing to do with their family's income. Long-term, that "
-            'means verified data coverage for every major competition and '
+            'means data coverage for every major competition and '
             'university worldwide, and a serious AI coach available to '
             'any student who wants one.',
         motion: _MvaIconMotion.spin,
@@ -1322,7 +1323,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         body:
             "Not a generic EdTech platform bolted onto a course catalog. "
             'AcademiaVault is built by a student who lived the problem, '
-            'grounded in manually verified data rather than scraped '
+            'built by hand from official pages rather than scraped '
             'guesses, and free-first by design.',
         motion: _MvaIconMotion.reveal,
       ),

@@ -194,7 +194,7 @@ class AboutScreen extends StatelessWidget {
                       glow: AppColors.amberGlow,
                       title: 'Competition tracking that actually works',
                       body:
-                          'Verified deadlines, past results, and match '
+                          'Deadlines, past results, and match '
                           'scores, for international competitions across '
                           'every major subject area.',
                     ),

@@ -18,7 +18,7 @@ AcademiaVault (product name; the codebase/package is still named `milestone_os`)
 
 ## Positioning
 
-Verified (manually checked, not scraped) competition/scholarship/university data, combined with a free AI coach available to any student and a Global Competitiveness Index (GCI) score, positioned as a credible free alternative to expensive private university-admissions consultants. Founder-market fit is a real, load-bearing part of this: built by a recent high-school graduate (Omar, 18, based in Sharjah) who lived the admissions problem himself.
+Hand-entered from official pages, not scraped, competition/scholarship/university data, combined with a free AI coach available to any student and a Global Competitiveness Index (GCI) score, positioned as a credible free alternative to expensive private university-admissions consultants. Founder-market fit is a real, load-bearing part of this: built by a recent high-school graduate (Omar, 18, based in Sharjah) who lived the admissions problem himself.
 
 The AIS Sharjah (Australian International School Sharjah) relationship is currently **"in early pilot discussions"** — not yet an active, confirmed pilot. This exact framing was deliberately corrected this session (from overstated "currently piloting" language) across the landing page, FAQ, and marketing site, and is a standing accuracy bar for any future copy about this or other partnerships.
 
@@ -49,7 +49,7 @@ The AIS Sharjah (Australian International School Sharjah) relationship is curren
 
 ## Evidence on Hand
 
-- Real, verified content already exists and should be treated as ground truth: 151 real university entries (`lib/data/universities_data.dart`), real competitions and scholarships data, real quiz content, and a real FAQ.
+- Real, verified content already exists and should be treated as ground truth: 150 real university entries (`lib/data/universities_data.dart`), real competitions and scholarships data, real quiz content, and a real FAQ.
 - A seeded demo account (`[demo account omitted]`, persona "Amelia Chen") exists purely for screenshots/demos. It is a realistic but fictional profile — never treat it or its data as a real testimonial, case study, or user evidence.
 - No real testimonials, press mentions, or case studies exist yet. Future work must not fabricate any.
 - Brand/photo assets exist at `assets/images/` (logo, hero screenshots, founder photo, mascot, school photos).
@@ -57,7 +57,7 @@ The AIS Sharjah (Australian International School Sharjah) relationship is curren
 ## Product Principles
 
 1. **Free-first, always.** The core student workspace (competition/scholarship/university tracking, basic AI coaching) is free forever; monetization (Strategic tier, ads) must never gate that core experience.
-2. **Verified, not scraped.** Every competition, scholarship, and university listing is manually verified against official sources — a stated differentiator that must not be undermined by convenience shortcuts.
+2. **Sourced from official pages, not scraped.** Every competition, scholarship, and university listing is entered by hand from its official source. This is a stated differentiator that must not be undermined by convenience shortcuts.
 3. **Say only what's true, especially about partnerships.** Status claims about pilots, partnerships, or traction must match the actual current state, not aspirational framing — the AIS Sharjah correction is the concrete precedent.
 4. **Built by a student, for students.** Founder-authenticity is a real asset, not just marketing copy; product decisions should stay grounded in real problems the founder or piloting students actually hit.
 5. **First-load performance is a product concern.** For a global, often-mobile audience, startup and first-paint time are treated as a genuine product requirement, not a nice-to-have.
