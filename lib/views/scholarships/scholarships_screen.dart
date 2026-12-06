@@ -632,6 +632,15 @@ class _ScholarshipCard extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  )
+                else
+                  Text(
+                    'Next date to be confirmed',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 const SizedBox(width: 10),
                 CategoryBadge(
@@ -1016,6 +1025,15 @@ class _ScholarshipDetailSheet extends StatelessWidget {
                                             : AppColors.emerald,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w500,
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      'Next date to be confirmed',
+                                      style: TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 11,
+                                        fontStyle: FontStyle.italic,
                                       ),
                                     ),
                                 ],

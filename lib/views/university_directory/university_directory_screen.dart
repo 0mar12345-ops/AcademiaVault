@@ -88,8 +88,9 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Real admissions requirements, deadlines, and application '
-                  'links, verified and updated.',
+                  'Admissions requirements, deadlines, and application '
+                  'links. Always confirm dates on the university\'s own '
+                  'admissions page.',
                   style: AppFonts.sans(fontSize: 14, height: 1.6),
                 ),
                 const SizedBox(height: 28),
@@ -368,6 +369,17 @@ class _UniversityDirectoryCardState extends State<_UniversityDirectoryCard> {
                   ),
                 ],
               ),
+              const SizedBox(height: 2),
+              Text(
+                'Most recently known cycle. Confirm on the official page.',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 10,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
               const SizedBox(height: 12),
               _VisitAdmissionsButton(url: e.url),
               if (_expanded) ...[
@@ -422,6 +434,17 @@ class _UniversityDirectoryCardState extends State<_UniversityDirectoryCard> {
                 _ReqRow(
                   label: 'Application deadline',
                   value: e.applicationDeadline,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 140, bottom: 6),
+                  child: Text(
+                    'Most recently known cycle. Confirm on the official page.',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Text(

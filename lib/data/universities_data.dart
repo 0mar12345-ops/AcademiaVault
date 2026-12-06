@@ -55,7 +55,8 @@ const kUniversities = <UniversityEntry>[
     ],
     admissionsTest:
         'Course-specific (TSA, PAT, MAT, HAT - check your course page)',
-    applicationDeadline: '15 October 2026 via UCAS',
+    applicationDeadline:
+        'Closed for 2027 entry (15 October 2026, via UCAS). The 2028 entry date has not been published yet, so check ucas.com.',
     url: 'https://www.ox.ac.uk/admissions/undergraduate',
   ),
 
@@ -79,7 +80,8 @@ const kUniversities = <UniversityEntry>[
     ],
     admissionsTest:
         'Course-specific (ENGAA, NSAA, TMUA, STEP for Maths - check your course)',
-    applicationDeadline: '15 October 2026 via UCAS',
+    applicationDeadline:
+        'Closed for 2027 entry (15 October 2026, via UCAS). The 2028 entry date has not been published yet, so check ucas.com.',
     url: 'https://www.undergraduate.study.cam.ac.uk/apply',
   ),
 
@@ -976,7 +978,7 @@ const kUniversities = <UniversityEntry>[
     ],
     admissionsTest: 'Course-dependent — check individual programme pages',
     applicationDeadline:
-        '14 January 2026 equal-consideration for September 2026 entry, via UCAS',
+        '13 January 2027 equal-consideration for September 2027 entry, via UCAS',
     url: 'https://www.hw.ac.uk/uk/study/international.htm',
   ),
 
@@ -2598,7 +2600,8 @@ const kUniversities = <UniversityEntry>[
       'High school average of 90%+ in STEM subjects is the competitive floor for scholarship consideration',
     ],
     admissionsTest: 'None required',
-    applicationDeadline: '15 September 2026 for Spring 2027 intake',
+    applicationDeadline:
+        'Fall 2026 applications closed on 2 March 2026. Fall 2027 dates have not been published yet, so check ku.ac.ae/undergraduate-admissions.',
     url: 'https://www.ku.ac.ae/admissions',
   ),
 
@@ -3340,7 +3343,7 @@ const kUniversities = <UniversityEntry>[
     admissionsTest:
         'None required beyond standard qualification scores; specific subject/level requirements vary by programme',
     applicationDeadline:
-        'Main Round: 8 January 2026 for 2026/27 entry — verify exact date for your intended cycle',
+        'Closed for 2026/27 entry. 2027/28 dates are not confirmed yet, so check join.hkust.edu.hk.',
     url: 'https://join.hkust.edu.hk/apply',
   ),
 

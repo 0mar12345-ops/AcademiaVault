@@ -479,6 +479,16 @@ class _CompetitionCard extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                       ),
+                    )
+                  else
+                    Text(
+                      'Next date to be confirmed',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                 ],
               ),

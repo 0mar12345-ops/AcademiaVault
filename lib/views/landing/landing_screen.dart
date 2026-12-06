@@ -1180,9 +1180,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Tracking deadlines for ${kCompetitions.length} verified '
-                  'international competitions across '
-                  '${kUniversities.length} partner-tracked universities.',
+                  'Tracking deadlines for ${kCompetitions.length} '
+                  'international competitions, with admissions info for '
+                  '${kUniversities.length} universities.',
                   textAlign: TextAlign.center,
                   style: AppFonts.sans(
                     fontSize: 13,
