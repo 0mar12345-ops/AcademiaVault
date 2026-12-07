@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../data/universities_data.dart';
+import '../../data/university_locations.dart';
 import '../../widgets/university_picker.dart';
 import '../../widgets/glass_card.dart';
+import 'university_globe.dart';
 
 const _kRegionFilters = <String>[
   'All',
@@ -38,8 +40,78 @@ class UniversityDirectoryScreen extends StatefulWidget {
       _UniversityDirectoryScreenState();
 }
 
+enum _ViewMode { list, globe }
+
 class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
   String _selectedRegion = 'All';
+  _ViewMode _viewMode = _ViewMode.list;
+  final Map<String, GlobalKey<_UniversityDirectoryCardState>> _cardKeys = {};
+
+  GlobalKey<_UniversityDirectoryCardState> _keyFor(String name) {
+    return _cardKeys.putIfAbsent(
+      name,
+      () => GlobalKey<_UniversityDirectoryCardState>(),
+    );
+  }
+
+  void _openUniversity(String name) {
+    setState(() => _viewMode = _ViewMode.list);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final key = _cardKeys[name];
+      final ctx = key?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      );
+      key!.currentState?.expand();
+    });
+  }
+
+  void _handleGlobeSelect(List<String> names) {
+    if (names.isEmpty) return;
+    if (names.length == 1) {
+      _openUniversity(names.first);
+      return;
+    }
+    _showMultiSelectionPicker(names);
+  }
+
+  void _showMultiSelectionPicker(List<String> names) {
+    final isWide = MediaQuery.of(context).size.width >= 720;
+    final content = _MultiUniversityList(
+      names: names,
+      onPick: (name) {
+        Navigator.of(context).pop();
+        _openUniversity(name);
+      },
+    );
+    if (isWide) {
+      showDialog<void>(
+        context: context,
+        builder: (context) => Dialog(
+          backgroundColor: AppColors.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 480),
+            child: content,
+          ),
+        ),
+      );
+    } else {
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: AppColors.surfaceElevated,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (context) => content,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +165,12 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
                   'admissions page.',
                   style: AppFonts.sans(fontSize: 14, height: 1.6),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
+                _ViewModeToggle(
+                  mode: _viewMode,
+                  onChanged: (m) => setState(() => _viewMode = m),
+                ),
+                const SizedBox(height: 20),
                 _RegionFilterRow(
                   selected: _selectedRegion,
                   onSelected: (r) => setState(() => _selectedRegion = r),
@@ -110,7 +187,24 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
                       ),
                     ),
                   )
-                else
+                else if (_viewMode == _ViewMode.globe) ...[
+                  UniversityGlobe(
+                    universityNames: filtered.map((u) => u.name).toList(),
+                    onSelect: _handleGlobeSelect,
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      "Pins show each university's main campus city. "
+                      'Drag to rotate, tap a pin to open it.',
+                      textAlign: TextAlign.center,
+                      style: AppFonts.sans(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ] else
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final isWide = constraints.maxWidth >= 720;
@@ -120,7 +214,10 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
                               .map(
                                 (u) => Padding(
                                   padding: const EdgeInsets.only(bottom: 16),
-                                  child: _UniversityDirectoryCard(entry: u),
+                                  child: _UniversityDirectoryCard(
+                                    key: _keyFor(u.name),
+                                    entry: u,
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -133,7 +230,10 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
                             .map(
                               (u) => SizedBox(
                                 width: (constraints.maxWidth - 20) / 2,
-                                child: _UniversityDirectoryCard(entry: u),
+                                child: _UniversityDirectoryCard(
+                                  key: _keyFor(u.name),
+                                  entry: u,
+                                ),
                               ),
                             )
                             .toList(),
@@ -147,6 +247,147 @@ class _UniversityDirectoryScreenState extends State<UniversityDirectoryScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ─── View mode toggle ─────────────────────────────────────────────────────────
+
+class _ViewModeToggle extends StatelessWidget {
+  final _ViewMode mode;
+  final ValueChanged<_ViewMode> onChanged;
+
+  const _ViewModeToggle({required this.mode, required this.onChanged});
+
+  Widget _segment(String label, _ViewMode value) {
+    final isSelected = mode == value;
+    return ClickableCursor(
+      child: GestureDetector(
+        onTap: () => onChanged(value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primaryGlow
+                : AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppFonts.sans(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: isSelected
+                  ? AppColors.primaryLight
+                  : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _segment('List', _ViewMode.list),
+        const SizedBox(width: 8),
+        _segment('Globe', _ViewMode.globe),
+      ],
+    );
+  }
+}
+
+// ─── Multi selection list (shown when several pins are tapped at once) ────────
+
+class _MultiUniversityList extends StatelessWidget {
+  final List<String> names;
+  final ValueChanged<String> onPick;
+
+  const _MultiUniversityList({required this.names, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Multiple universities here',
+            style: AppFonts.serif(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pick one to open it.',
+            style: AppFonts.sans(fontSize: 12.5, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 14),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 360),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: names.length,
+              separatorBuilder: (context, index) =>
+                  Divider(height: 1, color: AppColors.border),
+              itemBuilder: (context, index) {
+                final name = names[index];
+                final location = universityLocations[name];
+                UniversityEntry? entry;
+                for (final u in kUniversities) {
+                  if (u.name == name) {
+                    entry = u;
+                    break;
+                  }
+                }
+                final parts = <String>[
+                  if (location != null) location.city,
+                  if (entry != null) entry.country,
+                ];
+                final subtitle = parts.join(', ');
+
+                return ClickableCursor(
+                  child: GestureDetector(
+                    onTap: () => onPick(name),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -237,7 +478,7 @@ class _VisitAdmissionsButton extends StatelessWidget {
 
 class _UniversityDirectoryCard extends StatefulWidget {
   final UniversityEntry entry;
-  const _UniversityDirectoryCard({required this.entry});
+  const _UniversityDirectoryCard({super.key, required this.entry});
 
   @override
   State<_UniversityDirectoryCard> createState() =>
@@ -246,6 +487,12 @@ class _UniversityDirectoryCard extends StatefulWidget {
 
 class _UniversityDirectoryCardState extends State<_UniversityDirectoryCard> {
   bool _expanded = false;
+
+  /// Expands the card when opened from outside, for example from a tap on
+  /// the globe view. Does nothing if already expanded.
+  void expand() {
+    if (!_expanded) setState(() => _expanded = true);
+  }
 
   Color get _tierColor => switch (widget.entry.tier) {
     'elite' => AppColors.amber,
