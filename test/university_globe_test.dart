@@ -40,5 +40,20 @@ void main() {
     // selected may be empty if no pin landed under the tap point; the
     // assertion here is only that tapping does not throw.
     expect(selected, isA<List<String>>());
+
+    final zoomInFinder = find.byTooltip('Zoom in');
+    expect(zoomInFinder, findsOneWidget);
+    await tester.tap(zoomInFinder);
+    // The ticker that drives rotation never stops, so pumpAndSettle would
+    // hang; pump for a fixed duration that covers the zoom animation
+    // instead.
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
+
+    final zoomOutFinder = find.byTooltip('Zoom out');
+    expect(zoomOutFinder, findsOneWidget);
+    await tester.tap(zoomOutFinder);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
   });
 }
