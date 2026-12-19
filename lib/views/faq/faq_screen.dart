@@ -19,10 +19,11 @@ const _faqs = <_FaqItem>[
   ),
   _FaqItem(
     'Is AcademiaVault free?',
-    "Yes. The core platform — competition tracking, profile building, and "
-        'the Global Student Index — is free for every student. A paid '
-        "Strategic tier exists for students who want deeper, priority "
-        'access to the AI Coach, but the free tier is not a crippled trial; '
+    'Yes. The core platform, competition tracking, profile building, and '
+        'the Global Student Index, is free for every student. A paid '
+        'Strategic tier is planned for students who want deeper, priority '
+        'access to the AI Coach, but it is currently waitlist only and no '
+        "payments are taken yet. The free tier is not a crippled trial; "
         "it's a genuinely useful product on its own.",
   ),
   _FaqItem(
@@ -87,16 +88,16 @@ const _faqs = <_FaqItem>[
   _FaqItem(
     "What's the difference between the free and Strategic plans?",
     'The free plan covers competition tracking, profile building, and the '
-        'Global Student Index at no cost. The Strategic plan adds deeper, '
-        'priority access to AI coaching for students who want more '
-        'intensive, ongoing support. Pricing details are on the landing '
-        'page.',
+        'Global Student Index at no cost. The Strategic plan is planned to '
+        'add deeper, priority access to AI coaching for students who want '
+        'more intensive, ongoing support. The price shown on the landing '
+        'page is a planned price, not a current charge.',
   ),
   _FaqItem(
     'How do I cancel or change my plan?',
-    'You can manage or cancel a Strategic subscription at any time from '
-        'Settings inside your account. There are no lock-in contracts or '
-        'cancellation fees.',
+    'There is nothing to cancel yet. The Strategic tier is currently '
+        'waitlist only and no payments are taken. Cancellation terms will '
+        'be explained clearly before any paid plan launches.',
   ),
   _FaqItem(
     'Who built AcademiaVault, and can I trust the guidance?',

@@ -1533,7 +1533,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'No commitments. No hidden fees. Cancel any time.',
+                  'Free to use. Paid plans are waitlist only and no payments are taken yet.',
                   textAlign: TextAlign.center,
                   style: _Type.sectionSubhead(),
                 ),
@@ -4139,7 +4139,7 @@ class _ProPricingCard extends StatelessWidget {
                 border: Border.all(color: AppColors.gold.withAlpha(80)),
               ),
               child: Text(
-                'FOUNDING MEMBER PRICING',
+                'PLANNED FOUNDING PRICE',
                 style: AppFonts.sans(
                   // Light mode's gold (#FF6B00) on its own ~9%-tinted
                   // background computed to 2.6:1, failing WCAG AA even at
@@ -4199,7 +4199,7 @@ class _ProPricingCard extends StatelessWidget {
           'University Match Score',
           'Profile Simulator',
           'Priority support',
-          'Locked-in founding price for life',
+          'Waitlist members keep this price for as long as they stay subscribed',
         ].map((f) => _PricingRow(label: f, included: true)),
         const SizedBox(height: 26),
         _LandingScreenState._primaryBtn(

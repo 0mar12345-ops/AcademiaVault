@@ -36,8 +36,9 @@ The AIS Sharjah (Australian International School Sharjah) relationship is curren
 **Terminology:** "GCI" = Global Competitiveness Index (the same concept is also called "Global Student Index" in some feature-card copy — both terms currently appear in the app). "Study Battle" = a gamified quiz. "Peer Rescue" = anonymous peer help requests. "Vault" = a student's profile/portfolio data.
 
 **Business model — partially settled:**
-- Confirmed: the core student workspace is free; there's a paid "Strategic" tier that adds deeper/priority AI coaching access; AdSense is currently live in the web app's `<head>`.
-- Explicitly undecided (do not invent specifics): the Strategic tier's exact pricing and scope (e.g. AI-coaching session limits), and exactly what stays free-forever versus what might eventually be gated.
+- Confirmed: the core student workspace is free; there's a planned paid "Strategic" tier that adds deeper/priority AI coaching access, currently waitlist only until payments and a business licence exist; AdSense is currently live in the web app's `<head>`.
+- Confirmed: the Strategic tier's planned founding price is $39/month, kept for as long as the member stays subscribed. No payments are taken today.
+- Explicitly undecided (do not invent specifics): the Strategic tier's exact scope (e.g. AI-coaching session limits) beyond the price above, and exactly what stays free-forever versus what might eventually be gated.
 
 **Constraint:** AIS Sharjah is a pilot-discussion relationship, not a confirmed pilot — see Positioning. Any copy implying an active pilot, named partnership, or specific institutional commitment beyond "early discussions" is currently inaccurate.
 

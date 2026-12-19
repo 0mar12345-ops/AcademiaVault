@@ -624,7 +624,7 @@
           label: 'Is it free?',
           onClick: function () {
             hideMenu();
-            showMessage("Yep! Core features are free forever. There's an optional paid tier for deeper AI coaching.", { autoHide: 5000 });
+            showMessage("Yep! Core features are free forever. A paid tier for deeper AI coaching is planned and currently waitlist only.", { autoHide: 5000 });
           }
         },
         {
