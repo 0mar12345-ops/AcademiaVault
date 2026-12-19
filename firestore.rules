@@ -8,7 +8,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Top-level profile document (name, school, curriculum, etc.)
-      allow read, write: if isOwner(userId);
+      // memberId is write-once: the client may set it while absent, but may
+      // never change or remove it once it exists (the lazy claim in
+      // FirestoreService.claimMemberIdIfNeeded is the only writer), and
+      // setting it requires a matching member_ids claim to exist after this
+      // write (checked with getAfter so it works inside the transaction
+      // that writes both documents together).
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isMemberIdWriteValid();
 
       // All subcollections (subjects, achievements, leadership, …)
       match /{collection}/{docId} {
@@ -127,6 +134,25 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && request.auth.uid == resource.data.uid;
       allow update: if false;
+    }
+
+    // ── Public Member IDs (uniqueness claims) ───────────────────────────────
+    // Doc id is the member ID itself ("AV-" plus 6 characters from the
+    // restricted alphabet, see lib/utils/member_id.dart); the single `uid`
+    // field records who claimed it. One claim per user, enforced by checking
+    // the user's own profile does not already carry a memberId (memberId on
+    // users/{uid} is write-once, see isMemberIdWriteValid above, so the two
+    // are always claimed together and this check cannot be bypassed by
+    // claiming a second ID after the first).
+    match /member_ids/{memberId} {
+      // Any signed-in user may read, so an ID can be looked up later.
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid'])
+        && memberId.matches('^AV-[A-HJ-NP-Z2-9]{6}$')
+        && !callerHasClaimedMemberId();
+      allow update, delete: if false;
     }
 
     // ── Syndicates (public discovery + member-scoped writes) ────────────────
@@ -261,6 +287,54 @@ service cloud.firestore {
     // ── Helpers ─────────────────────────────────────────────────────────────
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Whether the caller's own profile already has a real (non-null)
+    // memberId. Guarded with exists() first since get() on a document that
+    // does not exist denies the whole rule rather than returning a usable
+    // value; the safe-for-missing-field check mirrors that same pattern for
+    // the memberId key itself.
+    function callerHasClaimedMemberId() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath)
+        && ('memberId' in get(userPath).data)
+        && get(userPath).data.memberId != null;
+    }
+
+    // Whether the stored document already has a real (non-null) memberId.
+    // False for a brand-new document (resource == null) and for one where
+    // the field is absent or null.
+    function hasExistingMemberId() {
+      return resource != null
+        && ('memberId' in resource.data)
+        && resource.data.memberId != null;
+    }
+
+    // Whether the incoming write leaves memberId unset, or sets it to a
+    // value that the caller has actually claimed in member_ids. getAfter()
+    // sees the result of every write in the same transaction, so this
+    // passes for the transaction that creates the member_ids claim and
+    // writes memberId onto the profile together.
+    function isMemberIdUnsetOrClaimed() {
+      return !('memberId' in request.resource.data)
+        || request.resource.data.memberId == null
+        || getAfter(/databases/$(database)/documents/member_ids/$(request.resource.data.memberId)).data.uid
+             == request.auth.uid;
+    }
+
+    // Allows setting memberId only while it is absent or null, and only to
+    // a value claimed in member_ids; once a real value exists on the stored
+    // document, that exact value must be kept. Delete (request.resource ==
+    // null) is always allowed through here, matching the collection's
+    // existing behaviour of letting the owner delete their own profile. A
+    // full profile save that carries the existing memberId forward, or a
+    // profile with no memberId at all, both pass without needing a fresh
+    // member_ids claim.
+    function isMemberIdWriteValid() {
+      return request.resource == null
+        || (hasExistingMemberId()
+            && request.resource.data.memberId == resource.data.memberId)
+        || (!hasExistingMemberId() && isMemberIdUnsetOrClaimed());
     }
 
     // Basic length caps on public, unauthenticated write-only forms — a cheap

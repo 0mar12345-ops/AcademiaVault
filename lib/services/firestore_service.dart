@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import '../utils/member_id.dart';
 import 'crisis_detection_service.dart';
 
 /// All Firestore reads and writes are scoped to `users/{uid}/**`.
@@ -261,6 +262,74 @@ class FirestoreService {
   Future<void> releaseLeaderboardName(String name) async {
     if (name.isEmpty) return;
     await _db.collection('leaderboard_names').doc(name.toLowerCase()).delete();
+  }
+
+  // ─── Public Member ID ───────────────────────────────────────────────────────
+  // member_ids/{memberId} holds only a uid field, claimed once lazily when a
+  // profile loads with no memberId yet. Write-once from the client's side:
+  // firestore.rules forbids changing or removing memberId once set on the
+  // user document, so a successful claim here is permanent.
+
+  // In-memory guard so a burst of profileProvider rebuilds for the same uid
+  // (which can happen before the written memberId round-trips back through
+  // the snapshot stream) never starts a second concurrent claim attempt.
+  final Set<String> _claimingMemberIdUids = {};
+
+  // Per-uid count of failed claim attempts this app session. memberIdClaimProvider
+  // calls claimMemberIdIfNeeded on every profile emission while memberId is
+  // still null, so without this cap a persistent failure (permission error,
+  // offline, exhausted random retries) would retry on every rebuild forever.
+  final Map<String, int> _failedMemberIdClaimAttempts = {};
+  static const _maxFailedMemberIdClaimAttempts = 3;
+
+  Future<void> claimMemberIdIfNeeded(String uid) async {
+    if (_claimingMemberIdUids.contains(uid)) return;
+    if ((_failedMemberIdClaimAttempts[uid] ?? 0) >=
+        _maxFailedMemberIdClaimAttempts) {
+      return;
+    }
+    _claimingMemberIdUids.add(uid);
+    try {
+      final current = await _userDoc(uid).get();
+      if (current.data()?['memberId'] != null) return;
+
+      for (var attempt = 0; attempt < 5; attempt++) {
+        final candidate = generateMemberId();
+        final nameRef = _db.collection('member_ids').doc(candidate);
+        try {
+          await _db.runTransaction((tx) async {
+            final snap = await tx.get(nameRef);
+            if (snap.exists) {
+              throw MemberIdTakenException();
+            }
+            tx.set(nameRef, {'uid': uid});
+            tx.update(_userDoc(uid), {'memberId': candidate});
+          });
+          return;
+        } on MemberIdTakenException {
+          continue;
+        }
+      }
+      // Exhausted 5 random candidates without finding a free one. Given the
+      // alphabet size this should not happen in practice, but it still
+      // counts as a failed attempt so a persistently unlucky session stops
+      // retrying rather than hammering Firestore every time the profile
+      // stream emits.
+      _recordFailedMemberIdClaim(uid, 'exhausted candidate retries');
+    } catch (e) {
+      _recordFailedMemberIdClaim(uid, e.toString());
+    } finally {
+      _claimingMemberIdUids.remove(uid);
+    }
+  }
+
+  void _recordFailedMemberIdClaim(String uid, String reason) {
+    final count = (_failedMemberIdClaimAttempts[uid] ?? 0) + 1;
+    _failedMemberIdClaimAttempts[uid] = count;
+    logError(
+      'claimMemberIdIfNeeded ($uid, attempt $count/$_maxFailedMemberIdClaimAttempts)',
+      reason,
+    );
   }
 
   // ─── Study Battle Results ───────────────────────────────────────────────────
@@ -856,4 +925,12 @@ class FirestoreService {
 class LeaderboardNameTakenException implements Exception {
   @override
   String toString() => 'LeaderboardNameTakenException';
+}
+
+/// Thrown internally within [FirestoreService.claimMemberIdIfNeeded] when a
+/// randomly generated candidate ID is already claimed, so the caller retries
+/// with a new candidate. Never escapes that method.
+class MemberIdTakenException implements Exception {
+  @override
+  String toString() => 'MemberIdTakenException';
 }

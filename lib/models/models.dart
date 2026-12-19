@@ -155,6 +155,10 @@ class UserProfile {
   // written there. null/false until the student opts in from Settings.
   final String? leaderboardName;
   final bool leaderboardOptIn;
+  // Public member ID, "AV-" plus 6 characters (see lib/utils/member_id.dart).
+  // Identifier only, never used for security. Claimed once, lazily, by
+  // FirestoreService.claimMemberIdIfNeeded and never changed afterward.
+  final String? memberId;
 
   const UserProfile({
     required this.name,
@@ -179,6 +183,7 @@ class UserProfile {
     this.showMascot = true,
     this.leaderboardName,
     this.leaderboardOptIn = false,
+    this.memberId,
   });
 
   static const defaults = UserProfile(
@@ -217,6 +222,7 @@ class UserProfile {
     showMascot: j['showMascot'] as bool? ?? true,
     leaderboardName: j['leaderboardName'] as String?,
     leaderboardOptIn: j['leaderboardOptIn'] as bool? ?? false,
+    memberId: j['memberId'] as String?,
   );
 
   // gciScore / gciUpdatedAt / gamification / themeMode / hasSeenTour /
@@ -235,6 +241,7 @@ class UserProfile {
     'portfolioPublic': portfolioPublic,
     'leaderboardName': leaderboardName,
     'leaderboardOptIn': leaderboardOptIn,
+    if (memberId != null) 'memberId': memberId,
   };
 }
 

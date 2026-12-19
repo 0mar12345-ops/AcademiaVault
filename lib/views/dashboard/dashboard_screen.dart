@@ -6452,6 +6452,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   bool _portfolioPublic = true;
   bool _leaderboardOptIn = false;
   String? _savedLeaderboardName;
+  String? _memberId;
   bool _saving = false;
   bool _initialized = false;
 
@@ -6477,6 +6478,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
     _leaderboardOptIn = profile.leaderboardOptIn;
     _savedLeaderboardName = profile.leaderboardName;
     _leaderboardNameController.text = profile.leaderboardName ?? '';
+    _memberId = profile.memberId;
   }
 
   Future<void> _save() async {
@@ -6566,6 +6568,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
           portfolioPublic: _portfolioPublic,
           leaderboardName: newLeaderboardName,
           leaderboardOptIn: _leaderboardOptIn,
+          memberId: _memberId,
         ),
       );
       // Sync name to Firebase Auth for instant display-name update
@@ -6622,6 +6625,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
               gciUpdatedAt: profile.gciUpdatedAt,
               leaderboardName: profile.leaderboardName,
               leaderboardOptIn: profile.leaderboardOptIn,
+              memberId: profile.memberId,
             ),
           );
     } catch (e) {
@@ -7598,6 +7602,74 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                     color: AppColors.rose,
                   ),
                   const SizedBox(height: 16),
+                  if (_memberId != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.badge_outlined,
+                            color: AppColors.textMuted,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _memberId!,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          ClickableCursor(
+                            child: GestureDetector(
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: _memberId!),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Member ID copied.',
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Icon(
+                                Icons.copy_rounded,
+                                color: AppColors.textMuted,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Your AcademiaVault member ID. Share it only when someone official asks for it.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   ClickableCursor(
                     child: GestureDetector(
                       onTap: _signOut,

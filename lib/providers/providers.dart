@@ -53,6 +53,24 @@ final profileProvider = StreamProvider<UserProfile?>((ref) {
   return ref.read(firestoreServiceProvider).profileStream(uid);
 });
 
+/// Lazily claims a public member ID for the signed-in user the first time
+/// their profile loads with memberId still null. FirestoreService itself
+/// guards against two concurrent claim attempts for the same uid, so this
+/// provider can simply fire on every profile update without its own
+/// deduplication logic.
+final memberIdClaimProvider = Provider<void>((ref) {
+  ref.listen<AsyncValue<UserProfile?>>(
+    profileProvider,
+    (_, next) {
+      final uid = ref.read(currentUidProvider);
+      final profile = next.valueOrNull;
+      if (uid == null || profile == null || profile.memberId != null) return;
+      ref.read(firestoreServiceProvider).claimMemberIdIfNeeded(uid);
+    },
+    fireImmediately: true,
+  );
+});
+
 // ─── Firestore-backed academic data ──────────────────────────────────────────
 
 final subjectsProvider = StreamProvider.autoDispose<List<Subject>>((ref) {

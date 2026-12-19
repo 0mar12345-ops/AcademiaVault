@@ -225,6 +225,7 @@ class _PortfolioBody extends StatelessWidget {
             portfolioPublic: !isPublic,
             leaderboardName: profile.leaderboardName,
             leaderboardOptIn: profile.leaderboardOptIn,
+            memberId: profile.memberId,
           ),
         );
       }
