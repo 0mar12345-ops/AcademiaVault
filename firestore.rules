@@ -17,10 +17,64 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow write: if isOwner(userId) && isMemberIdWriteValid();
 
-      // All subcollections (subjects, achievements, leadership, …)
+      // All subcollections (subjects, achievements, leadership, …) except
+      // usage, which has its own dedicated, limit-enforcing rule below. A
+      // match here and the usage match below both apply to the same path,
+      // and Firestore ORs every matching rule together, so without this
+      // exclusion this generic owner-only rule would silently let a client
+      // write any count into any usage document, bypassing the limit check
+      // entirely.
       match /{collection}/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) && collection != 'usage';
       }
+
+      // ── Usage counters (soft free vs paid limits, stage 1: AI Coach) ────
+      // Doc id is "<feature>_<yyyyMM>" for the current month, e.g.
+      // "aiCoach_202612", holding a single `count` field. The client reads
+      // this and the limit from config/limits to decide when to stop
+      // offering a feature; this rule is the actual enforcement point,
+      // refusing to create or update the counter past the configured limit
+      // for anyone not on a paid plan.
+      match /usage/{usageId} {
+        allow read: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count is int
+          && request.resource.data.count == 1
+          && isCurrentMonthUsageId(usageId)
+          && isAllowedUsageFeature(usageFeature(usageId))
+          && (isPaidUser() || request.resource.data.count <= featureLimit(usageFeature(usageId)));
+
+        allow update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count is int
+          && request.resource.data.count == resource.data.count + 1
+          && isCurrentMonthUsageId(usageId)
+          && isAllowedUsageFeature(usageFeature(usageId))
+          && (isPaidUser() || request.resource.data.count <= featureLimit(usageFeature(usageId)));
+
+        allow delete: if false;
+      }
+    }
+
+    // ── Usage Limits Config (admin-written, read-only to clients) ──────────
+    // Single doc, one "<feature>FreeMonthly" int field per limited feature,
+    // for example aiCoachFreeMonthly. Created and edited by hand in the
+    // Firebase Console; no client write path exists.
+    match /config/limits {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── Entitlements (admin-written, read-only to the owning user) ─────────
+    // One doc per user who has a paid plan; a missing doc means free. The
+    // only field read by rules or the app today is `plan` ("strategic").
+    // Created and edited by hand in the Firebase Console; no client write
+    // path exists.
+    match /entitlements/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
     }
 
     // ── Public Portfolio Snapshots ───────────────────────────────────────────
@@ -335,6 +389,57 @@ service cloud.firestore {
         || (hasExistingMemberId()
             && request.resource.data.memberId == resource.data.memberId)
         || (!hasExistingMemberId() && isMemberIdUnsetOrClaimed());
+    }
+
+    // ── Usage limit helpers ─────────────────────────────────────────────────
+
+    // The feature part of a usage doc id "<feature>_<yyyyMM>", e.g. "aiCoach"
+    // from "aiCoach_202612".
+    function usageFeature(usageId) {
+      return usageId.split('_')[0];
+    }
+
+    // The zero-padded "yyyyMM" key for the current server time, matching the
+    // format the client builds with usageMonthKey() in lib/utils/usage_limits.dart.
+    function currentMonthKey() {
+      let m = request.time.month();
+      let mm = m < 10 ? '0' + string(m) : string(m);
+      return string(request.time.year()) + mm;
+    }
+
+    // Only a usage doc for the current calendar month may be written, so a
+    // client cannot pre-create or top up a future or past month's counter.
+    function isCurrentMonthUsageId(usageId) {
+      return usageId == usageFeature(usageId) + '_' + currentMonthKey();
+    }
+
+    // Allow list of features that participate in usage limiting today.
+    // Mirrors kUsageLimitedFeatures in lib/utils/usage_limits.dart.
+    function isAllowedUsageFeature(feature) {
+      return feature in ['aiCoach'];
+    }
+
+    // Whether the caller has a paid plan on file. Guarded with exists()
+    // first since get() on a document that does not exist denies the whole
+    // rule rather than returning a usable value.
+    function isPaidUser() {
+      let path = /databases/$(database)/documents/entitlements/$(request.auth.uid);
+      return exists(path) && get(path).data.plan == 'strategic';
+    }
+
+    // The free monthly limit for [feature], read from config/limits'
+    // "<feature>FreeMonthly" field. Falls back to a hardcoded default if the
+    // config document or that specific field does not exist yet, so a usage
+    // write is never accidentally allowed unlimited just because an admin
+    // has not created the config doc. Only "aiCoach" is enforced in stage 1,
+    // so only its fallback value (5) is defined here; it must be kept in
+    // sync with kDefaultFreeLimits in lib/utils/usage_limits.dart.
+    function featureLimit(feature) {
+      let path = /databases/$(database)/documents/config/limits;
+      let key = feature + 'FreeMonthly';
+      return exists(path) && (key in get(path).data)
+        ? get(path).data[key]
+        : 5;
     }
 
     // Basic length caps on public, unauthenticated write-only forms — a cheap

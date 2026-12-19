@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../utils/member_id.dart';
+import '../utils/usage_limits.dart';
 import 'crisis_detection_service.dart';
 
 /// All Firestore reads and writes are scoped to `users/{uid}/**`.
@@ -330,6 +331,56 @@ class FirestoreService {
       'claimMemberIdIfNeeded ($uid, attempt $count/$_maxFailedMemberIdClaimAttempts)',
       reason,
     );
+  }
+
+  // ─── Soft usage limits (free vs paid, stage 1: AI Coach only) ──────────────
+  // config/limits holds the free monthly limit per feature (admin-written in
+  // the console, read-only to clients). entitlements/{uid} holds the plan
+  // (admin-written, readable only by that user; a missing doc means free).
+  // users/{uid}/usage/{feature_yyyyMM} holds a single count field, incremented
+  // in a transaction; firestore.rules refuses to create or update it past the
+  // configured limit, so the counter is the actual enforcement point.
+
+  Stream<Map<String, dynamic>?> limitsConfigStream() =>
+      _db.collection('config').doc('limits').snapshots().map((s) => s.data());
+
+  Stream<String?> entitlementPlanStream(String uid) => _db
+      .collection('entitlements')
+      .doc(uid)
+      .snapshots()
+      .map((s) => s.data()?['plan'] as String?);
+
+  Stream<int> usageCountStream(String uid, String feature) {
+    final docId = usageDocId(feature, DateTime.now().toUtc());
+    return _sub(uid, 'usage').doc(docId).snapshots().map((s) {
+      final count = s.data()?['count'];
+      return count is int ? count : 0;
+    });
+  }
+
+  /// Increments this month's usage counter for [feature]. Throws
+  /// [UsageLimitReachedException] when firestore.rules refuses the write
+  /// because the free limit has already been reached (and the caller is not
+  /// on a paid plan); rethrows any other Firestore error unchanged.
+  Future<void> incrementUsage(String uid, String feature) async {
+    final docId = usageDocId(feature, DateTime.now().toUtc());
+    final ref = _sub(uid, 'usage').doc(docId);
+    try {
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(ref);
+        final current = snap.data()?['count'];
+        if (!snap.exists) {
+          tx.set(ref, {'count': 1});
+        } else {
+          tx.update(ref, {'count': (current is int ? current : 0) + 1});
+        }
+      });
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw UsageLimitReachedException();
+      }
+      rethrow;
+    }
   }
 
   // ─── Study Battle Results ───────────────────────────────────────────────────
@@ -933,4 +984,12 @@ class LeaderboardNameTakenException implements Exception {
 class MemberIdTakenException implements Exception {
   @override
   String toString() => 'MemberIdTakenException';
+}
+
+/// Thrown by [FirestoreService.incrementUsage] when firestore.rules refuses
+/// the write because the caller has already used their free monthly limit
+/// for that feature and is not on a paid plan.
+class UsageLimitReachedException implements Exception {
+  @override
+  String toString() => 'UsageLimitReachedException';
 }

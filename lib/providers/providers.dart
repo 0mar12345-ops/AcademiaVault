@@ -71,6 +71,27 @@ final memberIdClaimProvider = Provider<void>((ref) {
   );
 });
 
+// ─── Soft usage limits (free vs paid, stage 1: AI Coach only) ───────────────
+
+/// config/limits, read live so a console edit takes effect without a release.
+final limitsConfigProvider = StreamProvider<Map<String, dynamic>?>((ref) {
+  return ref.read(firestoreServiceProvider).limitsConfigStream();
+});
+
+/// entitlements/{uid}.plan, or null (free) when no entitlements doc exists.
+final entitlementPlanProvider = StreamProvider.autoDispose<String?>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).entitlementPlanStream(uid);
+});
+
+/// This calendar month's AI Coach session count.
+final aiCoachUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).usageCountStream(uid, 'aiCoach');
+});
+
 // ─── Firestore-backed academic data ──────────────────────────────────────────
 
 final subjectsProvider = StreamProvider.autoDispose<List<Subject>>((ref) {

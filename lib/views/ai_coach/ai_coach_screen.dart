@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../services/firestore_service.dart';
 import '../../services/gamification_service.dart';
+import '../../utils/usage_limits.dart';
 import '../../widgets/gamification_sync.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/waitlist_dialog.dart';
@@ -43,11 +44,15 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   // ─── Submit ───────────────────────────────────────────────────────────────
 
   Future<void> _submit() async {
+    if (_isInitializing || _isStreaming) return; // guard double taps
+
     final input = _inputController.text.trim();
     if (input.isEmpty) {
       _showEmptyInputSnack();
       return;
     }
+
+    if (_isGatedNow()) return; // checked again, in case of a stale rebuild
 
     _sub?.cancel();
     _responseBuffer.clear();
@@ -99,6 +104,20 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     }
   }
 
+  // Whether the user is currently out of free AI Coach sessions this month,
+  // re-derived at call time (rather than trusting the last build) so a
+  // double tap right as the gate flips cannot slip a request through.
+  bool _isGatedNow() {
+    final isPaid = ref.read(entitlementPlanProvider).valueOrNull == 'strategic';
+    if (isPaid) return false;
+    final limit = resolveFeatureLimit(
+      'aiCoach',
+      ref.read(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.read(aiCoachUsageCountProvider).valueOrNull ?? 0;
+    return remainingSessions(limit: limit, used: used) <= 0;
+  }
+
   Future<void> _persistSession(String input, String response) async {
     if (response.isEmpty) return;
     final uid = ref.read(currentUidProvider);
@@ -118,6 +137,13 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
       final fs = ref.read(firestoreServiceProvider);
       await fs.addXp(uid, Gamification.xpPerCoachSession);
       await maybeAwardBonusXp(fs, uid);
+      // Increment the monthly session counter only after a successful,
+      // already-saved response, so a failed AI call never costs a session.
+      try {
+        await fs.incrementUsage(uid, 'aiCoach');
+      } catch (e) {
+        FirestoreService.logError('incrementUsage(aiCoach)', e);
+      }
       if (mounted) setState(() => _saved = true);
     } catch (e) {
       FirestoreService.logError('saveCoachSession', e);
@@ -173,17 +199,15 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     final bool hasResponse =
         _streamedText.isNotEmpty || _isInitializing || _error != null;
 
-    final now = DateTime.now();
-    final monthlyCount =
-        sessionsAsync.valueOrNull
-            ?.where(
-              (s) =>
-                  s.timestamp.year == now.year &&
-                  s.timestamp.month == now.month,
-            )
-            .length ??
-        0;
-    final isGated = monthlyCount >= 3;
+    final isPaid =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+    final limit = resolveFeatureLimit(
+      'aiCoach',
+      ref.watch(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.watch(aiCoachUsageCountProvider).valueOrNull ?? 0;
+    final remaining = remainingSessions(limit: limit, used: used);
+    final isGated = !isPaid && remaining <= 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -212,8 +236,12 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                   const SizedBox(height: 20),
 
                   if (isGated)
-                    const _SessionGate()
+                    _SessionGate(limit: limit)
                   else ...[
+                    if (!isPaid) ...[
+                      _RemainingSessionsNote(remaining: remaining, limit: limit),
+                      const SizedBox(height: 12),
+                    ],
                     // Input
                     _InputField(
                       controller: _inputController,
@@ -997,10 +1025,31 @@ class _SessionTileState extends State<_SessionTile> {
   }
 }
 
+// ─── Remaining sessions note (free tier, not yet gated) ─────────────────────
+
+class _RemainingSessionsNote extends StatelessWidget {
+  final int remaining;
+  final int limit;
+  const _RemainingSessionsNote({required this.remaining, required this.limit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '$remaining of $limit sessions left this month.',
+      style: TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
 // ─── Session gate (free tier limit) ──────────────────────────────────────────
 
 class _SessionGate extends StatelessWidget {
-  const _SessionGate();
+  final int limit;
+  const _SessionGate({required this.limit});
 
   @override
   Widget build(BuildContext context) {
@@ -1025,7 +1074,7 @@ class _SessionGate extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            "You've used your 3 free sessions this month.",
+            "You've used your $limit free sessions this month.",
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 15,

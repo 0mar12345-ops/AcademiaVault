@@ -6708,6 +6708,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
     final profile = ref.watch(profileProvider).valueOrNull;
     _initFromProfile(profile);
     final themeMode = ref.watch(themeModeProvider);
+    final isPaidPlan =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
 
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -6779,10 +6781,12 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                   // ── Upgrade banner ───────────────────────────────────────
                   ClickableCursor(
                     child: GestureDetector(
-                      onTap: () => showWaitlistDialog(
-                        context,
-                        featureName: 'Strategic Plan',
-                      ),
+                      onTap: isPaidPlan
+                          ? null
+                          : () => showWaitlistDialog(
+                              context,
+                              featureName: 'Strategic Plan',
+                            ),
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         margin: const EdgeInsets.only(bottom: 20),
@@ -6818,7 +6822,9 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "You're on the Explorer plan.",
+                                    isPaidPlan
+                                        ? "You're on the Strategic plan."
+                                        : "You're on the Explorer plan.",
                                     style: TextStyle(
                                       color: AppColors.textPrimary,
                                       fontSize: 12,
@@ -6827,7 +6833,9 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                                   ),
                                   SizedBox(height: 2),
                                   Text(
-                                    'Upgrade to the full strategic intelligence layer.',
+                                    isPaidPlan
+                                        ? 'You have the full strategic intelligence layer.'
+                                        : 'Upgrade to the full strategic intelligence layer.',
                                     style: TextStyle(
                                       color: AppColors.textMuted,
                                       fontSize: 11,
@@ -6838,28 +6846,29 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [AppColors.gold, AppColors.amber],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                            if (!isPaidPlan)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
                                 ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Text(
-                                'Upgrade',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [AppColors.gold, AppColors.amber],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'Upgrade',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),

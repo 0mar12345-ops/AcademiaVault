@@ -4064,7 +4064,7 @@ class _FreePricingCard extends StatelessWidget {
           'Competition tracker',
           'Scholarship finder (basic)',
           'Portfolio page',
-          'AI coach (3 sessions / month)',
+          'AI coach (5 sessions / month)',
           'Curriculum guide',
           'Peer network access',
           'Global Competitive Index',
