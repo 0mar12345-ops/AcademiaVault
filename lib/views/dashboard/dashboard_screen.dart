@@ -20,6 +20,7 @@ import '../../services/intelligence_report_service.dart';
 import '../../services/lor_service.dart';
 import '../../utils/leaderboard_name_validator.dart';
 import '../../utils/profile_display.dart';
+import '../../utils/usage_limits.dart';
 import '../../widgets/cookie_consent.dart';
 import '../../widgets/flex_card_sheet.dart';
 import '../../widgets/gamification_sync.dart';
@@ -3939,9 +3940,28 @@ class _IntelligenceReportSectionState
         .ignore();
   }
 
+  // Whether the user is currently out of free Intelligence Report
+  // generations this month, re-derived at call time so a double tap right
+  // as the gate flips cannot slip a generation through.
+  bool _isGatedNow() {
+    final isPaid =
+        ref.read(entitlementPlanProvider).valueOrNull == 'strategic';
+    if (isPaid) return false;
+    final limit = resolveFeatureLimit(
+      'intelligenceReport',
+      ref.read(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.read(intelligenceReportUsageCountProvider).valueOrNull ?? 0;
+    return remainingSessions(limit: limit, used: used) <= 0;
+  }
+
   Future<void> _generate() async {
+    if (_generating) return; // guard double taps
+
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
+
+    if (_isGatedNow()) return; // checked again, in case of a stale rebuild
 
     setState(() {
       _generating = true;
@@ -3968,9 +3988,16 @@ class _IntelligenceReportSectionState
       final now = DateTime.now();
       final report = IntelligenceReportService.parse(_streamText, now);
       if (report != null) {
-        await ref
-            .read(firestoreServiceProvider)
-            .saveIntelligenceReport(uid, report);
+        final fs = ref.read(firestoreServiceProvider);
+        await fs.saveIntelligenceReport(uid, report);
+        // Increment the monthly generation counter only after a successful,
+        // already-saved report, so a failed or unparsable generation never
+        // costs the user a generation.
+        try {
+          await fs.incrementUsage(uid, 'intelligenceReport');
+        } catch (e) {
+          FirestoreService.logError('incrementUsage(intelligenceReport)', e);
+        }
       } else {
         if (mounted) {
           setState(
@@ -3989,6 +4016,16 @@ class _IntelligenceReportSectionState
   Widget build(BuildContext context) {
     final cachedReport = ref.watch(intelligenceReportProvider).valueOrNull;
 
+    final isPaid =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+    final limit = resolveFeatureLimit(
+      'intelligenceReport',
+      ref.watch(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.watch(intelligenceReportUsageCountProvider).valueOrNull ?? 0;
+    final remaining = remainingSessions(limit: limit, used: used);
+    final isGated = !isPaid && remaining <= 0;
+
     final scoreCard = _scoreResult != null
         ? _AchievementScoreCard(
             result: _scoreResult!,
@@ -4004,9 +4041,33 @@ class _IntelligenceReportSectionState
     } else if (_generating) {
       aiWidget = _IrStreamingCard(text: _streamText);
     } else if (cachedReport != null) {
-      aiWidget = _IrAiCard(report: cachedReport, onRegenerate: _generate);
+      aiWidget = _IrAiCard(
+        report: cachedReport,
+        onRegenerate: isGated ? null : _generate,
+        isPaid: isPaid,
+        remaining: remaining,
+        limit: limit,
+      );
+    } else if (isGated) {
+      aiWidget = _IrLockedGate(limit: limit);
     } else {
-      aiWidget = const _IrLockedGate();
+      aiWidget = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!isPaid) ...[
+            Text(
+              '$remaining of $limit reports left this month.',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          _IrGenerateButton(onTap: _generate),
+        ],
+      );
     }
 
     if (scoreCard == null) return aiWidget;
@@ -4018,9 +4079,8 @@ class _IntelligenceReportSectionState
   }
 }
 
-// ── Generate button (kept for potential future re-enable) ────────────────────
+// ── Generate button ──────────────────────────────────────────────────────────
 
-// ignore: unused_element
 class _IrGenerateButton extends StatelessWidget {
   final VoidCallback onTap;
   const _IrGenerateButton({required this.onTap});
@@ -4091,10 +4151,11 @@ class _IrGenerateButton extends StatelessWidget {
   }
 }
 
-// ── Locked gate (no cached report) ───────────────────────────────────────────
+// ── Locked gate (free monthly limit reached, no cached report) ──────────────
 
 class _IrLockedGate extends StatelessWidget {
-  const _IrLockedGate();
+  final int limit;
+  const _IrLockedGate({required this.limit});
 
   @override
   Widget build(BuildContext context) {
@@ -4138,7 +4199,7 @@ class _IrLockedGate extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'AI-powered analysis of your university competitiveness.',
+                      "You've used your $limit free report this month.",
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11,
@@ -4161,7 +4222,7 @@ class _IrLockedGate extends StatelessWidget {
                     Icon(Icons.lock_rounded, color: AppColors.gold, size: 10),
                     SizedBox(width: 4),
                     Text(
-                      'PRO',
+                      'LIMIT',
                       style: TextStyle(
                         color: AppColors.gold,
                         fontSize: 9,
@@ -4173,6 +4234,16 @@ class _IrLockedGate extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Unlimited reports are part of Strategic, which is planned and '
+            'currently waitlist only.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 16),
           ClickableCursor(
@@ -4576,8 +4647,17 @@ class _ScoreImprovementTile extends StatelessWidget {
 
 class _IrAiCard extends StatelessWidget {
   final IntelligenceReport report;
-  final VoidCallback onRegenerate;
-  const _IrAiCard({required this.report, required this.onRegenerate});
+  final VoidCallback? onRegenerate;
+  final bool isPaid;
+  final int remaining;
+  final int limit;
+  const _IrAiCard({
+    required this.report,
+    required this.onRegenerate,
+    required this.isPaid,
+    required this.remaining,
+    required this.limit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -4629,6 +4709,15 @@ class _IrAiCard extends StatelessWidget {
             ],
 
             const SizedBox(height: 16),
+            if (!isPaid) ...[
+              Text(
+                onRegenerate != null
+                    ? '$remaining of $limit reports left this month.'
+                    : "You've used your $limit free report this month.",
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // Footer
             Row(
@@ -4644,30 +4733,59 @@ class _IrAiCard extends StatelessWidget {
                   style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                 ),
                 const Spacer(),
-                ClickableCursor(
-                  child: GestureDetector(
-                    onTap: onRegenerate,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.refresh_rounded,
-                          size: 13,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Regenerate',
-                          style: TextStyle(
+                if (onRegenerate != null)
+                  ClickableCursor(
+                    child: GestureDetector(
+                      onTap: onRegenerate,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.refresh_rounded,
+                            size: 13,
                             color: AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 4),
+                          Text(
+                            'Regenerate',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ClickableCursor(
+                    child: GestureDetector(
+                      onTap: () => showWaitlistDialog(
+                        context,
+                        featureName: 'Unlimited Intelligence Reports',
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lock_rounded,
+                            size: 13,
+                            color: AppColors.gold,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Available next month',
+                            style: TextStyle(
+                              color: AppColors.gold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ],
@@ -5090,10 +5208,27 @@ class _LorSheetState extends ConsumerState<_LorSheet> {
     return List.generate(32, (_) => chars[rng.nextInt(chars.length)]).join();
   }
 
+  // Whether the user is currently out of free LOR drafts this month,
+  // re-derived at call time so a double tap right as the gate flips cannot
+  // slip a draft through.
+  bool _isGatedNow() {
+    final isPaid =
+        ref.read(entitlementPlanProvider).valueOrNull == 'strategic';
+    if (isPaid) return false;
+    final limit = resolveFeatureLimit(
+      'lor',
+      ref.read(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.read(lorUsageCountProvider).valueOrNull ?? 0;
+    return remainingSessions(limit: limit, used: used) <= 0;
+  }
+
   Future<void> _submit() async {
+    if (_phase == 'generating') return; // guard double taps
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
+    if (_isGatedNow()) return; // checked again, in case of a stale rebuild
 
     final token = _genToken();
     setState(() {
@@ -5135,11 +5270,20 @@ class _LorSheetState extends ConsumerState<_LorSheet> {
       if (parsed == null) throw Exception('Could not parse the generated LOR.');
       final (briefing, draft) = parsed;
 
-      await ref.read(firestoreServiceProvider).updateLorToken(token, {
+      final fs = ref.read(firestoreServiceProvider);
+      await fs.updateLorToken(token, {
         'briefingPack': briefing,
         'lorDraft': draft,
         'status': 'pending',
       });
+      // Increment the monthly draft counter only after a successful,
+      // already-saved draft, so a failed or unparsable generation never
+      // costs the user a draft.
+      try {
+        await fs.incrementUsage(uid, 'lor');
+      } catch (e) {
+        FirestoreService.logError('incrementUsage(lor)', e);
+      }
       if (mounted) setState(() => _phase = 'done');
     } catch (e) {
       await ref.read(firestoreServiceProvider).updateLorToken(token, {
@@ -5174,6 +5318,16 @@ class _LorSheetState extends ConsumerState<_LorSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final isPaid =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+    final limit = resolveFeatureLimit(
+      'lor',
+      ref.watch(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.watch(lorUsageCountProvider).valueOrNull ?? 0;
+    final remaining = remainingSessions(limit: limit, used: used);
+    final isGated = !isPaid && remaining <= 0;
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -5186,13 +5340,91 @@ class _LorSheetState extends ConsumerState<_LorSheet> {
           'generating' => _buildGenerating(),
           'done' => _buildDone(context),
           'error' => _buildError(context),
-          _ => _buildForm(),
+          _ when isGated => _buildLimitGate(limit),
+          _ => _buildForm(isPaid: isPaid, remaining: remaining, limit: limit),
         },
       ),
     );
   }
 
-  Widget _buildForm() {
+  Widget _buildLimitGate(int limit) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.borderLight,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Icon(Icons.lock_rounded, color: AppColors.gold, size: 26),
+        const SizedBox(height: 14),
+        Text(
+          "You've used your $limit free letter drafts this month.",
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Unlimited drafts are part of Strategic, which is planned and '
+          'currently waitlist only.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.5,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        ClickableCursor(
+          child: GestureDetector(
+            onTap: () => showWaitlistDialog(
+              context,
+              featureName: 'Unlimited Recommendation Letters',
+            ),
+            child: Container(
+              height: 48,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.gold, AppColors.amber],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Join the Strategic waitlist',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildForm({
+    required bool isPaid,
+    required int remaining,
+    required int limit,
+  }) {
     return Form(
       key: _formKey,
       child: Column(
@@ -5292,7 +5524,18 @@ class _LorSheetState extends ConsumerState<_LorSheet> {
               alignLabelWithHint: true,
             ),
           ),
-          const SizedBox(height: 20),
+          if (!isPaid) ...[
+            const SizedBox(height: 14),
+            Text(
+              '$remaining of $limit drafts left this month.',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: _submit,
             icon: const Icon(Icons.auto_awesome_rounded, size: 16),
@@ -6835,7 +7078,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                                   Text(
                                     isPaidPlan
                                         ? 'You have the full strategic intelligence layer.'
-                                        : 'Upgrade to the full strategic intelligence layer.',
+                                        : 'Strategic is planned and waitlist only.',
                                     style: TextStyle(
                                       color: AppColors.textMuted,
                                       fontSize: 11,
@@ -6861,7 +7104,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Text(
-                                  'Upgrade',
+                                  'Waitlist',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,

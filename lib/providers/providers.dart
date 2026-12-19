@@ -92,6 +92,31 @@ final aiCoachUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
   return ref.read(firestoreServiceProvider).usageCountStream(uid, 'aiCoach');
 });
 
+/// This calendar month's App Shield scan count.
+final shieldUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).usageCountStream(uid, 'shield');
+});
+
+/// This calendar month's Intelligence Report generation count.
+final intelligenceReportUsageCountProvider = StreamProvider.autoDispose<int>((
+  ref,
+) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref
+      .read(firestoreServiceProvider)
+      .usageCountStream(uid, 'intelligenceReport');
+});
+
+/// This calendar month's Letter of Recommendation draft count.
+final lorUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).usageCountStream(uid, 'lor');
+});
+
 // ─── Firestore-backed academic data ──────────────────────────────────────────
 
 final subjectsProvider = StreamProvider.autoDispose<List<Subject>>((ref) {

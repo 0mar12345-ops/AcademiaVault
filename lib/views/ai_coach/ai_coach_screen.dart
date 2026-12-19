@@ -1084,7 +1084,9 @@ class _SessionGate extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Upgrade to Strategic for unlimited AI coaching sessions, plus the full intelligence layer.',
+            'Strategic, with unlimited AI coaching sessions and the full '
+            'intelligence layer, is planned at a founding price of '
+            '\$39/month and is currently waitlist only.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
@@ -1116,7 +1118,7 @@ class _SessionGate extends StatelessWidget {
                     Icon(Icons.star_rounded, color: Colors.white, size: 16),
                     SizedBox(width: 8),
                     Text(
-                      'Unlock Strategic - \$39/month',
+                      'Join the Strategic waitlist',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 14,

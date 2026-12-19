@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../../services/firestore_service.dart';
+import '../../utils/usage_limits.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/waitlist_dialog.dart';
 
@@ -36,12 +38,31 @@ class _AppShieldScreenState extends ConsumerState<AppShieldScreen> {
 
   // ─── Actions ────────────────────────────────────────────────────────────────
 
+  // Whether the user is currently out of free Shield scans this month,
+  // re-derived at call time so a double tap right as the gate flips cannot
+  // slip a scan through.
+  bool _isGatedNow() {
+    final isPaid = ref.read(entitlementPlanProvider).valueOrNull == 'strategic';
+    if (isPaid) return false;
+    final limit = resolveFeatureLimit(
+      'shield',
+      ref.read(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.read(shieldUsageCountProvider).valueOrNull ?? 0;
+    return remainingSessions(limit: limit, used: used) <= 0;
+  }
+
   Future<void> _run() async {
+    if (_phase != _Phase.idle) return; // guard double taps
+
     final target = _targetCtrl.text.trim();
     if (target.isEmpty) {
       setState(() => _fieldError = 'Enter a university and program');
       return;
     }
+
+    if (_isGatedNow()) return; // checked again, in case of a stale rebuild
+
     setState(() {
       _phase = _Phase.scanning;
       _fieldError = null;
@@ -71,9 +92,15 @@ class _AppShieldScreenState extends ConsumerState<AppShieldScreen> {
           );
 
       if (uid.isNotEmpty) {
-        await ref
-            .read(firestoreServiceProvider)
-            .saveShieldAnalysis(uid, analysis);
+        final fs = ref.read(firestoreServiceProvider);
+        await fs.saveShieldAnalysis(uid, analysis);
+        // Increment the monthly scan counter only after a successful,
+        // already-saved result, so a failed analysis never costs a scan.
+        try {
+          await fs.incrementUsage(uid, 'shield');
+        } catch (e) {
+          FirestoreService.logError('incrementUsage(shield)', e);
+        }
       }
 
       if (mounted) {
@@ -225,6 +252,16 @@ class _AppShieldScreenState extends ConsumerState<AppShieldScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isPaid =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+    final limit = resolveFeatureLimit(
+      'shield',
+      ref.watch(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.watch(shieldUsageCountProvider).valueOrNull ?? 0;
+    final remaining = remainingSessions(limit: limit, used: used);
+    final isGated = !isPaid && remaining <= 0;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -296,6 +333,10 @@ class _AppShieldScreenState extends ConsumerState<AppShieldScreen> {
           onViewPast: _viewPast,
           onRerun: _rerun,
           analysesAsync: ref.watch(shieldAnalysesProvider),
+          isGated: isGated,
+          isPaid: isPaid,
+          remaining: remaining,
+          limit: limit,
         ),
         _Phase.scanning => const _ScanView(),
         _Phase.result => _ResultView(
@@ -318,6 +359,10 @@ class _IdleBody extends StatelessWidget {
   final ValueChanged<ShieldAnalysis> onViewPast;
   final ValueChanged<ShieldAnalysis> onRerun;
   final AsyncValue<List<ShieldAnalysis>> analysesAsync;
+  final bool isGated;
+  final bool isPaid;
+  final int remaining;
+  final int limit;
 
   const _IdleBody({
     required this.controller,
@@ -327,6 +372,10 @@ class _IdleBody extends StatelessWidget {
     required this.onViewPast,
     required this.onRerun,
     required this.analysesAsync,
+    required this.isGated,
+    required this.isPaid,
+    required this.remaining,
+    required this.limit,
   });
 
   @override
@@ -393,107 +442,130 @@ class _IdleBody extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                TextField(
-                  controller: controller,
-                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
-                  onSubmitted: (_) => onRun(),
-                  decoration: InputDecoration(
-                    hintText: 'e.g. Stanford University - Computer Science',
-                    hintStyle: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
-                    ),
-                    errorText: fieldError,
-                    prefixIcon: Icon(
-                      Icons.school_rounded,
-                      color: AppColors.textMuted,
-                      size: 18,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: AppColors.primary,
-                        width: 1.5,
-                      ),
-                    ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.rose),
-                    ),
-                    focusedErrorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.rose, width: 1.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                    onPressed: onRun,
-                    icon: const Icon(Icons.radar_rounded, size: 18),
-                    label: const Text(
-                      'Run Shield Analysis',
+                if (isGated)
+                  const _ShieldLimitGate()
+                else ...[
+                  if (!isPaid) ...[
+                    Text(
+                      '$remaining of $limit scans left this month.',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  TextField(
+                    controller: controller,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                    ),
+                    onSubmitted: (_) => onRun(),
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Stanford University - Computer Science',
+                      hintStyle: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                      errorText: fieldError,
+                      prefixIcon: Icon(
+                        Icons.school_rounded,
+                        color: AppColors.textMuted,
+                        size: 18,
+                      ),
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: AppColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: AppColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: AppColors.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: AppColors.rose),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: AppColors.rose,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (runError != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.rose.withAlpha(20),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.rose.withAlpha(80)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: 15,
-                          color: AppColors.rose,
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            runError!,
-                            style: TextStyle(
-                              color: AppColors.rose,
-                              fontSize: 12,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                      onPressed: onRun,
+                      icon: const Icon(Icons.radar_rounded, size: 18),
+                      label: const Text(
+                        'Run Shield Analysis',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (runError != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.rose.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.rose.withAlpha(80),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 15,
+                            color: AppColors.rose,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              runError!,
+                              style: TextStyle(
+                                color: AppColors.rose,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ],
             ),
@@ -526,6 +598,79 @@ class _IdleBody extends StatelessWidget {
                 ),
           ],
           const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Shield limit gate (free tier monthly scan limit) ───────────────────────
+
+class _ShieldLimitGate extends StatelessWidget {
+  const _ShieldLimitGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gold.withAlpha(80)),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.lock_rounded, color: AppColors.gold, size: 22),
+          const SizedBox(height: 12),
+          Text(
+            "You've used your free scan for this month.",
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'A Strategic plan with unlimited scans and a deep scan is planned '
+            'and currently waitlist only.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ClickableCursor(
+            child: GestureDetector(
+              onTap: () => showWaitlistDialog(
+                context,
+                featureName: 'Unlimited App Shield Scans',
+              ),
+              child: Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.gold, AppColors.amber],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  'Join the Strategic waitlist',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -416,7 +416,7 @@ service cloud.firestore {
     // Allow list of features that participate in usage limiting today.
     // Mirrors kUsageLimitedFeatures in lib/utils/usage_limits.dart.
     function isAllowedUsageFeature(feature) {
-      return feature in ['aiCoach'];
+      return feature in ['aiCoach', 'shield', 'intelligenceReport', 'lor'];
     }
 
     // Whether the caller has a paid plan on file. Guarded with exists()
@@ -428,18 +428,25 @@ service cloud.firestore {
     }
 
     // The free monthly limit for [feature], read from config/limits'
-    // "<feature>FreeMonthly" field. Falls back to a hardcoded default if the
-    // config document or that specific field does not exist yet, so a usage
-    // write is never accidentally allowed unlimited just because an admin
-    // has not created the config doc. Only "aiCoach" is enforced in stage 1,
-    // so only its fallback value (5) is defined here; it must be kept in
-    // sync with kDefaultFreeLimits in lib/utils/usage_limits.dart.
+    // "<feature>FreeMonthly" field. Falls back to a hardcoded per-feature
+    // default if the config document or that specific field does not exist
+    // yet, so a usage write is never accidentally allowed unlimited just
+    // because an admin has not created the config doc. These fallbacks must
+    // be kept in sync with kDefaultFreeLimits in lib/utils/usage_limits.dart.
+    function usageFeatureFallbackLimit(feature) {
+      return feature == 'aiCoach' ? 5
+        : feature == 'shield' ? 1
+        : feature == 'intelligenceReport' ? 1
+        : feature == 'lor' ? 2
+        : 0;
+    }
+
     function featureLimit(feature) {
       let path = /databases/$(database)/documents/config/limits;
       let key = feature + 'FreeMonthly';
       return exists(path) && (key in get(path).data)
         ? get(path).data[key]
-        : 5;
+        : usageFeatureFallbackLimit(feature);
     }
 
     // Basic length caps on public, unauthenticated write-only forms — a cheap

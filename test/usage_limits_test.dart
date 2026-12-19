@@ -79,6 +79,43 @@ void main() {
     test('falls back to zero for a feature with no known default', () {
       expect(resolveFeatureLimit('unknownFeature', null), 0);
     });
+
+    test('has a default for every stage 1 and stage 2 feature', () {
+      expect(kDefaultFreeLimits['aiCoach'], 5);
+      expect(kDefaultFreeLimits['shield'], 1);
+      expect(kDefaultFreeLimits['intelligenceReport'], 1);
+      expect(kDefaultFreeLimits['lor'], 2);
+    });
+
+    test('lists every limited feature in the allow list', () {
+      expect(kUsageLimitedFeatures, [
+        'aiCoach',
+        'shield',
+        'intelligenceReport',
+        'lor',
+      ]);
+    });
+
+    test('resolves each feature from its own config field, not another '
+        'feature\'s field', () {
+      final configLimits = {
+        'aiCoachFreeMonthly': 5,
+        'shieldFreeMonthly': 1,
+        'intelligenceReportFreeMonthly': 1,
+        'lorFreeMonthly': 2,
+      };
+      expect(resolveFeatureLimit('aiCoach', configLimits), 5);
+      expect(resolveFeatureLimit('shield', configLimits), 1);
+      expect(resolveFeatureLimit('intelligenceReport', configLimits), 1);
+      expect(resolveFeatureLimit('lor', configLimits), 2);
+    });
+
+    test('falls back to the correct per-feature default when the config '
+        'doc is null', () {
+      expect(resolveFeatureLimit('shield', null), 1);
+      expect(resolveFeatureLimit('intelligenceReport', null), 1);
+      expect(resolveFeatureLimit('lor', null), 2);
+    });
   });
 
   group('remainingSessions', () {
@@ -96,6 +133,17 @@ void main() {
 
     test('is zero exactly at the limit', () {
       expect(remainingSessions(limit: 5, used: 5), 0);
+    });
+
+    test('works for the Shield limit of 1', () {
+      expect(remainingSessions(limit: 1, used: 0), 1);
+      expect(remainingSessions(limit: 1, used: 1), 0);
+    });
+
+    test('works for the LOR limit of 2', () {
+      expect(remainingSessions(limit: 2, used: 1), 1);
+      expect(remainingSessions(limit: 2, used: 2), 0);
+      expect(remainingSessions(limit: 2, used: 3), 0);
     });
   });
 }

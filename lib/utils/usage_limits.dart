@@ -2,15 +2,28 @@
 // Kept Firestore-free and BuildContext-free so it is directly unit testable.
 
 /// Features that currently participate in usage limiting. Mirrors the
-/// allow list enforced in firestore.rules; a feature not in this list must
-/// never be passed to [usageDocId] or [resolveFeatureLimit].
-const List<String> kUsageLimitedFeatures = ['aiCoach'];
+/// allow list enforced in firestore.rules (isAllowedUsageFeature); a feature
+/// not in this list must never be passed to [usageDocId] or
+/// [resolveFeatureLimit].
+const List<String> kUsageLimitedFeatures = [
+  'aiCoach',
+  'shield',
+  'intelligenceReport',
+  'lor',
+];
 
 /// Fallback limits used when config/limits is missing, unreachable, or does
 /// not yet have a field for a given feature. Must match the field naming
 /// convention used in firestore.rules (featureLimit()) and in the
-/// config/limits document itself ("${feature}FreeMonthly").
-const Map<String, int> kDefaultFreeLimits = {'aiCoach': 5};
+/// config/limits document itself ("${feature}FreeMonthly"), and must stay in
+/// sync with the per-feature fallback values hardcoded into featureLimit()
+/// in firestore.rules.
+const Map<String, int> kDefaultFreeLimits = {
+  'aiCoach': 5,
+  'shield': 1,
+  'intelligenceReport': 1,
+  'lor': 2,
+};
 
 /// Builds the zero-padded "yyyyMM" month key for [date], for example
 /// "202612" for December 2026. Used as the second half of a usage document
