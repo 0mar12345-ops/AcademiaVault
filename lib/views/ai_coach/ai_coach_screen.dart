@@ -349,7 +349,7 @@ class _Header extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text(
-                  'Powered by Gemini 2.5 Flash · Firebase AI Logic',
+                  'Powered by Gemini · Firebase AI Logic',
                   style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                 ),
               ],

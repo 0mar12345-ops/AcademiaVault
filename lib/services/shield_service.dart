@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import '../core/ai_models.dart';
 import '../models/models.dart';
 
 /// Runs a single-shot Gemini audit of the student's complete Vault profile
@@ -15,7 +16,7 @@ class ShieldService {
 
   late final GenerativeModel _model =
       FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance).generativeModel(
-        model: 'gemini-2.5-flash',
+        model: kGeminiModel,
         systemInstruction: Content.system(_kSystemPrompt),
       );
 

@@ -1,5 +1,6 @@
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import '../core/ai_models.dart';
 import '../models/models.dart';
 import 'crisis_detection_service.dart';
 
@@ -20,14 +21,14 @@ class AiCoachService {
   late final GenerativeModel _essayModel =
       FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
           .generativeModel(
-            model: 'gemini-2.5-flash',
+            model: kGeminiModel,
             systemInstruction: Content.system(_essaySystemPrompt),
           );
 
   late final GenerativeModel _problemModel =
       FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
           .generativeModel(
-            model: 'gemini-2.5-flash',
+            model: kGeminiModel,
             systemInstruction: Content.system(_problemSystemPrompt),
           );
 

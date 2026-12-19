@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import '../core/ai_models.dart';
 import '../models/models.dart';
 
 /// Sends ONE Gemini call with all universities batched in a single prompt,
@@ -22,7 +23,7 @@ class UniversityMatchService {
 
   late final GenerativeModel _model =
       FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance).generativeModel(
-        model: 'gemini-2.5-flash',
+        model: kGeminiModel,
         systemInstruction: Content.system(_kSystemPrompt),
       );
 

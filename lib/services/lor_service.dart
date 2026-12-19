@@ -1,6 +1,7 @@
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:intl/intl.dart';
+import '../core/ai_models.dart';
 import '../models/models.dart';
 
 /// Generates a Context Briefing Pack and full LOR draft using Gemini 2.5 Flash.
@@ -11,7 +12,7 @@ class LorService {
 
   late final GenerativeModel _model =
       FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance).generativeModel(
-        model: 'gemini-2.5-flash',
+        model: kGeminiModel,
         systemInstruction: Content.system(_systemPrompt),
       );
 
