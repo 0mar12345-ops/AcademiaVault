@@ -4,17 +4,6 @@ import '../data/universities_data.dart';
 import '../models/models.dart';
 import '../services/firestore_service.dart';
 
-// Same djb2 hash gci_screen.dart's private _anonymousId uses for the public
-// leaderboard entry — duplicated here (rather than exported) since that
-// function is intentionally kept file-private, deterministic either way.
-String _anonymousId(String uid) {
-  var h = uid.codeUnits.fold<int>(
-    5381,
-    (h, c) => ((h << 5) + h + c) & 0xFFFFFFFF,
-  );
-  return h.toRadixString(16).padLeft(8, '0');
-}
-
 /// Demo data seeder for taking clean screenshots. Populates the current
 /// user's Firestore documents with a realistic, impressive profile.
 /// Triggered from a kDebugMode-only button in Settings — safe to delete
@@ -40,6 +29,9 @@ Future<void> seedDemoData(FirestoreService fs, String uid) async {
   const demoName = 'Amelia Chen';
   const yearLevel = 'Year 13';
   const interests = ['Computer Science', 'Mathematics', 'Debating'];
+  // Leaderboards never display a real name, so the seeded demo account
+  // opts in with its own pseudonym rather than demoName above.
+  const demoLeaderboardName = 'AmeliaC_Demo';
 
   await fs.saveProfile(
     uid,
@@ -53,8 +45,11 @@ Future<void> seedDemoData(FirestoreService fs, String uid) async {
       primaryGoal: 'Read Computer Science at a top-10 global university',
       targetUniversity: 'University of Oxford',
       portfolioPublic: true,
+      leaderboardName: demoLeaderboardName,
+      leaderboardOptIn: true,
     ),
   );
+  await fs.claimLeaderboardName(uid, demoLeaderboardName);
 
   // Clear anything a previous run of this seeder already added to the four
   // auto-ID collections below, so re-running never appends duplicates. `id`
@@ -267,8 +262,7 @@ Future<void> seedDemoData(FirestoreService fs, String uid) async {
   await fs.saveGciEntry(
     uid: uid,
     score: 861,
-    anonymousId: _anonymousId(uid),
-    name: demoName,
+    leaderboardName: demoLeaderboardName,
     schoolYear: yearLevel,
     interests: interests,
     subjectCount: 5,
@@ -311,7 +305,7 @@ Future<void> seedDemoData(FirestoreService fs, String uid) async {
     score: 118,
     correctCount: 10,
     totalQuestions: 12,
-    displayName: demoName,
+    leaderboardName: demoLeaderboardName,
   );
 
   // 16-day streak: past the 'on_track' badge's 7-day threshold, nowhere

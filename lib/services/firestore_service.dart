@@ -171,15 +171,17 @@ class FirestoreService {
       );
 
   // ─── GCI Score ───────────────────────────────────────────────────────────────
-  // The GCI score is stored as fields on the existing users/{uid} profile
-  // document (merge:true, so existing fields are untouched) AND in the public
-  // gci_leaderboard/{uid} document (no PII stored there).
+  // The GCI score itself is stored as fields on the existing users/{uid}
+  // profile document (merge:true, so existing fields are untouched). The
+  // public gci_leaderboard/{uid} document is written only when the student
+  // has opted in to leaderboards and chosen a display name (see
+  // UserProfile.leaderboardOptIn / leaderboardName) - it is deleted instead
+  // when leaderboardName is null, so an opted-out student never has a public
+  // entry lying around.
 
   Future<void> saveGciEntry({
     required String uid,
     required int score,
-    required String anonymousId,
-    required String name,
     required String schoolYear,
     required List<String> interests,
     required int subjectCount,
@@ -187,31 +189,46 @@ class FirestoreService {
     required int leadershipCount,
     required int competitionCount,
     required int coachCount,
+    required String? leaderboardName,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     await _userDoc(
       uid,
     ).set({'gciScore': score, 'gciUpdatedAt': now}, SetOptions(merge: true));
-    await _db
-        .collection('gci_leaderboard')
-        .doc(uid)
-        .set(
-          GciLeaderboardEntry(
-            uid: uid,
-            anonymousId: anonymousId,
-            name: name,
-            gciScore: score,
-            schoolYear: schoolYear,
-            interests: interests,
-            subjectCount: subjectCount,
-            achievementCount: achievementCount,
-            leadershipCount: leadershipCount,
-            competitionCount: competitionCount,
-            coachCount: coachCount,
-          ).toMap(),
-        );
+
+    final leaderboardDoc = _db.collection('gci_leaderboard').doc(uid);
+    if (leaderboardName == null || leaderboardName.isEmpty) {
+      await leaderboardDoc.delete();
+      return;
+    }
+    await leaderboardDoc.set(
+      GciLeaderboardEntry(
+        uid: uid,
+        leaderboardName: leaderboardName,
+        gciScore: score,
+        schoolYear: schoolYear,
+        interests: interests,
+        subjectCount: subjectCount,
+        achievementCount: achievementCount,
+        leadershipCount: leadershipCount,
+        competitionCount: competitionCount,
+        coachCount: coachCount,
+      ).toMap(),
+    );
   }
 
+  /// Removes this student's public leaderboard entry without touching their
+  /// private gciScore fields on users/{uid}. Used when opting out from
+  /// Settings so the entry disappears immediately, rather than waiting for
+  /// the next time the GCI screen happens to recompute and save.
+  Future<void> deleteGciLeaderboardEntry(String uid) =>
+      _db.collection('gci_leaderboard').doc(uid).delete();
+
+  // Only entries carrying a non-empty leaderboardName are surfaced - older
+  // documents written before this feature existed may still contain the
+  // real profile name and must never reach the UI. There is no Firestore
+  // index deployed for a server-side "field exists" filter alongside the
+  // score ordering, so this filters the fetched page client-side instead.
   Stream<List<GciLeaderboardEntry>> gciLeaderboardStream() => _db
       .collection('gci_leaderboard')
       .orderBy('gciScore', descending: true)
@@ -219,9 +236,32 @@ class FirestoreService {
       .snapshots()
       .map(
         (s) => s.docs
+            .where(
+              (d) => (d.data()['leaderboardName'] as String? ?? '').isNotEmpty,
+            )
             .map((d) => GciLeaderboardEntry.fromMap(d.id, d.data()))
             .toList(),
       );
+
+  // ─── Leaderboard display name uniqueness ────────────────────────────────────
+  // leaderboard_names/{lowercaseName} holds only a uid field, claimed inside
+  // a transaction so two students can never claim the same name at once.
+
+  Future<void> claimLeaderboardName(String uid, String name) async {
+    final ref = _db.collection('leaderboard_names').doc(name.toLowerCase());
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (snap.exists && snap.data()?['uid'] != uid) {
+        throw LeaderboardNameTakenException();
+      }
+      tx.set(ref, {'uid': uid});
+    });
+  }
+
+  Future<void> releaseLeaderboardName(String name) async {
+    if (name.isEmpty) return;
+    await _db.collection('leaderboard_names').doc(name.toLowerCase()).delete();
+  }
 
   // ─── Study Battle Results ───────────────────────────────────────────────────
   // Each attempt writes its own document (unlike gci_leaderboard's one-per-user
@@ -230,20 +270,25 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _studyBattleResultsCol =>
       _db.collection('study_battle_results');
 
+  /// Writes a publicly readable leaderboard entry for this attempt.
+  /// Callers must only call this when the student has opted in and chosen a
+  /// leaderboard name - see study_battle_screen.dart, which skips this call
+  /// entirely for an opted-out student so no publicly readable document is
+  /// ever created for them.
   Future<void> saveStudyBattleResult({
     required String uid,
     required String quizId,
     required int score,
     required int correctCount,
     required int totalQuestions,
-    required String displayName,
+    required String leaderboardName,
   }) => _studyBattleResultsCol.add({
     'uid': uid,
     'quizId': quizId,
     'score': score,
     'correctCount': correctCount,
     'totalQuestions': totalQuestions,
-    'displayName': displayName,
+    'leaderboardName': leaderboardName,
     'completedAt': FieldValue.serverTimestamp(),
   });
 
@@ -276,6 +321,9 @@ class FirestoreService {
     return StudyBattleResult.fromMap(d.id, data);
   }
 
+  // Only entries carrying a non-empty leaderboardName are surfaced - see the
+  // matching comment on gciLeaderboardStream above for why this filters the
+  // fetched page client-side rather than in the Firestore query itself.
   Stream<List<StudyBattleResult>> studyBattleAllTimeLeaderboardStream(
     String quizId,
   ) => _studyBattleResultsCol
@@ -283,7 +331,14 @@ class FirestoreService {
       .orderBy('score', descending: true)
       .limit(20)
       .snapshots()
-      .map((s) => s.docs.map(_battleResultFromDoc).toList());
+      .map(
+        (s) => s.docs
+            .where(
+              (d) => (d.data()['leaderboardName'] as String? ?? '').isNotEmpty,
+            )
+            .map(_battleResultFromDoc)
+            .toList(),
+      );
 
   // Firestore requires the first orderBy to match a range-filtered field, so
   // a direct `.orderBy('score')` after the `completedAt` range filter isn't
@@ -302,8 +357,16 @@ class FirestoreService {
         .orderBy('completedAt')
         .snapshots()
         .map((s) {
-          final results = s.docs.map(_battleResultFromDoc).toList()
-            ..sort((a, b) => b.score.compareTo(a.score));
+          final results =
+              s.docs
+                  .where(
+                    (d) =>
+                        (d.data()['leaderboardName'] as String? ?? '')
+                            .isNotEmpty,
+                  )
+                  .map(_battleResultFromDoc)
+                  .toList()
+                ..sort((a, b) => b.score.compareTo(a.score));
           return results.take(20).toList();
         });
   }
@@ -786,4 +849,11 @@ class FirestoreService {
 
   static void logError(String op, Object e) =>
       debugPrint('[FirestoreService] $op failed: $e');
+}
+
+/// Thrown by [FirestoreService.claimLeaderboardName] when the requested
+/// name is already claimed by a different uid.
+class LeaderboardNameTakenException implements Exception {
+  @override
+  String toString() => 'LeaderboardNameTakenException';
 }

@@ -114,15 +114,6 @@ abstract final class GciCalculator {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-String _anonymousId(String uid) {
-  // djb2 hash — deterministic, no external package
-  var h = uid.codeUnits.fold<int>(
-    5381,
-    (h, c) => ((h << 5) + h + c) & 0xFFFFFFFF,
-  );
-  return h.toRadixString(16).padLeft(8, '0');
-}
-
 Color _gciColor(int score) {
   if (score >= 800) return AppColors.emerald;
   if (score >= 600) return AppColors.teal;
@@ -204,8 +195,9 @@ class _GciScreenState extends ConsumerState<GciScreen> {
           .saveGciEntry(
             uid: uid,
             score: score,
-            anonymousId: _anonymousId(uid),
-            name: profile?.name ?? '',
+            leaderboardName: (profile?.leaderboardOptIn ?? false)
+                ? profile?.leaderboardName
+                : null,
             schoolYear: profile?.yearLevel ?? '',
             interests: profile?.interests ?? [],
             subjectCount: subjects.length,
@@ -637,6 +629,11 @@ class _LeaderboardSection extends StatelessWidget {
       children: [
         // Filter tabs
         _FilterTabs(selected: filterIndex, onSelect: onFilter),
+        const SizedBox(height: 10),
+        Text(
+          'Names shown are chosen by students. Join from Settings.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+        ),
         const SizedBox(height: 14),
 
         if (filtered.isEmpty)

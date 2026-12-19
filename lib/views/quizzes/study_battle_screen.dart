@@ -168,9 +168,15 @@ class _StudyBattleScreenState extends ConsumerState<StudyBattleScreen> {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     final profile = ref.read(profileProvider).valueOrNull;
-    final name = (profile?.name.isNotEmpty ?? false)
-        ? profile!.name
-        : 'Student';
+    // The battle result above is already shown locally from _totalScore /
+    // _correctCount, independent of this write. An opted-out student still
+    // gets their result, they just never get a publicly readable leaderboard
+    // document - no real name is ever written here either way.
+    final optedIn = profile?.leaderboardOptIn ?? false;
+    final leaderboardName = profile?.leaderboardName;
+    if (!optedIn || leaderboardName == null || leaderboardName.isEmpty) {
+      return;
+    }
     try {
       await ref
           .read(firestoreServiceProvider)
@@ -180,7 +186,7 @@ class _StudyBattleScreenState extends ConsumerState<StudyBattleScreen> {
             score: _totalScore,
             correctCount: _correctCount,
             totalQuestions: _records.length,
-            displayName: name,
+            leaderboardName: leaderboardName,
           );
     } catch (_) {
       // Non-fatal — the battle result itself is already shown locally even

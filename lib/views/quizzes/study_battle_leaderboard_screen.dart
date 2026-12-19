@@ -82,6 +82,11 @@ class _StudyBattleLeaderboardScreenState
               selected: _tab,
               onSelect: (i) => setState(() => _tab = i),
             ),
+            const SizedBox(height: 10),
+            Text(
+              'Names shown are chosen by students. Join from Settings.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
             const SizedBox(height: 16),
             if (entries.isEmpty)
               Container(

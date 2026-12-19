@@ -60,23 +60,73 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ── GCI Leaderboard (anonymous scores — no PII) ──────────────────────────
+    // ── GCI Leaderboard ───────────────────────────────────────────────────────
+    // Opt-in only. An entry stores a student-chosen leaderboardName plus
+    // score data, never the real profile name. This collection is readable
+    // by any signed-in user, so it does carry the PII a student chose to
+    // share by opting in (their leaderboardName and score breakdown); it is
+    // not "no PII" the way the old comment here claimed.
     match /gci_leaderboard/{userId} {
       // Any signed-in user can read for leaderboard queries.
       allow read: if request.auth != null;
-      // Only the document owner may write their own entry.
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // Only the document owner may write their own entry, and only once it
+      // has a real leaderboardName (not a leftover "name" field) of a
+      // reasonable length, and only a name the writer has actually claimed
+      // in leaderboard_names (so nobody can post under a name they do not
+      // own, even if it happens to pass the length check).
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && !('name' in request.resource.data)
+        && request.resource.data.leaderboardName is string
+        && request.resource.data.leaderboardName.size() >= 3
+        && request.resource.data.leaderboardName.size() <= 16
+        && get(/databases/$(database)/documents/leaderboard_names/$(request.resource.data.leaderboardName.lower())).data.uid == request.auth.uid;
+      // The owner may always delete their own entry (opting out).
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     // ── Study Battle Results (per-attempt timed-quiz leaderboard entries) ────
+    // Opt-in only, same leaderboardName contract as gci_leaderboard above.
     match /study_battle_results/{resultId} {
       // Any signed-in user can read for leaderboard queries.
       allow read: if request.auth != null;
-      // Only the creator may write a result, and only as themselves.
+      // Only the creator may write a result, and only as themselves, and
+      // only with a leaderboardName (not a leftover "name" field) of a
+      // reasonable length, and only a name the writer has actually claimed
+      // in leaderboard_names.
       allow create: if request.auth != null
-                    && request.resource.data.uid == request.auth.uid;
-      // Results are immutable once written — no edits or deletes.
-      allow update, delete: if false;
+        && request.resource.data.uid == request.auth.uid
+        && !('name' in request.resource.data)
+        && request.resource.data.leaderboardName is string
+        && request.resource.data.leaderboardName.size() >= 3
+        && request.resource.data.leaderboardName.size() <= 16
+        && get(/databases/$(database)/documents/leaderboard_names/$(request.resource.data.leaderboardName.lower())).data.uid == request.auth.uid;
+      // The owner may delete their own result.
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
+      // Results are otherwise immutable once written, no edits.
+      allow update: if false;
+    }
+
+    // ── Leaderboard Display Names (uniqueness claims) ───────────────────────
+    // Doc id is the lowercased display name; the single `uid` field records
+    // who claimed it. A student claims their own name, and only their own;
+    // nobody may overwrite another uid's claim.
+    match /leaderboard_names/{nameId} {
+      // Any signed-in user may read, so the app can show a clear "taken"
+      // error before attempting to claim a name.
+      allow read: if request.auth != null;
+      // Create only (never update) a brand-new claim, naming yourself, with
+      // the doc id matching the lowercased pattern used by the validator.
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid'])
+        && nameId == nameId.lower()
+        && nameId.matches('^[a-z][a-z0-9_]{2,15}$');
+      // The owner may release their own claim.
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
+      allow update: if false;
     }
 
     // ── Syndicates (public discovery + member-scoped writes) ────────────────

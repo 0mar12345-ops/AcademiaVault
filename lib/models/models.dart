@@ -150,6 +150,11 @@ class UserProfile {
   // display, following the same pattern as themeMode above.
   final bool hasSeenTour;
   final bool showMascot;
+  // Leaderboard identity, opt-in only. leaderboardName is the user-chosen
+  // pseudonym shown on public leaderboards; the real profile name is never
+  // written there. null/false until the student opts in from Settings.
+  final String? leaderboardName;
+  final bool leaderboardOptIn;
 
   const UserProfile({
     required this.name,
@@ -172,6 +177,8 @@ class UserProfile {
     this.themeMode = 'dark',
     this.hasSeenTour = false,
     this.showMascot = true,
+    this.leaderboardName,
+    this.leaderboardOptIn = false,
   });
 
   static const defaults = UserProfile(
@@ -208,6 +215,8 @@ class UserProfile {
     themeMode: j['themeMode'] as String? ?? 'dark',
     hasSeenTour: j['hasSeenTour'] as bool? ?? false,
     showMascot: j['showMascot'] as bool? ?? true,
+    leaderboardName: j['leaderboardName'] as String?,
+    leaderboardOptIn: j['leaderboardOptIn'] as bool? ?? false,
   );
 
   // gciScore / gciUpdatedAt / gamification / themeMode / hasSeenTour /
@@ -224,6 +233,8 @@ class UserProfile {
     'primaryGoal': primaryGoal,
     'targetUniversity': targetUniversity,
     'portfolioPublic': portfolioPublic,
+    'leaderboardName': leaderboardName,
+    'leaderboardOptIn': leaderboardOptIn,
   };
 }
 
@@ -393,8 +404,7 @@ class LorToken {
 
 class GciLeaderboardEntry {
   final String uid;
-  final String anonymousId;
-  final String name;
+  final String leaderboardName;
   final int gciScore;
   final String schoolYear;
   final List<String> interests;
@@ -406,8 +416,7 @@ class GciLeaderboardEntry {
 
   const GciLeaderboardEntry({
     required this.uid,
-    required this.anonymousId,
-    required this.name,
+    required this.leaderboardName,
     required this.gciScore,
     required this.schoolYear,
     required this.interests,
@@ -418,13 +427,13 @@ class GciLeaderboardEntry {
     required this.coachCount,
   });
 
-  String get displayName => name.isNotEmpty ? name : 'Student';
+  String get displayName =>
+      leaderboardName.isNotEmpty ? leaderboardName : 'Student';
 
   factory GciLeaderboardEntry.fromMap(String uid, Map<String, dynamic> m) =>
       GciLeaderboardEntry(
         uid: uid,
-        anonymousId: m['anonymousId'] as String? ?? uid.substring(0, 8),
-        name: m['name'] as String? ?? '',
+        leaderboardName: m['leaderboardName'] as String? ?? '',
         gciScore: m['gciScore'] as int? ?? 0,
         schoolYear: m['schoolYear'] as String? ?? '',
         interests: (m['interests'] as List<dynamic>?)?.cast<String>() ?? [],
@@ -436,8 +445,7 @@ class GciLeaderboardEntry {
       );
 
   Map<String, dynamic> toMap() => {
-    'anonymousId': anonymousId,
-    'name': name,
+    'leaderboardName': leaderboardName,
     'gciScore': gciScore,
     'schoolYear': schoolYear,
     'interests': interests,
@@ -459,7 +467,7 @@ class StudyBattleResult {
   final int correctCount;
   final int totalQuestions;
   final DateTime completedAt;
-  final String displayName;
+  final String leaderboardName;
 
   const StudyBattleResult({
     required this.id,
@@ -469,11 +477,11 @@ class StudyBattleResult {
     required this.correctCount,
     required this.totalQuestions,
     required this.completedAt,
-    required this.displayName,
+    required this.leaderboardName,
   });
 
   String get resolvedDisplayName =>
-      displayName.isNotEmpty ? displayName : 'Student';
+      leaderboardName.isNotEmpty ? leaderboardName : 'Student';
 
   // `completedAtMs` is a plain millisecond int converted from the stored
   // Firestore Timestamp by FirestoreService before this factory runs — same
@@ -490,7 +498,7 @@ class StudyBattleResult {
         completedAt: DateTime.fromMillisecondsSinceEpoch(
           m['completedAtMs'] as int? ?? 0,
         ),
-        displayName: m['displayName'] as String? ?? '',
+        leaderboardName: m['leaderboardName'] as String? ?? '',
       );
 }
 

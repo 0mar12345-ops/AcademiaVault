@@ -18,6 +18,7 @@ import '../../services/firestore_service.dart';
 import '../../services/gamification_service.dart';
 import '../../services/intelligence_report_service.dart';
 import '../../services/lor_service.dart';
+import '../../utils/leaderboard_name_validator.dart';
 import '../../utils/profile_display.dart';
 import '../../widgets/cookie_consent.dart';
 import '../../widgets/flex_card_sheet.dart';
@@ -6442,12 +6443,15 @@ class _SettingsSheet extends ConsumerStatefulWidget {
 class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   final _nameController = TextEditingController();
   final _schoolController = TextEditingController();
+  final _leaderboardNameController = TextEditingController();
   String _yearLevel = 'Year 12';
   String _curriculum = 'QCE';
   Set<String> _interests = {};
   String _primaryGoal = '';
   String _targetUniversity = '';
   bool _portfolioPublic = true;
+  bool _leaderboardOptIn = false;
+  String? _savedLeaderboardName;
   bool _saving = false;
   bool _initialized = false;
 
@@ -6455,6 +6459,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   void dispose() {
     _nameController.dispose();
     _schoolController.dispose();
+    _leaderboardNameController.dispose();
     super.dispose();
   }
 
@@ -6469,37 +6474,100 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
     _primaryGoal = profile.primaryGoal;
     _targetUniversity = profile.targetUniversity;
     _portfolioPublic = profile.portfolioPublic;
+    _leaderboardOptIn = profile.leaderboardOptIn;
+    _savedLeaderboardName = profile.leaderboardName;
+    _leaderboardNameController.text = profile.leaderboardName ?? '';
   }
 
   Future<void> _save() async {
     if (_saving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
+
+    final rawLeaderboardName = _leaderboardNameController.text.trim();
+    if (_leaderboardOptIn) {
+      final error = validateLeaderboardName(rawLeaderboardName);
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: AppColors.rose,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() => _saving = true);
     try {
       final uid = ref.read(currentUidProvider);
       if (uid == null) return;
+      final fs = ref.read(firestoreServiceProvider);
+      final oldLeaderboardName = _savedLeaderboardName;
+      final newLeaderboardName = _leaderboardOptIn ? rawLeaderboardName : null;
+
+      if (_leaderboardOptIn) {
+        final nameChanged =
+            oldLeaderboardName == null ||
+            oldLeaderboardName.toLowerCase() !=
+                newLeaderboardName!.toLowerCase();
+        if (nameChanged) {
+          try {
+            await fs.claimLeaderboardName(uid, newLeaderboardName!);
+          } on LeaderboardNameTakenException {
+            if (mounted) {
+              setState(() => _saving = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text(
+                    'That display name is taken. Please choose another.',
+                  ),
+                  backgroundColor: AppColors.rose,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              );
+            }
+            return;
+          }
+          if (oldLeaderboardName != null && oldLeaderboardName.isNotEmpty) {
+            await fs.releaseLeaderboardName(oldLeaderboardName);
+          }
+        }
+      } else if (oldLeaderboardName != null && oldLeaderboardName.isNotEmpty) {
+        // Opting out: drop the name claim and remove the public GCI entry
+        // immediately rather than waiting for the next GCI screen visit.
+        await fs.releaseLeaderboardName(oldLeaderboardName);
+        await fs.deleteGciLeaderboardEntry(uid);
+      }
+
       final initials = name
           .split(' ')
           .take(2)
           .map((w) => w.isNotEmpty ? w[0].toUpperCase() : '')
           .join();
-      await ref
-          .read(firestoreServiceProvider)
-          .saveProfile(
-            uid,
-            UserProfile(
-              name: name,
-              school: _schoolController.text.trim(),
-              curriculum: _curriculum,
-              yearLevel: _yearLevel,
-              initials: initials,
-              interests: _interests.toList(),
-              primaryGoal: _primaryGoal,
-              targetUniversity: _targetUniversity,
-              portfolioPublic: _portfolioPublic,
-            ),
-          );
+      await fs.saveProfile(
+        uid,
+        UserProfile(
+          name: name,
+          school: _schoolController.text.trim(),
+          curriculum: _curriculum,
+          yearLevel: _yearLevel,
+          initials: initials,
+          interests: _interests.toList(),
+          primaryGoal: _primaryGoal,
+          targetUniversity: _targetUniversity,
+          portfolioPublic: _portfolioPublic,
+          leaderboardName: newLeaderboardName,
+          leaderboardOptIn: _leaderboardOptIn,
+        ),
+      );
       // Sync name to Firebase Auth for instant display-name update
       await FirebaseAuth.instance.currentUser?.updateDisplayName(name);
       if (mounted) Navigator.of(context).pop();
@@ -6552,6 +6620,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
               portfolioPublic: profile.portfolioPublic,
               gciScore: profile.gciScore,
               gciUpdatedAt: profile.gciUpdatedAt,
+              leaderboardName: profile.leaderboardName,
+              leaderboardOptIn: profile.leaderboardOptIn,
             ),
           );
     } catch (e) {
@@ -7145,6 +7215,96 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                       ],
                     ),
                   ),
+
+                  const SizedBox(height: 28),
+                  Divider(color: AppColors.border),
+                  const SizedBox(height: 20),
+
+                  // ── Leaderboards ─────────────────────────────────────────
+                  _SettingsSectionHeader(
+                    icon: Icons.leaderboard_rounded,
+                    label: 'Leaderboards',
+                    color: AppColors.gold,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Appear on leaderboards',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(height: 3),
+                              Text(
+                                'Show your chosen name on the GCI and Study '
+                                'Battle leaderboards.',
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _leaderboardOptIn,
+                          onChanged: (v) =>
+                              setState(() => _leaderboardOptIn = v),
+                          activeThumbColor: AppColors.gold,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_leaderboardOptIn) ...[
+                    const SizedBox(height: 16),
+                    _FieldLabel('Display Name'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _leaderboardNameController,
+                      maxLength: 16,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'e.g. QuizWiz_42',
+                        prefixIcon: Icon(
+                          Icons.badge_outlined,
+                          color: AppColors.textMuted,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Pick a name that is not your real name. Other '
+                      'students will see it.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 28),
                   Divider(color: AppColors.border),
