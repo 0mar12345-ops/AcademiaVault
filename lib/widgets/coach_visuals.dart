@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:gpt_markdown/gpt_markdown.dart';
 import '../core/theme.dart';
+import '../utils/chem_formula.dart';
 import '../utils/coach_response_parser.dart';
 import '../utils/coach_visual_expr.dart';
 
@@ -74,21 +76,46 @@ class CoachVisualCard extends StatelessWidget {
           Semantics(
             label: spec.caption,
             child: ExcludeSemantics(
-              child: SizedBox(
-                key: const Key('visualPictureBox'),
+              child: switch (spec) {
                 // A number line is a single thin row, so it stays legible
                 // much shorter than a function graph (which needs room
-                // for both axes and their labels).
-                height: spec is NumberLineVisual ? 150 : 260,
-                width: double.infinity,
-                child: switch (spec) {
-                  NumberLineVisual v => _NumberLinePicture(
-                    spec: v,
-                    accent: accent,
-                  ),
-                  FunctionGraphVisual v => _FunctionGraphPicture(spec: v),
-                },
-              ),
+                // for both axes and their labels); it needs a little more
+                // room again when it has an interval bar to draw above the
+                // line than when it is just a bare line with ticks. Bar
+                // model rows are a fixed height too, so their box can be
+                // sized the same way. A table or reaction scheme has text
+                // that may wrap onto more than one line depending on the
+                // model's own content, so those two size to their actual
+                // content instead of a guessed fixed box.
+                NumberLineVisual v => SizedBox(
+                  key: const Key('visualPictureBox'),
+                  height: v.intervals.isNotEmpty ? 96.0 : 80.0,
+                  width: double.infinity,
+                  child: _NumberLinePicture(spec: v, accent: accent),
+                ),
+                FunctionGraphVisual v => SizedBox(
+                  key: const Key('visualPictureBox'),
+                  height: 260.0,
+                  width: double.infinity,
+                  child: _FunctionGraphPicture(spec: v),
+                ),
+                BarModelVisual v => SizedBox(
+                  key: const Key('visualPictureBox'),
+                  height: 60.0 * v.bars.length + 40.0,
+                  width: double.infinity,
+                  child: _BarModelPicture(spec: v),
+                ),
+                TableVisual v => SizedBox(
+                  key: const Key('visualPictureBox'),
+                  width: double.infinity,
+                  child: _TablePicture(spec: v, accent: accent),
+                ),
+                ReactionSchemeVisual v => SizedBox(
+                  key: const Key('visualPictureBox'),
+                  width: double.infinity,
+                  child: _ReactionSchemePicture(spec: v),
+                ),
+              },
             ),
           ),
           const SizedBox(height: 8),
@@ -138,10 +165,18 @@ class _NumberLinePainter extends CustomPainter {
 
   static const double _horizontalPad = 20;
 
+  // The line sits a fixed distance above the bottom, just enough for its
+  // tick marks and axis labels: everything the painter draws (bar,
+  // points, their labels) lives above the line, so this is what lets the
+  // SizedBox around this painter be sized to the content instead of
+  // centering the line in a much taller box with empty space on both
+  // sides.
+  static const double _bottomSpace = 34;
+
   @override
   void paint(Canvas canvas, Size size) {
     final span = spec.max - spec.min;
-    final lineY = size.height / 2;
+    final lineY = size.height - _bottomSpace;
     final usableWidth = size.width - _horizontalPad * 2;
     double xFor(double value) =>
         _horizontalPad + (value - spec.min) / span * usableWidth;
@@ -382,13 +417,18 @@ class _FunctionGraphPicture extends StatelessWidget {
                     showTitles: true,
                     reservedSize: 22,
                     interval: xInterval,
-                    getTitlesWidget: (value, meta) => Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        formatAxisNumber(value),
-                        style: axisLabelStyle,
-                      ),
-                    ),
+                    getTitlesWidget: (value, meta) => isAxisTickMultiple(
+                          value,
+                          xInterval,
+                        )
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              formatAxisNumber(value),
+                              style: axisLabelStyle,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ),
                 leftTitles: AxisTitles(
@@ -396,10 +436,12 @@ class _FunctionGraphPicture extends StatelessWidget {
                     showTitles: true,
                     reservedSize: 34,
                     interval: yInterval,
-                    getTitlesWidget: (value, meta) => Text(
-                      formatAxisNumber(value),
-                      style: axisLabelStyle,
-                    ),
+                    getTitlesWidget: (value, meta) => isAxisTickMultiple(
+                          value,
+                          yInterval,
+                        )
+                        ? Text(formatAxisNumber(value), style: axisLabelStyle)
+                        : const SizedBox.shrink(),
                   ),
                 ),
               ),
@@ -458,6 +500,526 @@ class _FunctionGraphPicture extends StatelessWidget {
       ],
     );
   }
+}
+
+// ─── Bar model ────────────────────────────────────────────────────────
+
+class _BarModelPicture extends StatelessWidget {
+  final BarModelVisual spec;
+  const _BarModelPicture({required this.spec});
+
+  // Two soft alternating tints from the Coach's own teal accent, with a
+  // dark text colour verified (see coach_visuals_contrast_test.dart) to
+  // pass WCAG AA (4.5:1) against both. Fixed hex rather than theme-aware,
+  // like the function graph's curve colours, so a bar model reads the
+  // same regardless of light or dark mode.
+  static const Color barSegmentTintA = Color(0xFFB7EEE4);
+  static const Color barSegmentTintB = Color(0xFF7FDCC9);
+  static const Color barSegmentTextColor = Color(0xFF0B3B35);
+
+  static const double _labelColumnWidth = 64;
+  static const double _endTotalColumnWidth = 64;
+  static const double _barHeight = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final barSums = [
+      for (final bar in spec.bars)
+        bar.segments.fold(0.0, (sum, s) => sum + s.value),
+    ];
+    final largestSum = barSums.reduce((a, b) => a > b ? a : b);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Room for the bar itself never includes the fixed-width label
+        // column on its left or the end-total column on its right, so
+        // the longest bar can never push the row's own total width past
+        // what was actually given.
+        final barAreaWidth =
+            (constraints.maxWidth - _labelColumnWidth - _endTotalColumnWidth)
+                .clamp(0.0, double.infinity);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // A bracket total above the bar only ever makes sense when
+            // there is a single whole being split into parts; with more
+            // than one bar there is no single "total" to point at, so no
+            // bracket is drawn at all. Its text is always the app's own
+            // sum of that bar's segment values, never anything the model
+            // wrote, so it can never disagree with the bar underneath it.
+            if (spec.bars.length == 1)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: _labelColumnWidth,
+                  bottom: 2,
+                ),
+                child: _TotalBracket(
+                  width: barAreaWidth,
+                  label: formatBarNumber(barSums.single, spec.unit),
+                ),
+              ),
+            for (var i = 0; i < spec.bars.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              _BarRow(
+                bar: spec.bars[i],
+                barWidth: barAreaWidth * barSums[i] / largestSum,
+                labelColumnWidth: _labelColumnWidth,
+                endTotalColumnWidth: _endTotalColumnWidth,
+                barHeight: _barHeight,
+                unit: spec.unit,
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Formats a number the app computed for a bar model (a segment's own
+/// value, or a bar's end total) with its optional unit, for example
+/// "45 AED" or "8 parts". Never built from anything the model wrote.
+String formatBarNumber(double value, String? unit) {
+  final number = formatAxisNumber(value);
+  return unit == null ? number : '$number $unit';
+}
+
+class _TotalBracket extends StatelessWidget {
+  final double width;
+  final String label;
+  const _TotalBracket({required this.width, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            height: 6,
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.textMuted, width: 1.2),
+                left: BorderSide(color: AppColors.textMuted, width: 1.2),
+                right: BorderSide(color: AppColors.textMuted, width: 1.2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarRow extends StatelessWidget {
+  final BarModelBar bar;
+  final double barWidth;
+  final double labelColumnWidth;
+  final double endTotalColumnWidth;
+  final double barHeight;
+  final String? unit;
+  const _BarRow({
+    required this.bar,
+    required this.barWidth,
+    required this.labelColumnWidth,
+    required this.endTotalColumnWidth,
+    required this.barHeight,
+    required this.unit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sum = bar.segments.fold(0.0, (s, seg) => s + seg.value);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: labelColumnWidth,
+          child: bar.label == null
+              ? null
+              : Text(
+                  bar.label!,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+        ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Row(
+            children: [
+              for (var i = 0; i < bar.segments.length; i++)
+                _BarSegmentBox(
+                  segment: bar.segments[i],
+                  unit: unit,
+                  width: barWidth * bar.segments[i].value / sum,
+                  height: barHeight,
+                  fill: i.isEven
+                      ? _BarModelPicture.barSegmentTintA
+                      : _BarModelPicture.barSegmentTintB,
+                  textColor: _BarModelPicture.barSegmentTextColor,
+                ),
+            ],
+          ),
+        ),
+        // The bar's own end total, so the reader never has to add the
+        // segments up themselves; always the app's own sum, never a
+        // number the model wrote. A fixed-width column, with the one
+        // long unlikely case (an 8-character unit on a 3+ digit sum)
+        // clipped rather than pushing the row wider than it was given.
+        SizedBox(
+          width: endTotalColumnWidth,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Text(
+              formatBarNumber(sum, unit),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarSegmentBox extends StatelessWidget {
+  final BarSegment segment;
+  final String? unit;
+  final double width;
+  final double height;
+  final Color fill;
+  final Color textColor;
+  const _BarSegmentBox({
+    required this.segment,
+    required this.unit,
+    required this.width,
+    required this.height,
+    required this.fill,
+    required this.textColor,
+  });
+
+  static const TextStyle _labelStyle = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+
+  double _textWidth(String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _labelStyle),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    return painter.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The number is always the app's own computed value and unit, never
+    // the model's label text, so a segment can never show a number that
+    // disagrees with its own width. The model's short label, when given,
+    // is shown alongside it only if both fit; otherwise the number alone
+    // is shown, and if even that does not fit, nothing is drawn at all
+    // rather than clipped or overflowing: the segment's colour and
+    // relative width still carry the meaning on their own.
+    final numberText = formatBarNumber(segment.value, unit);
+    final withLabel = '${segment.label} $numberText';
+    final String? text;
+    if (_textWidth(withLabel) + 8 <= width) {
+      text = withLabel;
+    } else if (_textWidth(numberText) + 8 <= width) {
+      text = numberText;
+    } else {
+      text = null;
+    }
+
+    return Container(
+      width: width,
+      height: height,
+      color: fill,
+      alignment: Alignment.center,
+      child: text == null
+          ? null
+          : Text(
+              text,
+              style: _labelStyle.copyWith(color: textColor),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+            ),
+    );
+  }
+}
+
+// ─── Table ────────────────────────────────────────────────────────────
+
+class _TablePicture extends StatelessWidget {
+  final TableVisual spec;
+  final Color accent;
+  const _TablePicture({required this.spec, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _TableRowWidget(
+          cells: spec.columns,
+          isHeader: true,
+          rowHighlighted: false,
+          highlightColumn: spec.highlightColumn,
+          accent: accent,
+        ),
+        for (var r = 0; r < spec.rows.length; r++) ...[
+          Divider(height: 1, thickness: 1, color: AppColors.border),
+          _TableRowWidget(
+            cells: spec.rows[r],
+            isHeader: false,
+            rowHighlighted: r == spec.highlightRow,
+            highlightColumn: spec.highlightColumn,
+            accent: accent,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TableRowWidget extends StatelessWidget {
+  final List<String> cells;
+  final bool isHeader;
+  final bool rowHighlighted;
+  final int? highlightColumn;
+  final Color accent;
+  const _TableRowWidget({
+    required this.cells,
+    required this.isHeader,
+    required this.rowHighlighted,
+    required this.highlightColumn,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: isHeader
+          ? accent.withAlpha(50)
+          : (rowHighlighted ? accent.withAlpha(35) : null),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var c = 0; c < cells.length; c++)
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                color: (!isHeader && !rowHighlighted && c == highlightColumn)
+                    ? accent.withAlpha(35)
+                    : null,
+                child: Text(
+                  cells[c],
+                  softWrap: true,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Reaction scheme ──────────────────────────────────────────────────
+
+class _ReactionSchemePicture extends StatelessWidget {
+  final ReactionSchemeVisual spec;
+  const _ReactionSchemePicture({required this.spec});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 10,
+      children: [
+        for (var i = 0; i < spec.reactants.length; i++) ...[
+          if (i > 0) const _PlusSign(),
+          _SpeciesChip(species: spec.reactants[i]),
+        ],
+        _ReactionArrowWidget(
+          conditions: spec.conditions,
+          below: spec.below,
+          arrow: spec.arrow,
+        ),
+        for (var i = 0; i < spec.products.length; i++) ...[
+          if (i > 0) const _PlusSign(),
+          _SpeciesChip(species: spec.products[i]),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlusSign extends StatelessWidget {
+  const _PlusSign();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '+',
+      style: TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _SpeciesChip extends StatelessWidget {
+  final ReactionSpecies species;
+  const _SpeciesChip({required this.species});
+
+  @override
+  Widget build(BuildContext context) {
+    final latex = formulaToLatex(species.formula);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: coachVisualAccent.withAlpha(30),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: coachVisualAccent.withAlpha(120)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Already validated by parseVisual, so latex is never null here;
+          // the fallback to the raw formula only guards a future bug in
+          // this file from crashing the renderer.
+          GptMarkdown(
+            latex == null ? species.formula : '\$$latex\$',
+            useDollarSignsForLatex: true,
+            html: false,
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
+          ),
+          if (species.name != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              species.name!,
+              style: TextStyle(color: AppColors.textMuted, fontSize: 9.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReactionArrowWidget extends StatelessWidget {
+  final String? conditions;
+  final String? below;
+  final ReactionArrow arrow;
+  const _ReactionArrowWidget({
+    required this.conditions,
+    required this.below,
+    required this.arrow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = TextStyle(color: AppColors.textSecondary, fontSize: 9.5);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (conditions != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 1),
+            child: Text(conditions!, style: textStyle, textAlign: TextAlign.center),
+          ),
+        CustomPaint(
+          size: const Size(44, 18),
+          painter: _ArrowPainter(
+            color: AppColors.textPrimary,
+            equilibrium: arrow == ReactionArrow.equilibrium,
+          ),
+        ),
+        if (below != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(below!, style: textStyle, textAlign: TextAlign.center),
+          ),
+      ],
+    );
+  }
+}
+
+class _ArrowPainter extends CustomPainter {
+  final Color color;
+  final bool equilibrium;
+  const _ArrowPainter({required this.color, required this.equilibrium});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    if (!equilibrium) {
+      final y = size.height / 2;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      final path = Path()
+        ..moveTo(size.width, y)
+        ..lineTo(size.width - 6, y - 4)
+        ..moveTo(size.width, y)
+        ..lineTo(size.width - 6, y + 4);
+      canvas.drawPath(path, paint..style = PaintingStyle.stroke);
+      return;
+    }
+
+    // A double harpoon: two half-arrows, one pointing each way, stacked
+    // with a small gap, standard notation for a reversible reaction.
+    final topY = size.height * 0.35;
+    final bottomY = size.height * 0.65;
+    canvas.drawLine(Offset(2, topY), Offset(size.width, topY), paint);
+    final topHead = Path()
+      ..moveTo(size.width, topY)
+      ..lineTo(size.width - 6, topY - 4);
+    canvas.drawPath(topHead, paint..style = PaintingStyle.stroke);
+
+    canvas.drawLine(Offset(0, bottomY), Offset(size.width - 2, bottomY), paint);
+    final bottomHead = Path()
+      ..moveTo(0, bottomY)
+      ..lineTo(6, bottomY + 4);
+    canvas.drawPath(bottomHead, paint..style = PaintingStyle.stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArrowPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.equilibrium != equilibrium;
 }
 
 class _LegendEntry extends StatelessWidget {

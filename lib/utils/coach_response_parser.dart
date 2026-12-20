@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'chem_formula.dart';
 import 'coach_visual_expr.dart';
 
 /// A validated "Quick check" multiple choice question extracted from a
@@ -170,6 +171,101 @@ class FunctionGraphVisual extends VisualSpec {
     required this.yMax,
     this.functions = const [],
     this.points = const [],
+  });
+}
+
+/// One segment of a [BarModelBar]: a labelled piece of a part-whole or
+/// ratio bar, drawn with a width proportional to [value].
+class BarSegment {
+  final double value;
+  final String label;
+  const BarSegment({required this.value, required this.label});
+}
+
+/// One bar of a [BarModelVisual]: an optional left-hand [label] and 1 to
+/// 5 [segments] drawn end to end, the bar's total width set by the sum of
+/// its segment values relative to the largest bar (see [BarModelVisual]).
+class BarModelBar {
+  final String? label;
+  final List<BarSegment> segments;
+  const BarModelBar({this.label, required this.segments});
+}
+
+/// A bar model picture for ratio, part-whole, and "how many more" word
+/// problems: 1 to 4 [bars], each split into labelled [segments], all
+/// drawn to one shared scale so a bar's width always reflects the sum of
+/// its own segment values relative to the largest bar. [unit] is an
+/// optional short unit (for example "AED" or "parts") appended to every
+/// number the renderer computes and displays: each segment's own value,
+/// each bar's end total, and (only when there is exactly one bar) the
+/// bracket total above it. The model is never trusted to state any of
+/// those sums itself, including its own `total` field from an older
+/// prompt version, which [parseVisual] accepts for backward
+/// compatibility but always discards, so the picture can never disagree
+/// with its own numbers.
+class BarModelVisual extends VisualSpec {
+  final List<BarModelBar> bars;
+  final String? unit;
+  const BarModelVisual({
+    required super.caption,
+    super.step,
+    required this.bars,
+    this.unit,
+  });
+}
+
+/// A plain-text comparison table: [columns] headings and 1 to 6 [rows],
+/// each exactly as long as [columns]. [highlightRow] and
+/// [highlightColumn] are 0-based indexes into [rows] and [columns]
+/// respectively, already validated to be in range by [parseVisual], or
+/// null for no highlight.
+class TableVisual extends VisualSpec {
+  final List<String> columns;
+  final List<List<String>> rows;
+  final int? highlightRow;
+  final int? highlightColumn;
+  const TableVisual({
+    required super.caption,
+    super.step,
+    required this.columns,
+    required this.rows,
+    this.highlightRow,
+    this.highlightColumn,
+  });
+}
+
+/// One reactant or product in a [ReactionSchemeVisual]. [formula] is
+/// already known to convert cleanly to LaTeX by the time this exists (see
+/// [formulaToLatex] and [_parseReactionScheme]), so a renderer can call
+/// [formulaToLatex] on it again without checking for null.
+class ReactionSpecies {
+  final String formula;
+  final String? name;
+  const ReactionSpecies({required this.formula, this.name});
+}
+
+/// Whether a [ReactionSchemeVisual]'s arrow is a single forward arrow or
+/// a double harpoon (reversible/equilibrium) arrow.
+enum ReactionArrow { forward, equilibrium }
+
+/// A chemical reaction scheme: 1 to 3 [reactants] reacting to 1 to 3
+/// [products], with optional text shown above ([conditions]) and below
+/// ([below]) the arrow. Drawn molecule structures are not part of this:
+/// every species is shown as its plain formula, rendered as LaTeX.
+class ReactionSchemeVisual extends VisualSpec {
+  final List<ReactionSpecies> reactants;
+  final List<ReactionSpecies> products;
+  final String? conditions;
+  final String? below;
+  final ReactionArrow arrow;
+  const ReactionSchemeVisual({
+    required super.caption,
+    super.step,
+    required this.reactants,
+    required this.products,
+    this.conditions,
+    this.below,
+    this.arrow = ReactionArrow.forward,
   });
 }
 
@@ -398,6 +494,20 @@ const int _maxGraphFunctions = 3;
 const int _maxGraphPoints = 5;
 const double _maxVisualSpan = 1000;
 const int _maxTicks = 50;
+const int _maxBars = 4;
+const int _maxBarSegments = 5;
+const int _maxBarLabelLength = 16;
+const int _maxSegmentLabelLength = 16;
+const int _maxUnitLength = 8;
+const int _minTableColumns = 2;
+const int _maxTableColumns = 4;
+const int _maxTableColumnLength = 16;
+const int _maxTableRows = 6;
+const int _maxTableCellLength = 20;
+const int _maxReactionSpecies = 3;
+const int _maxFormulaLength = 24;
+const int _maxSpeciesNameLength = 16;
+const int _maxConditionsLength = 30;
 
 double? _asFiniteNum(dynamic v) {
   if (v is int) return v.toDouble();
@@ -438,6 +548,12 @@ VisualSpec? parseVisual(Map<String, dynamic> json) {
       return _parseNumberLine(json, caption: caption, step: step);
     case 'function_graph':
       return _parseFunctionGraph(json, caption: caption, step: step);
+    case 'bar_model':
+      return _parseBarModel(json, caption: caption, step: step);
+    case 'table':
+      return _parseTable(json, caption: caption, step: step);
+    case 'reaction_scheme':
+      return _parseReactionScheme(json, caption: caption, step: step);
     default:
       return null;
   }
@@ -618,6 +734,229 @@ FunctionGraphVisual? _parseFunctionGraph(
     yMax: yMax,
     functions: functions,
     points: points,
+  );
+}
+
+BarModelVisual? _parseBarModel(
+  Map<String, dynamic> json, {
+  required String caption,
+  required int? step,
+}) {
+  final barsRaw = json['bars'];
+  if (barsRaw is! List || barsRaw.isEmpty || barsRaw.length > _maxBars) {
+    return null;
+  }
+
+  final bars = <BarModelBar>[];
+  final barSums = <double>[];
+  for (final rawBar in barsRaw) {
+    if (rawBar is! Map<String, dynamic>) return null;
+    final labelRaw = rawBar['label'];
+    String? label;
+    if (labelRaw != null) {
+      if (labelRaw is! String || labelRaw.length > _maxBarLabelLength) {
+        return null;
+      }
+      label = labelRaw;
+    }
+
+    final segmentsRaw = rawBar['segments'];
+    if (segmentsRaw is! List ||
+        segmentsRaw.isEmpty ||
+        segmentsRaw.length > _maxBarSegments) {
+      return null;
+    }
+    final segments = <BarSegment>[];
+    for (final rawSegment in segmentsRaw) {
+      if (rawSegment is! Map<String, dynamic>) return null;
+      final value = _asFiniteNum(rawSegment['value']);
+      if (value == null || value <= 0) return null;
+      final segmentLabelRaw = rawSegment['label'];
+      if (segmentLabelRaw is! String ||
+          segmentLabelRaw.trim().isEmpty ||
+          segmentLabelRaw.length > _maxSegmentLabelLength) {
+        return null;
+      }
+      segments.add(BarSegment(value: value, label: segmentLabelRaw));
+    }
+
+    bars.add(BarModelBar(label: label, segments: segments));
+    barSums.add(segments.fold(0.0, (sum, s) => sum + s.value));
+  }
+
+  final largestBarSum = barSums.reduce((a, b) => a > b ? a : b);
+  for (final bar in bars) {
+    for (final segment in bar.segments) {
+      if (segment.value < largestBarSum * 0.01) return null;
+    }
+  }
+
+  // The model's own "total" field (from an older prompt version) is
+  // never read: every total the picture shows is computed by the app
+  // from the segment values instead, so there is no field here to
+  // validate. Its presence in an old history row must not fail parsing,
+  // which this silently guarantees simply by never looking at it.
+
+  String? unit;
+  final unitRaw = json['unit'];
+  if (unitRaw != null) {
+    if (unitRaw is! String ||
+        unitRaw.trim().isEmpty ||
+        unitRaw.length > _maxUnitLength) {
+      return null;
+    }
+    unit = unitRaw;
+  }
+
+  return BarModelVisual(caption: caption, step: step, bars: bars, unit: unit);
+}
+
+TableVisual? _parseTable(
+  Map<String, dynamic> json, {
+  required String caption,
+  required int? step,
+}) {
+  final columnsRaw = json['columns'];
+  if (columnsRaw is! List ||
+      columnsRaw.length < _minTableColumns ||
+      columnsRaw.length > _maxTableColumns) {
+    return null;
+  }
+  final columns = <String>[];
+  for (final raw in columnsRaw) {
+    if (raw is! String || raw.trim().isEmpty || raw.length > _maxTableColumnLength) {
+      return null;
+    }
+    columns.add(raw);
+  }
+
+  final rowsRaw = json['rows'];
+  if (rowsRaw is! List || rowsRaw.isEmpty || rowsRaw.length > _maxTableRows) {
+    return null;
+  }
+  final rows = <List<String>>[];
+  for (final rawRow in rowsRaw) {
+    if (rawRow is! List || rawRow.length != columns.length) return null;
+    final row = <String>[];
+    for (final cell in rawRow) {
+      if (cell is! String || cell.length > _maxTableCellLength) return null;
+      row.add(cell);
+    }
+    rows.add(row);
+  }
+
+  int? highlightRow;
+  final highlightRowRaw = json['highlightRow'];
+  if (highlightRowRaw != null) {
+    if (highlightRowRaw is! int ||
+        highlightRowRaw < 0 ||
+        highlightRowRaw >= rows.length) {
+      return null;
+    }
+    highlightRow = highlightRowRaw;
+  }
+
+  int? highlightColumn;
+  final highlightColumnRaw = json['highlightColumn'];
+  if (highlightColumnRaw != null) {
+    if (highlightColumnRaw is! int ||
+        highlightColumnRaw < 0 ||
+        highlightColumnRaw >= columns.length) {
+      return null;
+    }
+    highlightColumn = highlightColumnRaw;
+  }
+
+  return TableVisual(
+    caption: caption,
+    step: step,
+    columns: columns,
+    rows: rows,
+    highlightRow: highlightRow,
+    highlightColumn: highlightColumn,
+  );
+}
+
+List<ReactionSpecies>? _parseReactionSpeciesList(dynamic raw) {
+  if (raw is! List || raw.isEmpty || raw.length > _maxReactionSpecies) {
+    return null;
+  }
+  final species = <ReactionSpecies>[];
+  for (final rawSpecies in raw) {
+    if (rawSpecies is! Map<String, dynamic>) return null;
+    final formulaRaw = rawSpecies['formula'];
+    if (formulaRaw is! String ||
+        formulaRaw.trim().isEmpty ||
+        formulaRaw.length > _maxFormulaLength) {
+      return null;
+    }
+    if (formulaToLatex(formulaRaw) == null) return null;
+
+    final nameRaw = rawSpecies['name'];
+    String? name;
+    if (nameRaw != null) {
+      if (nameRaw is! String || nameRaw.length > _maxSpeciesNameLength) {
+        return null;
+      }
+      name = nameRaw;
+    }
+    species.add(ReactionSpecies(formula: formulaRaw, name: name));
+  }
+  return species;
+}
+
+ReactionSchemeVisual? _parseReactionScheme(
+  Map<String, dynamic> json, {
+  required String caption,
+  required int? step,
+}) {
+  final reactants = _parseReactionSpeciesList(json['reactants']);
+  if (reactants == null) return null;
+  final products = _parseReactionSpeciesList(json['products']);
+  if (products == null) return null;
+
+  String? conditions;
+  final conditionsRaw = json['conditions'];
+  if (conditionsRaw != null) {
+    if (conditionsRaw is! String ||
+        conditionsRaw.trim().isEmpty ||
+        conditionsRaw.length > _maxConditionsLength) {
+      return null;
+    }
+    conditions = conditionsRaw;
+  }
+
+  String? below;
+  final belowRaw = json['below'];
+  if (belowRaw != null) {
+    if (belowRaw is! String ||
+        belowRaw.trim().isEmpty ||
+        belowRaw.length > _maxConditionsLength) {
+      return null;
+    }
+    below = belowRaw;
+  }
+
+  var arrow = ReactionArrow.forward;
+  final arrowRaw = json['arrow'];
+  if (arrowRaw != null) {
+    if (arrowRaw == 'forward') {
+      arrow = ReactionArrow.forward;
+    } else if (arrowRaw == 'equilibrium') {
+      arrow = ReactionArrow.equilibrium;
+    } else {
+      return null;
+    }
+  }
+
+  return ReactionSchemeVisual(
+    caption: caption,
+    step: step,
+    reactants: reactants,
+    products: products,
+    conditions: conditions,
+    below: below,
+    arrow: arrow,
   );
 }
 

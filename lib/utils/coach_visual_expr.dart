@@ -227,6 +227,18 @@ double niceTickInterval(double min, double max, {int targetTicks = 5}) {
   return niceResidual * magnitude;
 }
 
+/// Whether [value] is a multiple of [interval], within floating-point
+/// tolerance. fl_chart always offers a label at both ends of the axis in
+/// addition to its evenly spaced ticks, even when an end does not land on
+/// the tick grid (for example -1, 0, 2, 4, 5 for an interval of 2); a
+/// chart's `getTitlesWidget` callback uses this to hide those extra
+/// range-end labels and show only the evenly spaced ones.
+bool isAxisTickMultiple(double value, double interval) {
+  if (interval <= 0) return true;
+  final ratio = value / interval;
+  return (ratio - ratio.roundToDouble()).abs() < 1e-6;
+}
+
 /// Formats a number for an axis label or tick: no trailing ".0" for a
 /// whole number, and at most 1 decimal place otherwise.
 String formatAxisNumber(double v) {

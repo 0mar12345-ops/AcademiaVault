@@ -670,6 +670,643 @@ Recap.
     });
   });
 
+  group('parseVisual bar_model', () {
+    test('a valid bar_model parses with every field', () {
+      final spec = parseVisual({
+        'type': 'bar_model',
+        'caption': 'Ben has 3 times as many stickers as Amy',
+        'unit': 'stickers',
+        'bars': [
+          {
+            'label': 'Amy',
+            'segments': [
+              {'value': 4, 'label': '4'},
+            ],
+          },
+          {
+            'label': 'Ben',
+            'segments': [
+              {'value': 4, 'label': '4'},
+              {'value': 4, 'label': '4'},
+              {'value': 4, 'label': '4'},
+            ],
+          },
+        ],
+      });
+
+      expect(spec, isA<BarModelVisual>());
+      final bar = spec as BarModelVisual;
+      expect(bar.unit, 'stickers');
+      expect(bar.bars, hasLength(2));
+      expect(bar.bars[0].label, 'Amy');
+      expect(bar.bars[1].segments, hasLength(3));
+    });
+
+    test(
+      'an old history row with a total field still parses, and the total is never read',
+      () {
+        final spec = parseVisual({
+          'type': 'bar_model',
+          'caption': 'Ben has 3 times as many stickers as Amy',
+          'total': '16',
+          'bars': [
+            {
+              'label': 'Amy',
+              'segments': [
+                {'value': 4, 'label': 'Amy'},
+              ],
+            },
+            {
+              'label': 'Ben',
+              'segments': [
+                {'value': 12, 'label': 'Ben'},
+              ],
+            },
+          ],
+        });
+
+        expect(spec, isA<BarModelVisual>());
+        final bar = spec as BarModelVisual;
+        expect(bar.bars, hasLength(2));
+      },
+    );
+
+    test(
+      'a single bar bracket total is computed by the app from the segment values',
+      () {
+        final spec = parseVisual({
+          'type': 'bar_model',
+          'caption': 'Splitting 120 AED in the ratio 3 to 5',
+          'unit': 'AED',
+          'bars': [
+            {
+              'segments': [
+                {'value': 45, 'label': 'Share A'},
+                {'value': 75, 'label': 'Share B'},
+              ],
+            },
+          ],
+        });
+
+        expect(spec, isA<BarModelVisual>());
+        final bar = spec as BarModelVisual;
+        expect(bar.unit, 'AED');
+        final sum = bar.bars.single.segments.fold(
+          0.0,
+          (s, seg) => s + seg.value,
+        );
+        expect(sum, 120);
+      },
+    );
+
+    test('a bar_model with no bars at all is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'No bars',
+          'bars': <Map<String, dynamic>>[],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 4 bars is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Too many bars',
+          'bars': List.generate(
+            5,
+            (i) => {
+              'segments': [
+                {'value': 1, 'label': 'x'},
+              ],
+            },
+          ),
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 5 segments in one bar is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Too many segments',
+          'bars': [
+            {
+              'segments': List.generate(
+                6,
+                (i) => {'value': 1, 'label': 'x'},
+              ),
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a non-finite segment value is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Bad value',
+          'bars': [
+            {
+              'segments': [
+                {'value': 'NaN', 'label': 'x'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a zero or negative segment value is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Zero value',
+          'bars': [
+            {
+              'segments': [
+                {'value': 0, 'label': 'x'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Negative value',
+          'bars': [
+            {
+              'segments': [
+                {'value': -2, 'label': 'x'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test(
+      'a segment below 1 percent of the largest bar is rejected',
+      () {
+        expect(
+          parseVisual({
+            'type': 'bar_model',
+            'caption': 'Sliver segment',
+            'bars': [
+              {
+                'segments': [
+                  {'value': 0.5, 'label': 'tiny'},
+                ],
+              },
+              {
+                'segments': [
+                  {'value': 1000, 'label': 'huge'},
+                ],
+              },
+            ],
+          }),
+          isNull,
+        );
+      },
+    );
+
+    test('a segment label of 16 characters is accepted', () {
+      final spec = parseVisual({
+        'type': 'bar_model',
+        'caption': 'Segment label at the limit',
+        'bars': [
+          {
+            'segments': [
+              {'value': 1, 'label': 'exactly 16 chars'},
+            ],
+          },
+        ],
+      });
+
+      expect(spec, isA<BarModelVisual>());
+    });
+
+    test('a segment label over 16 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Long segment label',
+          'bars': [
+            {
+              'segments': [
+                {'value': 1, 'label': 'way too long for a segment'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a bar label over 16 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Long bar label',
+          'bars': [
+            {
+              'label': 'this label is much too long',
+              'segments': [
+                {'value': 1, 'label': 'x'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a unit over 8 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'bar_model',
+          'caption': 'Long unit',
+          'unit': 'kilometers',
+          'bars': [
+            {
+              'segments': [
+                {'value': 1, 'label': 'x'},
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    });
+  });
+
+  group('parseVisual table', () {
+    test('a valid table parses with every field', () {
+      final spec = parseVisual({
+        'type': 'table',
+        'caption': 'Comparing the two phone plans',
+        'columns': ['Plan', 'Monthly cost', 'Data'],
+        'rows': [
+          ['Basic', '10 dollars', '2 GB'],
+          ['Premium', '25 dollars', '10 GB'],
+        ],
+        'highlightRow': 1,
+        'highlightColumn': 1,
+      });
+
+      expect(spec, isA<TableVisual>());
+      final table = spec as TableVisual;
+      expect(table.columns, ['Plan', 'Monthly cost', 'Data']);
+      expect(table.rows, hasLength(2));
+      expect(table.highlightRow, 1);
+      expect(table.highlightColumn, 1);
+    });
+
+    test('fewer than 2 columns is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'One column',
+          'columns': ['Only'],
+          'rows': [
+            ['x'],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 4 columns is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Too many columns',
+          'columns': ['A', 'B', 'C', 'D', 'E'],
+          'rows': [
+            ['1', '2', '3', '4', '5'],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a column header over 16 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Long column',
+          'columns': ['A', 'this header is much too long'],
+          'rows': [
+            ['1', '2'],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('no rows at all is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'No rows',
+          'columns': ['A', 'B'],
+          'rows': <List<String>>[],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 6 rows is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Too many rows',
+          'columns': ['A', 'B'],
+          'rows': List.generate(7, (i) => ['$i', '$i']),
+        }),
+        isNull,
+      );
+    });
+
+    test('a row whose length does not match the column count is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Mismatched row',
+          'columns': ['A', 'B', 'C'],
+          'rows': [
+            ['1', '2'],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a cell over 20 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Long cell',
+          'columns': ['A', 'B'],
+          'rows': [
+            ['1', 'this cell is much too long to fit'],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('an out-of-range highlightRow is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Bad highlight row',
+          'columns': ['A', 'B'],
+          'rows': [
+            ['1', '2'],
+          ],
+          'highlightRow': 5,
+        }),
+        isNull,
+      );
+    });
+
+    test('an out-of-range highlightColumn is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Bad highlight column',
+          'columns': ['A', 'B'],
+          'rows': [
+            ['1', '2'],
+          ],
+          'highlightColumn': 5,
+        }),
+        isNull,
+      );
+    });
+
+    test('a negative highlightRow is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'table',
+          'caption': 'Negative highlight',
+          'columns': ['A', 'B'],
+          'rows': [
+            ['1', '2'],
+          ],
+          'highlightRow': -1,
+        }),
+        isNull,
+      );
+    });
+  });
+
+  group('parseVisual reaction_scheme', () {
+    test('a valid reaction_scheme parses with every field', () {
+      final spec = parseVisual({
+        'type': 'reaction_scheme',
+        'caption': 'Neutralising hydrochloric acid with sodium hydroxide',
+        'reactants': [
+          {'formula': 'HCl'},
+          {'formula': 'NaOH'},
+        ],
+        'products': [
+          {'formula': 'NaCl'},
+          {'formula': 'H2O', 'name': 'water'},
+        ],
+        'conditions': 'aqueous',
+        'below': 'room temperature',
+        'arrow': 'equilibrium',
+      });
+
+      expect(spec, isA<ReactionSchemeVisual>());
+      final reaction = spec as ReactionSchemeVisual;
+      expect(reaction.reactants, hasLength(2));
+      expect(reaction.products, hasLength(2));
+      expect(reaction.products[1].name, 'water');
+      expect(reaction.conditions, 'aqueous');
+      expect(reaction.below, 'room temperature');
+      expect(reaction.arrow, ReactionArrow.equilibrium);
+    });
+
+    test('the default arrow is forward', () {
+      final spec = parseVisual({
+        'type': 'reaction_scheme',
+        'caption': 'Default arrow',
+        'reactants': [
+          {'formula': 'A'},
+        ],
+        'products': [
+          {'formula': 'B'},
+        ],
+      });
+      expect((spec as ReactionSchemeVisual).arrow, ReactionArrow.forward);
+    });
+
+    test('no reactants at all is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'No reactants',
+          'reactants': <Map<String, dynamic>>[],
+          'products': [
+            {'formula': 'B'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 3 reactants is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Too many reactants',
+          'reactants': List.generate(4, (i) => {'formula': 'A$i'}),
+          'products': [
+            {'formula': 'B'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 3 products is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Too many products',
+          'reactants': [
+            {'formula': 'A'},
+          ],
+          'products': List.generate(4, (i) => {'formula': 'B$i'}),
+        }),
+        isNull,
+      );
+    });
+
+    test('a formula with a disallowed character is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Bad formula',
+          'reactants': [
+            {'formula': 'A;B'},
+          ],
+          'products': [
+            {'formula': 'C'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a formula over 24 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Too long',
+          'reactants': [
+            {'formula': 'A' * 25},
+          ],
+          'products': [
+            {'formula': 'B'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a species name over 16 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Long name',
+          'reactants': [
+            {'formula': 'A', 'name': 'this name is much too long'},
+          ],
+          'products': [
+            {'formula': 'B'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('conditions over 30 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Long conditions',
+          'reactants': [
+            {'formula': 'A'},
+          ],
+          'products': [
+            {'formula': 'B'},
+          ],
+          'conditions': 'x' * 31,
+        }),
+        isNull,
+      );
+    });
+
+    test('an unknown arrow value is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'reaction_scheme',
+          'caption': 'Bad arrow',
+          'reactants': [
+            {'formula': 'A'},
+          ],
+          'products': [
+            {'formula': 'B'},
+          ],
+          'arrow': 'sideways',
+        }),
+        isNull,
+      );
+    });
+  });
+
+  group('a Problem Breakdown still parses when the picture is dropped', () {
+    test('an invalid bar_model picture is dropped but the breakdown still parses', () {
+      const text = '''
+### Key idea
+Idea.
+
+### Step 1: Do it
+Body.
+
+### Result
+The answer.
+
+### Summary
+Why it works.
+
+```milestone-quickcheck
+{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}
+```
+```milestone-visual
+{"type": "bar_model", "caption": "Bad", "bars": []}
+```
+''';
+      final result = parseCoachResponse(text);
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.visual, isNull);
+      expect(result.displayMarkdown, isNot(contains('milestone-visual')));
+    });
+  });
+
   group('visualShowsAfterResult and visualBelongsToStep', () {
     const visual = NumberLineVisual(
       caption: 'c',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import '../core/theme.dart';
+import '../utils/coach_currency_sanitizer.dart';
 import '../utils/coach_response_parser.dart';
 import '../utils/usage_limits.dart' show FeatureLimitReachedException;
 import 'chunky_button.dart';
@@ -40,7 +41,7 @@ BoxDecoration _tintedCardDecoration(Color accent) => BoxDecoration(
 
 Widget _cardMarkdown(String text, {TextStyle? style}) => SelectionArea(
   child: GptMarkdown(
-    text,
+    sanitizeCoachCurrency(text),
     useDollarSignsForLatex: true,
     html: false,
     style:
@@ -814,7 +815,7 @@ class _StepHelpResultBox extends StatelessWidget {
           const SizedBox(height: 6),
           SelectionArea(
             child: GptMarkdown(
-              text,
+              sanitizeCoachCurrency(text),
               useDollarSignsForLatex: true,
               html: false,
               style: TextStyle(

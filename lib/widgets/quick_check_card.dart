@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import '../core/theme.dart';
+import '../utils/coach_currency_sanitizer.dart';
 import '../utils/coach_response_parser.dart';
 import 'chunky_button.dart';
 import 'glass_card.dart';
@@ -289,7 +290,7 @@ class _QuestionBody extends StatelessWidget {
         const SizedBox(height: 10),
         SelectionArea(
           child: GptMarkdown(
-            quickCheck.question,
+            sanitizeCoachCurrency(quickCheck.question),
             useDollarSignsForLatex: true,
             html: false,
             style: TextStyle(
@@ -394,7 +395,7 @@ class _ExplanationBanner extends StatelessWidget {
           Expanded(
             child: SelectionArea(
               child: GptMarkdown(
-                explanation,
+                sanitizeCoachCurrency(explanation),
                 useDollarSignsForLatex: true,
                 html: false,
                 style: TextStyle(
@@ -431,7 +432,7 @@ class _WrongAnswerBanner extends StatelessWidget {
           Expanded(
             child: SelectionArea(
               child: GptMarkdown(
-                explanation,
+                sanitizeCoachCurrency(explanation),
                 useDollarSignsForLatex: true,
                 html: false,
                 style: TextStyle(
@@ -536,7 +537,7 @@ class _QuizChoiceTile extends StatelessWidget {
                 // selection gesture recognizer win the arena and swallow
                 // the tap, so choices would stop being tappable.
                 child: GptMarkdown(
-                  label,
+                  sanitizeCoachCurrency(label),
                   useDollarSignsForLatex: true,
                   html: false,
                   style: TextStyle(

@@ -259,4 +259,21 @@ void main() {
       }
     });
   });
+
+  group('isAxisTickMultiple', () {
+    test('a value on the tick grid is a multiple', () {
+      expect(isAxisTickMultiple(4, 2), isTrue);
+      expect(isAxisTickMultiple(-4, 2), isTrue);
+      expect(isAxisTickMultiple(0, 2), isTrue);
+    });
+
+    test('a range end that does not land on the tick grid is not a multiple', () {
+      expect(isAxisTickMultiple(-5, 2), isFalse);
+      expect(isAxisTickMultiple(5, 2), isFalse);
+    });
+
+    test('a value within floating point tolerance of a multiple still counts', () {
+      expect(isAxisTickMultiple(3.9999999, 2), isTrue);
+    });
+  });
 }
