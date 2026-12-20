@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router.dart';
 import '../core/theme.dart';
 import '../providers/providers.dart';
 import '../views/dashboard/dashboard_screen.dart' show openSettingsSheet;
@@ -317,6 +318,29 @@ class _MascotCompanionState extends ConsumerState<MascotCompanion>
 
     if (!showMascot || mascotState.paused) return const SizedBox.shrink();
 
+    // This widget is mounted as a sibling of the routed content (see
+    // main.dart's Overlay), not a descendant of it, so GoRouterState.of
+    // isn't available here — the router's own routeInformationProvider is
+    // listened to directly instead. Hidden on the AI Coach screen only
+    // (route "/coach"): its floating position covers "Show all steps" and
+    // the right edge of the Quick check tiles there. No other screen is
+    // affected.
+    final router = ref.watch(routerProvider);
+    return ListenableBuilder(
+      listenable: router.routeInformationProvider,
+      builder: (context, _) {
+        final path = router.routeInformationProvider.value.uri.path;
+        if (path.startsWith('/coach')) return const SizedBox.shrink();
+        return _buildMascot(context, isSignedIn, mascotState);
+      },
+    );
+  }
+
+  Widget _buildMascot(
+    BuildContext context,
+    bool isSignedIn,
+    MascotMessageState mascotState,
+  ) {
     final notifier = ref.read(mascotControllerProvider.notifier);
     final showHelpMenu = _helpMenuOpen && !mascotState.visible;
     final showMessage =

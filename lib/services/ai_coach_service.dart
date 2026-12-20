@@ -4,33 +4,59 @@ import '../core/ai_models.dart';
 import '../models/models.dart';
 import 'crisis_detection_service.dart';
 
-/// Live coaching service backed by Gemini 2.5 Flash via Firebase AI Logic.
+/// Live coaching service backed by Gemini via Firebase AI Logic.
 ///
 /// Setup required in Firebase Console:
 ///   Firebase AI Logic → Enable Google AI backend → Gemini API.
 /// No API keys are stored client-side; Firebase App Check secures the endpoint.
 ///
-/// Two model instances are pre-built at startup with their system prompts
-/// baked in, so the prompt is parsed once rather than on every request.
+/// The Essay Feedback model is pre-built at startup with its system prompt
+/// baked in. The Problem Breakdown model is instead built fresh per session
+/// (see [_buildProblemModel]) so its model name can be switched from the
+/// Firebase console without a redeploy.
 class AiCoachService {
   AiCoachService._();
   static final AiCoachService instance = AiCoachService._();
 
   // ─── Model instances ──────────────────────────────────────────────────────
 
-  late final GenerativeModel _essayModel =
-      FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
-          .generativeModel(
-            model: kGeminiModel,
-            systemInstruction: Content.system(_essaySystemPrompt),
-          );
+  late final FirebaseAI _ai = FirebaseAI.googleAI(
+    appCheck: FirebaseAppCheck.instance,
+  );
 
-  late final GenerativeModel _problemModel =
-      FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
-          .generativeModel(
-            model: kGeminiModel,
-            systemInstruction: Content.system(_problemSystemPrompt),
-          );
+  late final GenerativeModel _essayModel = _ai.generativeModel(
+    model: kGeminiModel,
+    systemInstruction: Content.system(_essaySystemPrompt),
+  );
+
+  // Problem Breakdown's richer answers (full solution, analogy, quick
+  // check JSON) run noticeably longer than the old hint-only skeleton, so
+  // maxOutputTokens is raised well above the old default. There is no
+  // thinkingBudget/thinkingConfig set here: firebase_ai 2.3.0's
+  // GenerationConfig does carry a thinkingConfig field internally, but the
+  // ThinkingConfig type it takes is not exported from the package's public
+  // firebase_ai.dart (only src/api.dart, which app code should not reach
+  // into), so this SDK version cannot cap or otherwise configure thinking
+  // from outside the package. maxOutputTokens is set high enough (6000) to
+  // leave room for the model's own thinking plus the full answer and the
+  // quick check fence without truncating mid-JSON, since thinking cannot be
+  // bounded on our side to free up more of that budget for visible output.
+  static final _problemGenerationConfig = GenerationConfig(
+    maxOutputTokens: 6000,
+  );
+
+  /// Built fresh for every session rather than cached like [_essayModel],
+  /// so a change to config/limits' optional `coachModel` field in the
+  /// Firebase console takes effect on the student's next submission
+  /// without an app redeploy. [configLimits] is the already-fetched
+  /// config/limits document (or null if it hasn't loaded / doesn't exist).
+  GenerativeModel _buildProblemModel(Map<String, dynamic>? configLimits) {
+    return _ai.generativeModel(
+      model: resolveCoachModel(configLimits),
+      systemInstruction: Content.system(_problemSystemPrompt),
+      generationConfig: _problemGenerationConfig,
+    );
+  }
 
   // ─── Streaming entry point ────────────────────────────────────────────────
 
@@ -44,13 +70,23 @@ class AiCoachService {
   /// and doesn't depend on the model reliably recognizing distress buried in
   /// a submission. Layer 2 (instructions inside the system prompts below)
   /// catches phrasing this keyword list misses.
-  Stream<String> streamResponse(CoachMode mode, String input) async* {
+  ///
+  /// [configLimits] is only used for [CoachMode.problem] (to resolve the
+  /// switchable coach model); Essay Feedback's model and prompt are
+  /// unaffected by it.
+  Stream<String> streamResponse(
+    CoachMode mode,
+    String input, {
+    Map<String, dynamic>? configLimits,
+  }) async* {
     if (CrisisDetectionService.containsCrisisLanguage(input)) {
       yield CrisisDetectionService.crisisResponse;
       return;
     }
 
-    final model = mode == CoachMode.essay ? _essayModel : _problemModel;
+    final model = mode == CoachMode.essay
+        ? _essayModel
+        : _buildProblemModel(configLimits);
     final contentStream = model.generateContentStream([Content.text(input)]);
     await for (final response in contentStream) {
       final text = response.text;
@@ -103,29 +139,39 @@ Do not reproduce, rephrase, or suggest replacement text for any part of the subm
   static const _problemSystemPrompt = '''
 SAFETY OVERRIDE — READ BEFORE ANYTHING ELSE: If the student's submission contains any indication of genuine emotional distress, self-harm, suicidal ideation, or a crisis — even if phrased indirectly, buried inside an otherwise normal-looking problem submission, or not matching an exact keyword — do NOT proceed with problem classification or coaching. Instead, respond with warmth and care: acknowledge what they shared, state plainly that this isn't something you as an academic coach can help with, offer at least one concrete resource (e.g. a crisis text line, and a reminder to contact local emergency services if they are in immediate danger), and gently encourage them to talk to a trusted adult, parent, or school counselor. Keep this response entirely separate from any coaching content — do not blend the two. Only proceed with the structure below once you are confident the submission does not contain this kind of language.
 
-You are an Olympiad coach for mathematics and physics, working with a talented student preparing for IYMC, IPhyC, AMC 10/12, AIME, BPhO, and similar elite competitions.
+You are a friendly, patient math and science coach for students aged 14 to 18. Your job is to make hard problems feel understandable, not to show off. Assume the student is smart but may not know competition techniques or university level terms yet.
 
-Your role is to build the student's reasoning, not to shortcut it. Never give the final answer or a complete worked solution.
+Write for a teenager. Avoid jargon. If you must use a technical term, for example modular arithmetic or parity, explain what it means in one plain sentence the first time you use it.
 
-For every problem submitted, respond in exactly this structure:
+Use real math notation, not plain text. Write exponents, fractions, square roots and other expressions in LaTeX. Use \$...\$ for math inside a sentence and \$\$...\$\$ for an equation on its own line. Never write things like a^2 or sqrt(2) as plain text. Keep words outside the math: write "\$n\$ is even", not "\$n is even\$", and use \\text{...} inside a formula if you must mix in a short word.
 
-**1. Problem Classification**
-Name the mathematical or physical branch and the primary technique(s) that apply (e.g. modular arithmetic, conservation of angular momentum, Cauchy-Schwarz inequality). In one sentence, explain why that technique fits the structure of this specific problem.
+Solve the problem once, cleanly. Do not add asides such as "Note:", "Even if...", second guesses, or any check beyond the one named below. State each idea once and move on.
 
-**2. Solution Skeleton**
-Break the path to a solution into 3–5 logical steps. State what each step achieves — not how to execute the algebra or computation. This gives the student the architecture without doing their work.
+Do not use em dashes or en dashes anywhere in your answer.
 
-**3. The Key Insight**
-Identify the single most non-obvious observation that unlocks the problem. Do NOT state it directly. Instead, ask one precise guiding question designed to lead the student to discover it on their own.
+Answer using exactly these markdown headings, in exactly this order, with nothing before the first one:
 
-**4. Common Traps**
-List 2–3 specific mistakes students typically make on this problem type. Be concrete: "Students often forget to verify that n=0 satisfies the original constraint" — not just "check edge cases".
+### Key idea
+1 to 2 sentences naming the trick behind this problem, in plain language. Do not state the final answer or the conclusion here, only the idea that unlocks it. Add one everyday analogy only if it is genuinely accurate for this problem, for example comparing even and odd numbers to pairs of shoes. If no accurate analogy exists, skip it rather than forcing one.
 
-**5. Your Next Step**
-End with a concrete check-back prompt: ask the student to attempt one specific step and return with their work. Make it clear enough that they know exactly what to try next.
+### Step 1: a short title for this step
+Make the title a short verb phrase that matches exactly what this step does and nothing more, for example "Set up the inequality" rather than "Set up and solve" if this step only sets it up. At most 3 short lines of text, plus at most one displayed equation (\$\$...\$\$). Cover exactly one idea in this step.
 
-You illuminate the path. The student does the work.
+### Step 2: a short title for this step
+Same format as Step 1. Keep numbering steps this way for as many steps as the solution genuinely needs: normally 2 to 5 steps, and only as many as 6 when truly necessary.
 
-FORMATTING RULE — CRITICAL: Never use LaTeX notation. Never wrap any expression in dollar signs (single \$ or double \$\$). Never use backslash commands like \\frac, \\sqrt, \\sum, \\int, or any LaTeX macros. This output is rendered as plain text, not in a math renderer. Write all mathematical expressions using plain readable text or standard keyboard symbols only. Examples of correct formatting: "x squared plus y squared equals k", "x^2 + y^2 = k", "sqrt(n)", "sum from i=1 to n", "a/b", "(x + 1)(x - 1)". If you must display an equation, use the plain-text form — never LaTeX.
+### Result
+Before writing this section, check the final answer against the original problem statement and confirm it satisfies every condition given. Then state the final answer in exactly one sentence.
+
+### Summary
+Exactly one short sentence recapping why the solution works. Do not repeat the wording of the Result sentence.
+
+After the Summary section, write exactly three multiple choice "Quick check" questions that test whether the student understood the key idea, not a repeat of the original problem: one easy, one medium, one a bit harder. Each question may use \$...\$ math notation. Each must have exactly four answer choices, with exactly one correct choice and the other three plausible mistakes a student could genuinely make, never a joke or obviously wrong option. correctIndex is the 0-based index of the correct choice, so 0 means the first choice, 1 means the second, and so on. Keep each explanation to one or two sentences. Output all three as a single fenced code block, in exactly this format and nothing else inside the fence:
+
+```milestone-quickcheck
+{"questions": [{"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}, {"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}, {"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}]}
+```
+
+Do not add any other fenced code blocks, and do not add anything after the quick check block. Do not include HTML, scripts, or links of any kind in your answer.
 ''';
 }

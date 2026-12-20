@@ -71,6 +71,7 @@ abstract final class Gamification {
   static const xpPerSubject = 10;
   static const xpPerCompetition = 15;
   static const xpPerCoachSession = 20;
+  static const xpPerQuickCheck = 10;
   static const xpPerOnboarding = 25;
   static const xpPerLesson = 20;
   static const xpPerQuiz = 15;

@@ -922,28 +922,63 @@ class CoachSession {
   final String response;
   final DateTime timestamp;
 
+  /// The 0-based indexes of this session's Quick check questions whose XP
+  /// has already been awarded, ever, so reopening the session from history
+  /// (or any other remount) can never award the same question's XP twice.
+  /// Read back from the legacy single-question `xpAwarded` bool when an
+  /// older session predates this field, so old history items stay correct
+  /// (treated as question index 0).
+  final Set<int> xpAwardedIndexes;
+
+  /// The chosen choice index for each Quick check question this session's
+  /// student has ever answered (0-based question index -> chosen choice
+  /// index), persisted so the one-attempt rule survives a reload or a
+  /// history tile being collapsed and reopened. Firestore map keys are
+  /// always strings, so these are parsed back to ints here. Older sessions
+  /// that predate this field read back as empty, which is correct: they
+  /// have no recorded answers, only (possibly) a legacy xpAwardedIndexes
+  /// entry.
+  final Map<int, int> quizAnswers;
+
   const CoachSession({
     this.id,
     required this.mode,
     required this.input,
     required this.response,
     required this.timestamp,
+    this.xpAwardedIndexes = const {},
+    this.quizAnswers = const {},
   });
 
-  factory CoachSession.fromMap(String id, Map<String, dynamic> m) =>
-      CoachSession(
-        id: id,
-        mode: m['mode'] == 'problem' ? CoachMode.problem : CoachMode.essay,
-        input: m['input'] as String? ?? '',
-        response: m['response'] as String? ?? '',
-        timestamp: DateTime.fromMillisecondsSinceEpoch(m['ts'] as int? ?? 0),
-      );
+  factory CoachSession.fromMap(String id, Map<String, dynamic> m) {
+    final rawIndexes = m['xpAwardedIndexes'] as List<dynamic>?;
+    final indexes = rawIndexes != null
+        ? rawIndexes.map((e) => e as int).toSet()
+        : (m['xpAwarded'] == true ? {0} : <int>{});
+    final rawAnswers = m['quizAnswers'] as Map<String, dynamic>?;
+    final answers = rawAnswers != null
+        ? rawAnswers.map(
+            (k, v) => MapEntry(int.parse(k), v as int),
+          )
+        : <int, int>{};
+    return CoachSession(
+      id: id,
+      mode: m['mode'] == 'problem' ? CoachMode.problem : CoachMode.essay,
+      input: m['input'] as String? ?? '',
+      response: m['response'] as String? ?? '',
+      timestamp: DateTime.fromMillisecondsSinceEpoch(m['ts'] as int? ?? 0),
+      xpAwardedIndexes: indexes,
+      quizAnswers: answers,
+    );
+  }
 
   Map<String, dynamic> toMap() => {
     'mode': mode == CoachMode.essay ? 'essay' : 'problem',
     'input': input,
     'response': response,
     'ts': timestamp.millisecondsSinceEpoch,
+    'xpAwardedIndexes': xpAwardedIndexes.toList(),
+    'quizAnswers': quizAnswers.map((k, v) => MapEntry(k.toString(), v)),
   };
 }
 

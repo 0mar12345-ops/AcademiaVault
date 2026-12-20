@@ -1,16 +1,71 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../services/firestore_service.dart';
 import '../../services/gamification_service.dart';
+import '../../utils/coach_response_parser.dart';
 import '../../utils/usage_limits.dart';
+import '../../widgets/coach_cards.dart';
 import '../../widgets/gamification_sync.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/quick_check_card.dart' show shouldAwardQuizAnswerXp;
 import '../../widgets/waitlist_dialog.dart';
+
+/// Handles one Quick check tap for [sessionId]: persists the chosen answer
+/// first (so the one-attempt rule survives a reload or a history tile
+/// being collapsed and reopened), and only once that write has actually
+/// succeeded does it consider awarding XP — never on a write that failed,
+/// since the student would otherwise be able to retry into an award by
+/// reloading right after a failed persist. XP itself is only granted when
+/// the choice was correct and this question's index has never been
+/// awarded before (per [alreadyAwardedIndexes], not local widget state, so
+/// a remount can never double-award). [onAwarded] lets the caller update
+/// its own local bookkeeping (needed for the live, not-yet-streamed-to-
+/// history answer, which has no Firestore snapshot listener to react to
+/// the write) — history rows pass null since they get their update for
+/// free from the session document's own snapshot stream.
+Future<void> _recordQuizAnswer(
+  WidgetRef ref, {
+  required String? sessionId,
+  required int questionIndex,
+  required int chosenIndex,
+  required bool isCorrect,
+  required Set<int> alreadyAwardedIndexes,
+  void Function(int questionIndex)? onAwarded,
+}) async {
+  if (sessionId == null) return;
+  final uid = ref.read(currentUidProvider);
+  if (uid == null) return;
+  final fs = ref.read(firestoreServiceProvider);
+  try {
+    await fs.recordQuizAnswer(uid, sessionId, questionIndex, chosenIndex);
+  } catch (e) {
+    FirestoreService.logError('recordQuizAnswer', e);
+    return; // Answer write failed: show it locally, but never award XP.
+  }
+  if (!shouldAwardQuizAnswerXp(
+    isCorrect: isCorrect,
+    alreadyAwarded: alreadyAwardedIndexes.contains(questionIndex),
+  )) {
+    return;
+  }
+  try {
+    await fs.addXp(uid, Gamification.xpPerQuickCheck);
+    await fs.markCoachSessionQuestionXpAwarded(uid, sessionId, questionIndex);
+    onAwarded?.call(questionIndex);
+    showCelebrationToast(
+      'Quick check correct, +10 XP!',
+      icon: Icons.bolt_rounded,
+    );
+  } catch (e) {
+    FirestoreService.logError('markCoachSessionQuestionXpAwarded', e);
+  }
+}
 
 class AICoachScreen extends ConsumerStatefulWidget {
   const AICoachScreen({super.key});
@@ -30,6 +85,25 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   String _streamedText = '';
   String? _error;
   bool _saved = false;
+
+  // Parsed only once the stream has finished (parsing partial JSON mid
+  // stream is never valid). Also carries the validated quick check and
+  // Problem Breakdown sections, if any.
+  CoachParsedResponse? _parsed;
+  // Bumped on every submission so the quick check card gets a fresh key and
+  // never carries stale tap state over from a previous answer.
+  int _answerSeq = 0;
+  // Generated up front (before the Firestore write resolves) so the Quick
+  // check card always has a session id to tag its XP award to, even if the
+  // student answers before the save finishes.
+  String? _pendingSessionId;
+
+  // The live answer has no Firestore snapshot listener of its own (unlike
+  // a history row, which re-renders from the live coachSessionsStream), so
+  // these mirror its persisted quiz state locally for the current answer
+  // only, reset on every new submission.
+  final Map<int, int> _liveQuizAnswers = {};
+  final Set<int> _liveAwardedIndexes = {};
 
   StreamSubscription<String>? _sub;
 
@@ -57,12 +131,20 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     _sub?.cancel();
     _responseBuffer.clear();
 
+    final uid = ref.read(currentUidProvider);
     setState(() {
       _streamedText = '';
       _isInitializing = true;
       _isStreaming = false;
       _error = null;
       _saved = false;
+      _parsed = null;
+      _answerSeq++;
+      _liveQuizAnswers.clear();
+      _liveAwardedIndexes.clear();
+      _pendingSessionId = uid == null
+          ? null
+          : ref.read(firestoreServiceProvider).newCoachSessionId(uid);
     });
 
     // Scroll so the response area is about to come into view.
@@ -70,7 +152,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
 
     _sub = ref
         .read(aiCoachServiceProvider)
-        .streamResponse(_mode, input)
+        .streamResponse(
+          _mode,
+          input,
+          configLimits: ref.read(limitsConfigProvider).valueOrNull,
+        )
         .listen(
           (chunk) {
             _responseBuffer.write(chunk);
@@ -82,8 +168,12 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
             _scrollToBottom();
           },
           onDone: () {
-            setState(() => _isStreaming = false);
-            _persistSession(input, _responseBuffer.toString());
+            final full = _responseBuffer.toString();
+            setState(() {
+              _isStreaming = false;
+              _parsed = parseCoachResponse(full);
+            });
+            _persistSession(input, full);
           },
           onError: (Object e) {
             setState(() {
@@ -98,9 +188,13 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
 
   void _stop() {
     _sub?.cancel();
-    setState(() => _isStreaming = false);
-    if (_responseBuffer.isNotEmpty) {
-      _persistSession(_inputController.text.trim(), _responseBuffer.toString());
+    final full = _responseBuffer.toString();
+    setState(() {
+      _isStreaming = false;
+      if (full.isNotEmpty) _parsed = parseCoachResponse(full);
+    });
+    if (full.isNotEmpty) {
+      _persistSession(_inputController.text.trim(), full);
     }
   }
 
@@ -122,11 +216,15 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     if (response.isEmpty) return;
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
+    final sessionId =
+        _pendingSessionId ??
+        ref.read(firestoreServiceProvider).newCoachSessionId(uid);
     try {
       await ref
           .read(firestoreServiceProvider)
           .saveCoachSession(
             uid,
+            sessionId,
             CoachSession(
               mode: _mode,
               input: input,
@@ -217,7 +315,10 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
           Expanded(
             child: SingleChildScrollView(
               controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+              // Extra bottom room so the floating mascot (bottom-right,
+              // mounted above this screen) never overlaps the last card's
+              // controls, such as "Show all steps".
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -231,6 +332,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                       _responseBuffer.clear();
                       _error = null;
                       _saved = false;
+                      _parsed = null;
                     }),
                   ),
                   const SizedBox(height: 20),
@@ -272,6 +374,15 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                       isStreaming: _isStreaming,
                       error: _error,
                       saved: _saved,
+                      parsed: _parsed,
+                      answerSeq: _answerSeq,
+                      sessionId: _pendingSessionId,
+                      quizAnswers: _liveQuizAnswers,
+                      awardedIndexes: _liveAwardedIndexes,
+                      onQuizAnswered: (i, chosen) =>
+                          setState(() => _liveQuizAnswers[i] = chosen),
+                      onQuizAwarded: (i) =>
+                          setState(() => _liveAwardedIndexes.add(i)),
                     ),
                   ],
 
@@ -677,13 +788,20 @@ class _SubmitButton extends StatelessWidget {
 
 // ─── Response area ────────────────────────────────────────────────────────────
 
-class _ResponseArea extends StatelessWidget {
+class _ResponseArea extends ConsumerWidget {
   final String text;
   final CoachMode mode;
   final bool isInitializing;
   final bool isStreaming;
   final String? error;
   final bool saved;
+  final CoachParsedResponse? parsed;
+  final int answerSeq;
+  final String? sessionId;
+  final Map<int, int> quizAnswers;
+  final Set<int> awardedIndexes;
+  final void Function(int questionIndex, int chosenIndex) onQuizAnswered;
+  final void Function(int questionIndex) onQuizAwarded;
 
   const _ResponseArea({
     required this.text,
@@ -692,13 +810,20 @@ class _ResponseArea extends StatelessWidget {
     required this.isStreaming,
     required this.error,
     required this.saved,
+    required this.parsed,
+    required this.answerSeq,
+    required this.sessionId,
+    required this.quizAnswers,
+    required this.awardedIndexes,
+    required this.onQuizAnswered,
+    required this.onQuizAwarded,
   });
 
   Color get _accent =>
       mode == CoachMode.essay ? AppColors.violet : AppColors.teal;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
@@ -798,16 +923,59 @@ class _ResponseArea extends StatelessWidget {
                   )
                 : isInitializing
                 ? const _ThinkingDots()
-                : SelectableText(
-                    text,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13.5,
-                      height: 1.75,
-                    ),
-                  ),
+                : _buildAnswer(ref),
           ),
         ],
+      ),
+    );
+  }
+
+  static const _answerStyle = TextStyle(
+    // color set per-instance below via copyWith, kept here for fontSize/height
+    fontSize: 13.5,
+    height: 1.75,
+  );
+
+  Widget _buildAnswer(WidgetRef ref) {
+    // While still streaming, hide anything from an open "```milestone-"
+    // fence onward so the raw JSON never flashes on screen; the finished,
+    // validated markdown only takes over once the stream has ended.
+    final bool done = !isStreaming && parsed != null;
+
+    if (done && parsed!.breakdown != null) {
+      return ProblemBreakdownView(
+        breakdown: parsed!.breakdown!,
+        quickCheck: parsed!.quickCheck,
+        quickCheckKey: ValueKey(answerSeq),
+        quickCheckAwardedIndexes: awardedIndexes,
+        quickCheckAnswers: quizAnswers,
+        onQuickCheckAnswer: (i, chosen) {
+          onQuizAnswered(i, chosen);
+          final correctIndex = parsed!.quickCheck!.questions[i].correctIndex;
+          _recordQuizAnswer(
+            ref,
+            sessionId: sessionId,
+            questionIndex: i,
+            chosenIndex: chosen,
+            isCorrect: chosen == correctIndex,
+            alreadyAwardedIndexes: awardedIndexes,
+            onAwarded: onQuizAwarded,
+          );
+        },
+      );
+    }
+
+    final displayText = done
+        ? parsed!.displayMarkdown
+        : stripOpenMilestoneFence(text);
+
+    return SelectionArea(
+      child: GptMarkdown(
+        displayText,
+        useDollarSignsForLatex: true,
+        html: false,
+        isStreaming: isStreaming,
+        style: _answerStyle.copyWith(color: AppColors.textSecondary),
       ),
     );
   }
@@ -921,17 +1089,17 @@ class _SessionHistory extends StatelessWidget {
   }
 }
 
-class _SessionTile extends StatefulWidget {
+class _SessionTile extends ConsumerStatefulWidget {
   final CoachSession session;
   final VoidCallback onDelete;
 
   const _SessionTile({required this.session, required this.onDelete});
 
   @override
-  State<_SessionTile> createState() => _SessionTileState();
+  ConsumerState<_SessionTile> createState() => _SessionTileState();
 }
 
-class _SessionTileState extends State<_SessionTile> {
+class _SessionTileState extends ConsumerState<_SessionTile> {
   bool _expanded = false;
 
   Color get _accent => widget.session.mode == CoachMode.essay
@@ -1009,13 +1177,50 @@ class _SessionTileState extends State<_SessionTile> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: SelectableText(
-                session.response,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12.5,
-                  height: 1.7,
-                ),
+              child: Builder(
+                builder: (context) {
+                  // Old plain-text sessions have no markdown/LaTeX/fence
+                  // syntax and render unchanged. Newer Problem Breakdown
+                  // sessions get the same colourful cards as the live
+                  // answer, opened with every step already shown; a saved
+                  // quick check stays tappable and still awards its XP
+                  // exactly once (guarded by session.xpAwarded).
+                  final parsed = parseCoachResponse(session.response);
+                  if (parsed.breakdown != null) {
+                    return ProblemBreakdownView(
+                      breakdown: parsed.breakdown!,
+                      quickCheck: parsed.quickCheck,
+                      isHistory: true,
+                      quickCheckAwardedIndexes: session.xpAwardedIndexes,
+                      quickCheckAnswers: session.quizAnswers,
+                      onQuickCheckAnswer: (i, chosen) {
+                        final correctIndex =
+                            parsed.quickCheck!.questions[i].correctIndex;
+                        _recordQuizAnswer(
+                          ref,
+                          sessionId: session.id,
+                          questionIndex: i,
+                          chosenIndex: chosen,
+                          isCorrect: chosen == correctIndex,
+                          alreadyAwardedIndexes: session.xpAwardedIndexes,
+                        );
+                      },
+                    );
+                  }
+                  return SelectionArea(
+                    child: GptMarkdown(
+                      parsed.displayMarkdown,
+                      useDollarSignsForLatex: true,
+                      html: false,
+                      isStreaming: false,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.7,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],

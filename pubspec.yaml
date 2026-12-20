@@ -37,6 +37,8 @@ dependencies:
   # Flex Card native share sheet + temp-file fallback
   share_plus: ^10.1.4
   path_provider: ^2.1.5
+  # Markdown + LaTeX rendering for AI Coach answers (Problem Breakdown)
+  gpt_markdown: ^1.4.1
 
 dev_dependencies:
   flutter_test:

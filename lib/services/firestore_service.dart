@@ -763,11 +763,75 @@ class FirestoreService {
                 .toList(),
           );
 
-  Future<DocumentReference> saveCoachSession(String uid, CoachSession s) =>
-      _sub(uid, 'coachSessions').add(s.toMap());
+  /// Generates a fresh document id for a coach session without writing
+  /// anything yet, so the id is known immediately at submission time
+  /// (before the model finishes streaming) rather than only after
+  /// [saveCoachSession] resolves. This lets the just-answered Quick check
+  /// card tag its XP award to a session id right away instead of racing
+  /// the save.
+  String newCoachSessionId(String uid) => _sub(uid, 'coachSessions').doc().id;
+
+  /// Saves the session's text content.
+  ///
+  /// RACE PROOF: the session id is generated up front (see
+  /// [newCoachSessionId]) so a student can answer the Quick check before
+  /// this save has resolved, racing [recordQuizAnswer] /
+  /// [markCoachSessionQuestionXpAwarded] over the network in either order.
+  /// `xpAwardedIndexes` and `quizAnswers` are deliberately stripped from
+  /// the written map here, and the write uses `merge: true`, so this call
+  /// can only ever touch the text fields it actually lists:
+  ///   - If this save lands first, it creates the doc without those two
+  ///     fields; a later quiz-answer/XP write merges them in untouched.
+  ///   - If a quiz-answer/XP write lands first instead (creating the doc
+  ///     itself via its own merge), this save arriving after never
+  ///     overwrites or clears those fields, because they are absent from
+  ///     this write's map and `merge: true` only ever touches fields that
+  ///     are present.
+  /// Without both the field-stripping and `merge: true`, a plain `.set()`
+  /// here would replace the whole document and silently wipe out any
+  /// quiz answer or XP award that had already landed.
+  Future<void> saveCoachSession(String uid, String id, CoachSession s) {
+    final data = s.toMap()
+      ..remove('xpAwardedIndexes')
+      ..remove('quizAnswers');
+    return _sub(
+      uid,
+      'coachSessions',
+    ).doc(id).set(data, SetOptions(merge: true));
+  }
 
   Future<void> deleteCoachSession(String uid, String id) =>
       _sub(uid, 'coachSessions').doc(id).delete();
+
+  /// Persists one Quick check question's chosen answer (0-based question
+  /// index -> chosen choice index) so the one-attempt rule survives a
+  /// reload or a history tile being collapsed and reopened — without this,
+  /// only the award state was persisted, so a student could answer wrong,
+  /// reload, and answer again. A merging, dotted-field-path write: Firestore
+  /// deep-merges map fields under `merge: true`, so this only ever adds or
+  /// overwrites this one question's entry, never the whole `quizAnswers`
+  /// map, and creates the document if [saveCoachSession] hasn't landed yet.
+  Future<void> recordQuizAnswer(
+    String uid,
+    String id,
+    int questionIndex,
+    int chosenIndex,
+  ) => _sub(uid, 'coachSessions').doc(id).set({
+    'quizAnswers': {questionIndex.toString(): chosenIndex},
+  }, SetOptions(merge: true));
+
+  /// Marks one Quick check question (by its 0-based index) as having had
+  /// its XP awarded, ever, so it is never awarded again on a rebuild or a
+  /// later history reopen. A merging `arrayUnion` so this never fails even
+  /// if it somehow races ahead of the session's own initial save, and
+  /// naturally de-duplicates if called twice for the same index.
+  Future<void> markCoachSessionQuestionXpAwarded(
+    String uid,
+    String id,
+    int questionIndex,
+  ) => _sub(uid, 'coachSessions').doc(id).set({
+    'xpAwardedIndexes': FieldValue.arrayUnion([questionIndex]),
+  }, SetOptions(merge: true));
 
   // ─── Syndicates (top-level collection) ───────────────────────────────────────
   // Syndicates live at /syndicates/{id}, not under /users/, so any member
