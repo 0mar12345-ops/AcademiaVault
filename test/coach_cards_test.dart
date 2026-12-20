@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:milestone_os/utils/coach_response_parser.dart';
+import 'package:milestone_os/utils/usage_limits.dart';
 import 'package:milestone_os/widgets/coach_cards.dart';
 
 void main() {
@@ -64,6 +65,10 @@ void main() {
               breakdown: breakdown ?? longEquationBreakdown,
               quickCheck: quickCheck,
               isHistory: isHistory,
+              stepHelpPaid: false,
+              stepHelpRemaining: 10,
+              stepHelpLimit: 10,
+              onRequestStepHelp: (title, body) async => 'Another way to see it.',
             ),
           ),
         ),
@@ -103,4 +108,189 @@ void main() {
       expect(find.text('Next step'), findsOneWidget);
     },
   );
+
+  group('StepHelpBlock', () {
+    Widget wrap(Widget child) =>
+        MaterialApp(home: Scaffold(body: Center(child: child)));
+
+    testWidgets('shows the button and a remaining count on the free plan', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          StepHelpBlock(
+            stepTitle: 'Step 1',
+            stepBody: 'Body',
+            accent: Colors.blue,
+            paid: false,
+            remaining: 7,
+            limit: 10,
+            onRequest: (t, b) async => 'explanation',
+          ),
+        ),
+      );
+
+      expect(find.text("I still don't get it"), findsOneWidget);
+      expect(find.text('7 left this month'), findsOneWidget);
+    });
+
+    testWidgets('shows the button with no remaining count on Strategic', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          StepHelpBlock(
+            stepTitle: 'Step 1',
+            stepBody: 'Body',
+            accent: Colors.blue,
+            paid: true,
+            remaining: 0,
+            limit: 10,
+            onRequest: (t, b) async => 'explanation',
+          ),
+        ),
+      );
+
+      expect(find.text("I still don't get it"), findsOneWidget);
+      expect(find.textContaining('left this month'), findsNothing);
+    });
+
+    testWidgets(
+      'tapping the button replaces it with the explanation box, no second tap',
+      (tester) async {
+        var calls = 0;
+        await tester.pumpWidget(
+          wrap(
+            StepHelpBlock(
+              stepTitle: 'Step 1',
+              stepBody: 'Body',
+              accent: Colors.blue,
+              paid: false,
+              remaining: 5,
+              limit: 10,
+              onRequest: (t, b) async {
+                calls++;
+                return 'Here is another way to see it.';
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.text("I still don't get it"));
+        await tester.pump(); // enters the loading phase
+        await tester.pump(); // resolves the awaited future
+
+        expect(find.text('Another way to see it'), findsOneWidget);
+        expect(find.text('Here is another way to see it.'), findsOneWidget);
+        expect(find.text("I still don't get it"), findsNothing);
+        expect(calls, 1);
+
+        // The box replaced the button, so there's nothing left to tap
+        // that could trigger a second request for this step.
+        expect(find.byType(GestureDetector), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'shows the gate message instead of the button when the limit is '
+      'already reached, with truthful wording and no "Upgrade"',
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            StepHelpBlock(
+              stepTitle: 'Step 1',
+              stepBody: 'Body',
+              accent: Colors.blue,
+              paid: false,
+              remaining: 0,
+              limit: 10,
+              onRequest: (t, b) async => 'explanation',
+            ),
+          ),
+        );
+
+        expect(
+          find.text("You've used your 10 step explanations this month."),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Strategic is planned and waitlist only.'),
+          findsOneWidget,
+        );
+        expect(find.text("I still don't get it"), findsNothing);
+        expect(find.textContaining('Upgrade'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a FeatureLimitReachedException from onRequest shows the gate message '
+      'instead of a generic retry, guarding a stale-rebuild race',
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            StepHelpBlock(
+              stepTitle: 'Step 1',
+              stepBody: 'Body',
+              accent: Colors.blue,
+              paid: false,
+              remaining: 3, // looked ungated when this frame was built...
+              limit: 10,
+              // ...but the screen's fresh re-check at tap time says the
+              // limit was reached in between, exactly like the other four
+              // features' "checked again in case of a stale rebuild".
+              onRequest: (t, b) async => throw FeatureLimitReachedException(),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text("I still don't get it"));
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.text("You've used your 10 step explanations this month."),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a failed request shows a short retry message, consumes nothing, and '
+      'lets the student try again',
+      (tester) async {
+        var calls = 0;
+        await tester.pumpWidget(
+          wrap(
+            StepHelpBlock(
+              stepTitle: 'Step 1',
+              stepBody: 'Body',
+              accent: Colors.blue,
+              paid: false,
+              remaining: 5,
+              limit: 10,
+              onRequest: (t, b) async {
+                calls++;
+                if (calls == 1) throw Exception('network error');
+                return 'Here is another way to see it.';
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.text("I still don't get it"));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Could not get another explanation.'), findsOneWidget);
+        expect(calls, 1);
+
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Another way to see it'), findsOneWidget);
+        expect(calls, 2);
+      },
+    );
+  });
 }

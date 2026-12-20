@@ -351,6 +351,13 @@ class _UserTile extends ConsumerWidget {
 
     final displayName = resolveDisplayName(profile: profile, user: user);
     final initials = initialsFor(displayName);
+    // Reads the same entitlement-based plan provider the Settings banner
+    // uses, so the two never disagree. Previously hardcoded to the literal
+    // string 'EXPLORER' with no provider read at all, which is why a
+    // Strategic account still saw "EXPLORER" here while Settings correctly
+    // showed "You're on the Strategic plan."
+    final isPaidPlan =
+        ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
     final yearLine = [
       if (profile?.curriculum.isNotEmpty == true) profile!.curriculum,
       if (profile?.yearLevel.isNotEmpty == true) profile!.yearLevel,
@@ -435,14 +442,24 @@ class _UserTile extends ConsumerWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.gold.withAlpha(18),
+                        color:
+                            (isPaidPlan ? AppColors.primary : AppColors.gold)
+                                .withAlpha(18),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: AppColors.gold.withAlpha(70)),
+                        border: Border.all(
+                          color:
+                              (isPaidPlan
+                                      ? AppColors.primary
+                                      : AppColors.gold)
+                                  .withAlpha(70),
+                        ),
                       ),
                       child: Text(
-                        'EXPLORER',
+                        isPaidPlan ? 'STRATEGIC' : 'EXPLORER',
                         style: TextStyle(
-                          color: AppColors.gold,
+                          color: isPaidPlan
+                              ? AppColors.primary
+                              : AppColors.gold,
                           fontSize: 7,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,

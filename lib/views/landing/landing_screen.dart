@@ -4065,6 +4065,7 @@ class _FreePricingCard extends StatelessWidget {
           'Scholarship finder (basic)',
           'Portfolio page',
           'AI coach (5 sessions / month)',
+          'Step explanations (10 per month)',
           'App Shield analysis (1 per month)',
           'Intelligence Report (1 per month)',
           'Recommendation letter drafts (2 per month)',
@@ -4195,6 +4196,7 @@ class _ProPricingCard extends StatelessWidget {
         ...[
           'Everything in Explorer',
           'Unlimited AI coaching sessions',
+          'Unlimited step explanations',
           'Unlimited App Shield analysis',
           'Unlimited Intelligence Reports',
           'Unlimited recommendation letter drafts',

@@ -117,6 +117,13 @@ final lorUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
   return ref.read(firestoreServiceProvider).usageCountStream(uid, 'lor');
 });
 
+/// This calendar month's "I still don't get it" step re-explanation count.
+final stepHelpUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).usageCountStream(uid, 'stepHelp');
+});
+
 // ─── Firestore-backed academic data ──────────────────────────────────────────
 
 final subjectsProvider = StreamProvider.autoDispose<List<Subject>>((ref) {

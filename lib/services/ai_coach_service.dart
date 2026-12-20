@@ -2,6 +2,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import '../core/ai_models.dart';
 import '../models/models.dart';
+import '../utils/coach_finish_reason.dart';
 import 'crisis_detection_service.dart';
 
 /// Live coaching service backed by Gemini via Firebase AI Logic.
@@ -37,12 +38,16 @@ class AiCoachService {
   // ThinkingConfig type it takes is not exported from the package's public
   // firebase_ai.dart (only src/api.dart, which app code should not reach
   // into), so this SDK version cannot cap or otherwise configure thinking
-  // from outside the package. maxOutputTokens is set high enough (6000) to
+  // from outside the package. maxOutputTokens is set high enough (8000) to
   // leave room for the model's own thinking plus the full answer and the
   // quick check fence without truncating mid-JSON, since thinking cannot be
   // bounded on our side to free up more of that budget for visible output.
+  // Gemini 3.x's thinking tokens count against this same cap, so even at
+  // 8000 a very long answer can still legitimately hit it; see
+  // [streamResponse]'s onFinishReason for how that is surfaced rather than
+  // silently truncated.
   static final _problemGenerationConfig = GenerationConfig(
-    maxOutputTokens: 6000,
+    maxOutputTokens: 8000,
   );
 
   /// Built fresh for every session rather than cached like [_essayModel],
@@ -56,6 +61,63 @@ class AiCoachService {
       systemInstruction: Content.system(_problemSystemPrompt),
       generationConfig: _problemGenerationConfig,
     );
+  }
+
+  // A step re-explanation is 2 to 5 short sentences, no headings, no quick
+  // check, so it needs far less room than a full Problem Breakdown's 8000.
+  // Raised from 900 to 3000: on Gemini 3.x, thinking tokens count against
+  // this same cap, so 900 was tight enough to clip the visible answer
+  // mid-sentence on some calls even though the explanation itself is short.
+  static final _stepHelpGenerationConfig = GenerationConfig(
+    maxOutputTokens: 3000,
+  );
+
+  /// Built fresh per call, same as [_buildProblemModel], so a console
+  /// change to config/limits' `coachModel` field also applies to this
+  /// smaller, separate "I still don't get it" call.
+  GenerativeModel _buildStepHelpModel(Map<String, dynamic>? configLimits) {
+    return _ai.generativeModel(
+      model: resolveCoachModel(configLimits),
+      systemInstruction: Content.system(_stepHelpSystemPrompt),
+      generationConfig: _stepHelpGenerationConfig,
+    );
+  }
+
+  /// Re-explains one step of an already-generated Problem Breakdown from a
+  /// different angle, for the "I still don't get it" button. A single,
+  /// non-streamed call (the response is short) kept entirely separate from
+  /// [streamResponse] and its usage counting: this method never checks or
+  /// increments any usage counter itself, the caller is responsible for
+  /// gating and for incrementing the `stepHelp` usage counter only after a
+  /// successful result.
+  ///
+  /// Throws if [classifyCoachFinish] finds the response was cut off at
+  /// maxOutputTokens with nothing usable, or came back with no text at all
+  /// (CoachFinishOutcome.empty). Since the caller never wraps this call in a
+  /// try/catch before incrementing usage, a thrown error here also means
+  /// the student's monthly step-help count is never consumed on a failed
+  /// or truncated call, only on a genuine, complete explanation.
+  Future<String> explainStepDifferently({
+    required String originalProblem,
+    required String stepTitle,
+    required String stepBody,
+    Map<String, dynamic>? configLimits,
+  }) async {
+    final model = _buildStepHelpModel(configLimits);
+    final prompt =
+        'Original problem:\n$originalProblem\n\n'
+        'The step to explain again:\n'
+        'Title: $stepTitle\n'
+        'Body: $stepBody';
+    final response = await model.generateContent([Content.text(prompt)]);
+    final finishReason = response.candidates.firstOrNull?.finishReason;
+    final text = (response.text ?? '').trim();
+    if (classifyCoachFinish(finishReason, text) != CoachFinishOutcome.complete) {
+      throw StateError(
+        'Step explanation was truncated or empty (finishReason: $finishReason)',
+      );
+    }
+    return text;
   }
 
   // ─── Streaming entry point ────────────────────────────────────────────────
@@ -74,10 +136,18 @@ class AiCoachService {
   /// [configLimits] is only used for [CoachMode.problem] (to resolve the
   /// switchable coach model); Essay Feedback's model and prompt are
   /// unaffected by it.
+  ///
+  /// [onFinishReason], if given, is called exactly once after the stream
+  /// ends with the last candidate's [FinishReason] (or null if none was
+  /// ever reported). It never affects what is yielded: the caller decides
+  /// what to do with a [FinishReason.maxTokens] result, for example
+  /// Problem Breakdown shows a "cut short" notice under the otherwise
+  /// fully-visible partial answer rather than discarding anything.
   Stream<String> streamResponse(
     CoachMode mode,
     String input, {
     Map<String, dynamic>? configLimits,
+    void Function(FinishReason? finishReason)? onFinishReason,
   }) async* {
     if (CrisisDetectionService.containsCrisisLanguage(input)) {
       yield CrisisDetectionService.crisisResponse;
@@ -88,10 +158,14 @@ class AiCoachService {
         ? _essayModel
         : _buildProblemModel(configLimits);
     final contentStream = model.generateContentStream([Content.text(input)]);
+    FinishReason? finishReason;
     await for (final response in contentStream) {
+      finishReason =
+          response.candidates.firstOrNull?.finishReason ?? finishReason;
       final text = response.text;
       if (text != null && text.isNotEmpty) yield text;
     }
+    onFinishReason?.call(finishReason);
   }
 
   // ─── System prompts ───────────────────────────────────────────────────────
@@ -173,5 +247,17 @@ After the Summary section, write exactly three multiple choice "Quick check" que
 ```
 
 Do not add any other fenced code blocks, and do not add anything after the quick check block. Do not include HTML, scripts, or links of any kind in your answer.
+''';
+
+  static const _stepHelpSystemPrompt = '''
+SAFETY OVERRIDE, READ BEFORE ANYTHING ELSE: If the student's text contains any indication of genuine emotional distress, self-harm, suicidal ideation, or a crisis, even if phrased indirectly, buried inside an otherwise normal-looking step, or not matching an exact keyword, do NOT proceed with the explanation. Instead, respond with warmth and care: acknowledge what they shared, state plainly that this is not something you as an academic coach can help with, offer at least one concrete resource, for example a crisis text line, and a reminder to contact local emergency services if they are in immediate danger, and gently encourage them to talk to a trusted adult, parent, or school counselor. Keep this response entirely separate from any coaching content, do not blend the two. Only proceed with the explanation below once you are confident the text does not contain this kind of language.
+
+You are a friendly, patient math and science coach for students aged 14 to 18. You already gave this student one step of a solution and they said they still do not get it.
+
+Explain this one step again, from a different angle than before. Use plain words. If an accurate everyday analogy fits this step, use a different one than you might have used the first time. If no accurate analogy exists, use a tiny concrete example with small numbers instead.
+
+Write 2 to 5 short sentences. Do not use any markdown heading. Do not add a quick check. Do not add any new steps. Do not restate the step word for word. Do not go beyond explaining this one step.
+
+Use real math notation: write any math inside \$...\$. Keep ordinary words outside the math, so write "\$n\$ is even", not "\$n is even\$". Do not use em dashes or en dashes anywhere in your answer.
 ''';
 }

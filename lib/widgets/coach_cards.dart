@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import '../core/theme.dart';
 import '../utils/coach_response_parser.dart';
+import '../utils/usage_limits.dart' show FeatureLimitReachedException;
 import 'chunky_button.dart';
 import 'glass_card.dart';
 import 'quick_check_card.dart';
+import 'waitlist_dialog.dart';
 
 /// Tint colours for the Problem Breakdown cards below. Kept in this one
 /// place (reusing existing [AppColors] accents rather than inventing new
@@ -106,12 +108,21 @@ class StepsCard extends StatefulWidget {
   final List<BreakdownStep> steps;
   final bool initiallyExpanded;
   final VoidCallback? onFullyRevealed;
+  final bool stepHelpPaid;
+  final int stepHelpRemaining;
+  final int stepHelpLimit;
+  final Future<String> Function(String stepTitle, String stepBody)
+  onRequestStepHelp;
 
   const StepsCard({
     super.key,
     required this.steps,
     this.initiallyExpanded = false,
     this.onFullyRevealed,
+    required this.stepHelpPaid,
+    required this.stepHelpRemaining,
+    required this.stepHelpLimit,
+    required this.onRequestStepHelp,
   });
 
   @override
@@ -178,6 +189,10 @@ class _StepsCardState extends State<StepsCard> {
                         number: i + 1,
                         isCurrent: i == _revealed - 1,
                         accent: accent,
+                        stepHelpPaid: widget.stepHelpPaid,
+                        stepHelpRemaining: widget.stepHelpRemaining,
+                        stepHelpLimit: widget.stepHelpLimit,
+                        onRequestStepHelp: widget.onRequestStepHelp,
                       ),
                     )
                   : _StepBody(
@@ -185,6 +200,10 @@ class _StepsCardState extends State<StepsCard> {
                       number: i + 1,
                       isCurrent: i == _revealed - 1,
                       accent: accent,
+                      stepHelpPaid: widget.stepHelpPaid,
+                      stepHelpRemaining: widget.stepHelpRemaining,
+                      stepHelpLimit: widget.stepHelpLimit,
+                      onRequestStepHelp: widget.onRequestStepHelp,
                     ),
             ),
           if (!isDone) ...[
@@ -225,11 +244,20 @@ class _StepBody extends StatelessWidget {
   final int number;
   final bool isCurrent;
   final Color accent;
+  final bool stepHelpPaid;
+  final int stepHelpRemaining;
+  final int stepHelpLimit;
+  final Future<String> Function(String stepTitle, String stepBody)
+  onRequestStepHelp;
   const _StepBody({
     required this.step,
     required this.number,
     required this.isCurrent,
     required this.accent,
+    required this.stepHelpPaid,
+    required this.stepHelpRemaining,
+    required this.stepHelpLimit,
+    required this.onRequestStepHelp,
   });
 
   @override
@@ -293,6 +321,16 @@ class _StepBody extends StatelessWidget {
             fontSize: 13,
             height: 1.6,
           ),
+        ),
+        const SizedBox(height: 10),
+        StepHelpBlock(
+          stepTitle: titleText,
+          stepBody: step.body,
+          accent: accent,
+          paid: stepHelpPaid,
+          remaining: stepHelpRemaining,
+          limit: stepHelpLimit,
+          onRequest: onRequestStepHelp,
         ),
       ],
     );
@@ -410,6 +448,11 @@ class ProblemBreakdownView extends StatefulWidget {
   final Map<int, int> quickCheckAnswers;
   final void Function(int questionIndex, int chosenIndex)? onQuickCheckAnswer;
   final Key? quickCheckKey;
+  final bool stepHelpPaid;
+  final int stepHelpRemaining;
+  final int stepHelpLimit;
+  final Future<String> Function(String stepTitle, String stepBody)
+  onRequestStepHelp;
 
   const ProblemBreakdownView({
     super.key,
@@ -420,6 +463,10 @@ class ProblemBreakdownView extends StatefulWidget {
     this.quickCheckAnswers = const {},
     this.onQuickCheckAnswer,
     this.quickCheckKey,
+    required this.stepHelpPaid,
+    required this.stepHelpRemaining,
+    required this.stepHelpLimit,
+    required this.onRequestStepHelp,
   });
 
   @override
@@ -443,6 +490,10 @@ class _ProblemBreakdownViewState extends State<ProblemBreakdownView> {
           onFullyRevealed: () {
             if (!_stepsRevealed) setState(() => _stepsRevealed = true);
           },
+          stepHelpPaid: widget.stepHelpPaid,
+          stepHelpRemaining: widget.stepHelpRemaining,
+          stepHelpLimit: widget.stepHelpLimit,
+          onRequestStepHelp: widget.onRequestStepHelp,
         ),
         if (_stepsRevealed) ...[
           const SizedBox(height: 14),
@@ -461,6 +512,330 @@ class _ProblemBreakdownViewState extends State<ProblemBreakdownView> {
           ),
         ],
       ],
+    );
+  }
+}
+
+// ─── "I still don't get it" step help ───────────────────────────────────
+
+enum _StepHelpPhase { idle, loading, result, error, gated }
+
+/// One "I still don't get it" block under a revealed step. Local UI state
+/// only (never saved to Firestore, see the class-level note below): idle
+/// (a small button, with a muted "N left this month" line when not on a
+/// paid plan), loading, a successful re-explanation (shown once and never
+/// replaced by the button again, win or lose there is only one attempt per
+/// step per answer), a monthly-limit gate message, or a short retry prompt
+/// after a failed attempt (which never consumes the one-per-step
+/// allowance, since no explanation was actually shown).
+///
+/// Firestore/Riverpod-free, exactly like [QuickCheckCard]: [onRequest] is
+/// the only way this talks to the outside world. The caller is expected to
+/// check the `stepHelp` usage limit before calling Gemini and to increment
+/// it only after a successful result, throwing [FeatureLimitReachedException]
+/// if a fresh check right before the call finds the limit already reached
+/// (the [paid]/[remaining] props below only control what renders at build
+/// time; this is the guard against a stale rebuild racing a real tap).
+///
+/// LIMITATION: a shown re-explanation lives only in this widget's State.
+/// Reopening a history tile, or reloading the page, mounts a fresh
+/// [StepHelpBlock] with no memory of it, so the step shows its "I still
+/// don't get it" button again. This is deliberate (nothing new is written
+/// to CoachSession for this feature) and is called out in the build report
+/// rather than fixed, since persisting it was explicitly out of scope.
+class StepHelpBlock extends StatefulWidget {
+  final String stepTitle;
+  final String stepBody;
+  final Color accent;
+  final bool paid;
+  final int remaining;
+  final int limit;
+  final Future<String> Function(String stepTitle, String stepBody) onRequest;
+
+  const StepHelpBlock({
+    super.key,
+    required this.stepTitle,
+    required this.stepBody,
+    required this.accent,
+    required this.paid,
+    required this.remaining,
+    required this.limit,
+    required this.onRequest,
+  });
+
+  @override
+  State<StepHelpBlock> createState() => _StepHelpBlockState();
+}
+
+class _StepHelpBlockState extends State<StepHelpBlock> {
+  _StepHelpPhase _phase = _StepHelpPhase.idle;
+  String? _explanation;
+
+  Future<void> _tap() async {
+    if (_phase == _StepHelpPhase.loading || _phase == _StepHelpPhase.result) {
+      return;
+    }
+    setState(() => _phase = _StepHelpPhase.loading);
+    try {
+      final text = await widget.onRequest(widget.stepTitle, widget.stepBody);
+      if (!mounted) return;
+      setState(() {
+        _explanation = text;
+        _phase = _StepHelpPhase.result;
+      });
+    } on FeatureLimitReachedException {
+      if (!mounted) return;
+      setState(() => _phase = _StepHelpPhase.gated);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _phase = _StepHelpPhase.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_phase == _StepHelpPhase.result && _explanation != null) {
+      return _StepHelpResultBox(accent: widget.accent, text: _explanation!);
+    }
+    if (_phase == _StepHelpPhase.loading) {
+      return const _StepHelpLoadingRow();
+    }
+    if (_phase == _StepHelpPhase.error) {
+      return _StepHelpRetryRow(onRetry: _tap);
+    }
+    if (_phase == _StepHelpPhase.gated ||
+        (!widget.paid && widget.remaining <= 0)) {
+      return _StepHelpGateBox(limit: widget.limit);
+    }
+    return _StepHelpIdleRow(
+      remaining: widget.paid ? null : widget.remaining,
+      onTap: _tap,
+    );
+  }
+}
+
+class _StepHelpIdleRow extends StatelessWidget {
+  final int? remaining;
+  final VoidCallback onTap;
+  const _StepHelpIdleRow({required this.remaining, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = CoachCardTints.steps;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      runSpacing: 4,
+      children: [
+        ClickableCursor(
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: accent.withAlpha(32),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: accent.withAlpha(140), width: 1.3),
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.help_outline_rounded, size: 15, color: accent),
+                  const SizedBox(width: 6),
+                  Text(
+                    "I still don't get it",
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (remaining != null)
+          Text(
+            '$remaining left this month',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+          ),
+      ],
+    );
+  }
+}
+
+class _StepHelpLoadingRow extends StatelessWidget {
+  const _StepHelpLoadingRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 12,
+          height: 12,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.8,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Finding another way to explain it...',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepHelpRetryRow extends StatelessWidget {
+  final VoidCallback onRetry;
+  const _StepHelpRetryRow({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.error_outline_rounded, size: 13, color: AppColors.rose),
+        const SizedBox(width: 6),
+        Text(
+          'Could not get another explanation.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+        const SizedBox(width: 6),
+        ClickableCursor(
+          child: GestureDetector(
+            onTap: onRetry,
+            child: Text(
+              'Try again',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepHelpResultBox extends StatelessWidget {
+  final Color accent;
+  final String text;
+  const _StepHelpResultBox({required this.accent, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(18),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withAlpha(60)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 14, color: accent),
+              const SizedBox(width: 6),
+              Text(
+                'Another way to see it',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SelectionArea(
+            child: GptMarkdown(
+              text,
+              useDollarSignsForLatex: true,
+              html: false,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepHelpGateBox extends StatelessWidget {
+  final int limit;
+  const _StepHelpGateBox({required this.limit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.gold.withAlpha(70)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_rounded, size: 14, color: AppColors.gold),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "You've used your $limit step explanations this month.",
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Strategic is planned and waitlist only.',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                ),
+                const SizedBox(height: 4),
+                ClickableCursor(
+                  child: GestureDetector(
+                    onTap: () => showWaitlistDialog(
+                      context,
+                      featureName: 'Unlimited step explanations',
+                    ),
+                    child: Text(
+                      'Join the Strategic waitlist',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

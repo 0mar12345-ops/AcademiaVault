@@ -85,6 +85,7 @@ void main() {
       expect(kDefaultFreeLimits['shield'], 1);
       expect(kDefaultFreeLimits['intelligenceReport'], 1);
       expect(kDefaultFreeLimits['lor'], 2);
+      expect(kDefaultFreeLimits['stepHelp'], 10);
     });
 
     test('lists every limited feature in the allow list', () {
@@ -93,6 +94,7 @@ void main() {
         'shield',
         'intelligenceReport',
         'lor',
+        'stepHelp',
       ]);
     });
 
@@ -103,11 +105,13 @@ void main() {
         'shieldFreeMonthly': 1,
         'intelligenceReportFreeMonthly': 1,
         'lorFreeMonthly': 2,
+        'stepHelpFreeMonthly': 10,
       };
       expect(resolveFeatureLimit('aiCoach', configLimits), 5);
       expect(resolveFeatureLimit('shield', configLimits), 1);
       expect(resolveFeatureLimit('intelligenceReport', configLimits), 1);
       expect(resolveFeatureLimit('lor', configLimits), 2);
+      expect(resolveFeatureLimit('stepHelp', configLimits), 10);
     });
 
     test('falls back to the correct per-feature default when the config '
@@ -115,6 +119,11 @@ void main() {
       expect(resolveFeatureLimit('shield', null), 1);
       expect(resolveFeatureLimit('intelligenceReport', null), 1);
       expect(resolveFeatureLimit('lor', null), 2);
+      expect(resolveFeatureLimit('stepHelp', null), 10);
+    });
+
+    test('reads the stepHelp field matching "stepHelpFreeMonthly"', () {
+      expect(resolveFeatureLimit('stepHelp', {'stepHelpFreeMonthly': 10}), 10);
     });
   });
 
@@ -144,6 +153,23 @@ void main() {
       expect(remainingSessions(limit: 2, used: 1), 1);
       expect(remainingSessions(limit: 2, used: 2), 0);
       expect(remainingSessions(limit: 2, used: 3), 0);
+    });
+
+    test('works for the stepHelp limit of 10', () {
+      expect(remainingSessions(limit: 10, used: 0), 10);
+      expect(remainingSessions(limit: 10, used: 9), 1);
+      expect(remainingSessions(limit: 10, used: 10), 0);
+      expect(remainingSessions(limit: 10, used: 11), 0);
+    });
+  });
+
+  group('FeatureLimitReachedException', () {
+    test('is an Exception with a readable toString', () {
+      expect(FeatureLimitReachedException(), isA<Exception>());
+      expect(
+        FeatureLimitReachedException().toString(),
+        'FeatureLimitReachedException',
+      );
     });
   });
 }

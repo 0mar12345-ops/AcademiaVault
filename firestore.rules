@@ -416,7 +416,7 @@ service cloud.firestore {
     // Allow list of features that participate in usage limiting today.
     // Mirrors kUsageLimitedFeatures in lib/utils/usage_limits.dart.
     function isAllowedUsageFeature(feature) {
-      return feature in ['aiCoach', 'shield', 'intelligenceReport', 'lor'];
+      return feature in ['aiCoach', 'shield', 'intelligenceReport', 'lor', 'stepHelp'];
     }
 
     // Whether the caller has a paid plan on file. Guarded with exists()
@@ -438,6 +438,7 @@ service cloud.firestore {
         : feature == 'shield' ? 1
         : feature == 'intelligenceReport' ? 1
         : feature == 'lor' ? 2
+        : feature == 'stepHelp' ? 10
         : 0;
     }
 

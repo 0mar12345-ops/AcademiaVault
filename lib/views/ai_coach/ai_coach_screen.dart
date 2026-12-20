@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:firebase_ai/firebase_ai.dart' show FinishReason;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -67,6 +68,53 @@ Future<void> _recordQuizAnswer(
   }
 }
 
+/// Handles one "I still don't get it" tap: checks the `stepHelp` monthly
+/// limit BEFORE calling Gemini (throwing [FeatureLimitReachedException] if
+/// it's already reached, which [StepHelpBlock] catches to show its gate
+/// message instead of a generic failure), then only increments the usage
+/// counter AFTER a successful re-explanation — never on a failed call, so
+/// a flaky request never costs the student one of their monthly uses.
+/// Shared by the live answer and by history rows, both of which supply a
+/// [WidgetRef] but no Firestore dependency of their own inside
+/// [StepHelpBlock] itself.
+Future<String> _requestStepHelp(
+  WidgetRef ref, {
+  required String originalProblem,
+  required String stepTitle,
+  required String stepBody,
+}) async {
+  final isPaid = ref.read(entitlementPlanProvider).valueOrNull == 'strategic';
+  if (!isPaid) {
+    final limit = resolveFeatureLimit(
+      'stepHelp',
+      ref.read(limitsConfigProvider).valueOrNull,
+    );
+    final used = ref.read(stepHelpUsageCountProvider).valueOrNull ?? 0;
+    if (remainingSessions(limit: limit, used: used) <= 0) {
+      throw FeatureLimitReachedException();
+    }
+  }
+
+  final explanation = await ref
+      .read(aiCoachServiceProvider)
+      .explainStepDifferently(
+        originalProblem: originalProblem,
+        stepTitle: stepTitle,
+        stepBody: stepBody,
+        configLimits: ref.read(limitsConfigProvider).valueOrNull,
+      );
+
+  final uid = ref.read(currentUidProvider);
+  if (uid != null) {
+    try {
+      await ref.read(firestoreServiceProvider).incrementUsage(uid, 'stepHelp');
+    } catch (e) {
+      FirestoreService.logError('incrementUsage(stepHelp)', e);
+    }
+  }
+  return explanation;
+}
+
 class AICoachScreen extends ConsumerStatefulWidget {
   const AICoachScreen({super.key});
 
@@ -104,6 +152,15 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   // only, reset on every new submission.
   final Map<int, int> _liveQuizAnswers = {};
   final Set<int> _liveAwardedIndexes = {};
+  // The original problem text for the live answer, so a "I still don't get
+  // it" request can send it along with the one step being re-explained.
+  String _submittedInput = '';
+  // Set only for Problem Breakdown when the stream's final finish reason
+  // was maxTokens, so the response area can show a calm "cut short" notice
+  // under the otherwise fully-visible partial answer. Never set for Essay
+  // Feedback, and never changes what is actually shown: the full streamed
+  // text is kept either way.
+  bool _truncated = false;
 
   StreamSubscription<String>? _sub;
 
@@ -142,6 +199,8 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
       _answerSeq++;
       _liveQuizAnswers.clear();
       _liveAwardedIndexes.clear();
+      _submittedInput = input;
+      _truncated = false;
       _pendingSessionId = uid == null
           ? null
           : ref.read(firestoreServiceProvider).newCoachSessionId(uid);
@@ -156,6 +215,13 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
           _mode,
           input,
           configLimits: ref.read(limitsConfigProvider).valueOrNull,
+          onFinishReason: (reason) {
+            if (_mode == CoachMode.problem &&
+                reason == FinishReason.maxTokens &&
+                mounted) {
+              setState(() => _truncated = true);
+            }
+          },
         )
         .listen(
           (chunk) {
@@ -383,6 +449,8 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                           setState(() => _liveQuizAnswers[i] = chosen),
                       onQuizAwarded: (i) =>
                           setState(() => _liveAwardedIndexes.add(i)),
+                      originalProblem: _submittedInput,
+                      truncated: _truncated,
                     ),
                   ],
 
@@ -802,6 +870,8 @@ class _ResponseArea extends ConsumerWidget {
   final Set<int> awardedIndexes;
   final void Function(int questionIndex, int chosenIndex) onQuizAnswered;
   final void Function(int questionIndex) onQuizAwarded;
+  final String originalProblem;
+  final bool truncated;
 
   const _ResponseArea({
     required this.text,
@@ -817,6 +887,8 @@ class _ResponseArea extends ConsumerWidget {
     required this.awardedIndexes,
     required this.onQuizAnswered,
     required this.onQuizAwarded,
+    required this.originalProblem,
+    required this.truncated,
   });
 
   Color get _accent =>
@@ -923,7 +995,16 @@ class _ResponseArea extends ConsumerWidget {
                   )
                 : isInitializing
                 ? const _ThinkingDots()
-                : _buildAnswer(ref),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildAnswer(ref),
+                      if (truncated && !isStreaming) ...[
+                        const SizedBox(height: 14),
+                        const _TruncatedNotice(),
+                      ],
+                    ],
+                  ),
           ),
         ],
       ),
@@ -943,6 +1024,18 @@ class _ResponseArea extends ConsumerWidget {
     final bool done = !isStreaming && parsed != null;
 
     if (done && parsed!.breakdown != null) {
+      final stepHelpPaid =
+          ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+      final stepHelpLimit = resolveFeatureLimit(
+        'stepHelp',
+        ref.watch(limitsConfigProvider).valueOrNull,
+      );
+      final stepHelpUsed =
+          ref.watch(stepHelpUsageCountProvider).valueOrNull ?? 0;
+      final stepHelpRemaining = remainingSessions(
+        limit: stepHelpLimit,
+        used: stepHelpUsed,
+      );
       return ProblemBreakdownView(
         breakdown: parsed!.breakdown!,
         quickCheck: parsed!.quickCheck,
@@ -962,6 +1055,15 @@ class _ResponseArea extends ConsumerWidget {
             onAwarded: onQuizAwarded,
           );
         },
+        stepHelpPaid: stepHelpPaid,
+        stepHelpRemaining: stepHelpRemaining,
+        stepHelpLimit: stepHelpLimit,
+        onRequestStepHelp: (stepTitle, stepBody) => _requestStepHelp(
+          ref,
+          originalProblem: originalProblem,
+          stepTitle: stepTitle,
+          stepBody: stepBody,
+        ),
       );
     }
 
@@ -976,6 +1078,44 @@ class _ResponseArea extends ConsumerWidget {
         html: false,
         isStreaming: isStreaming,
         style: _answerStyle.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+  }
+}
+
+/// Shown under a Problem Breakdown answer whose stream ended at
+/// maxOutputTokens. Nothing is discarded: this is a notice, not an error,
+/// since the parts already shown above are complete.
+class _TruncatedNotice extends StatelessWidget {
+  const _TruncatedNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withAlpha(16),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.gold.withAlpha(60)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 14, color: AppColors.gold),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'This answer was cut short because it was very long. The '
+              'parts shown above are complete, but later parts may be '
+              'missing. Try asking about the remaining parts separately.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1187,6 +1327,20 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
                   // exactly once (guarded by session.xpAwarded).
                   final parsed = parseCoachResponse(session.response);
                   if (parsed.breakdown != null) {
+                    final stepHelpPaid =
+                        ref.watch(entitlementPlanProvider).valueOrNull ==
+                        'strategic';
+                    final stepHelpLimit = resolveFeatureLimit(
+                      'stepHelp',
+                      ref.watch(limitsConfigProvider).valueOrNull,
+                    );
+                    final stepHelpUsed =
+                        ref.watch(stepHelpUsageCountProvider).valueOrNull ??
+                        0;
+                    final stepHelpRemaining = remainingSessions(
+                      limit: stepHelpLimit,
+                      used: stepHelpUsed,
+                    );
                     return ProblemBreakdownView(
                       breakdown: parsed.breakdown!,
                       quickCheck: parsed.quickCheck,
@@ -1205,6 +1359,16 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
                           alreadyAwardedIndexes: session.xpAwardedIndexes,
                         );
                       },
+                      stepHelpPaid: stepHelpPaid,
+                      stepHelpRemaining: stepHelpRemaining,
+                      stepHelpLimit: stepHelpLimit,
+                      onRequestStepHelp: (stepTitle, stepBody) =>
+                          _requestStepHelp(
+                            ref,
+                            originalProblem: session.input,
+                            stepTitle: stepTitle,
+                            stepBody: stepBody,
+                          ),
                     );
                   }
                   return SelectionArea(

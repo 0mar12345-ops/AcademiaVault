@@ -10,6 +10,7 @@ const List<String> kUsageLimitedFeatures = [
   'shield',
   'intelligenceReport',
   'lor',
+  'stepHelp',
 ];
 
 /// Fallback limits used when config/limits is missing, unreachable, or does
@@ -23,6 +24,7 @@ const Map<String, int> kDefaultFreeLimits = {
   'shield': 1,
   'intelligenceReport': 1,
   'lor': 2,
+  'stepHelp': 10,
 };
 
 /// Builds the zero-padded "yyyyMM" month key for [date], for example
@@ -61,4 +63,16 @@ int resolveFeatureLimit(String feature, Map<String, dynamic>? configLimits) {
 int remainingSessions({required int limit, required int used}) {
   final remaining = limit - used;
   return remaining < 0 ? 0 : remaining;
+}
+
+/// Thrown by a screen-level "check remaining before calling" pre-check
+/// (not by Firestore itself) when a soft usage limit has already been
+/// reached, so a caller several layers away from Firestore/Riverpod (for
+/// example a widget that only talks through a plain callback, with no
+/// FirestoreService dependency of its own) can still tell "you're out of
+/// free uses this month" apart from a generic/network failure, without
+/// importing FirestoreService just for that distinction.
+class FeatureLimitReachedException implements Exception {
+  @override
+  String toString() => 'FeatureLimitReachedException';
 }
