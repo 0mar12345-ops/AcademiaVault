@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import '../core/theme.dart';
 import '../utils/coach_response_parser.dart';
@@ -18,13 +18,57 @@ bool shouldAwardQuizAnswerXp({
 
 const _letters = ['A', 'B', 'C', 'D'];
 
+// A clear sky blue, distinct from AppColors.teal's other uses elsewhere in
+// the app, so Quick check reads as part of the same colourful family as
+// Key idea (amber), Steps (violet), and Result (emerald) rather than the
+// pale grey-blue the shared teal token read as at this card's old, much
+// lower tint opacity.
+// Not private: exposed so a unit test can compute its WCAG contrast ratio
+// against the card fill it actually renders on top of.
+const Color quickCheckAccent = Color(0xFF38BDF8);
+
+// Text drawn directly on the card's pale tinted fill (the title and the
+// "Question N of 3" counter) needs its own colour, separate from
+// quickCheckAccent: that bright sky blue is only readable on the card fill
+// in dark mode, where the tint sits on a near-black background. In light
+// mode the same tint blends toward a near-white fill, and the bright blue
+// drops to roughly 1.8:1 contrast there, well under WCAG AA's 4.5:1. A
+// fixed darker blue would fail the opposite way in dark mode (roughly
+// 2.5:1 against the near-black tint), so this picks per theme: a dark,
+// near-navy blue in light mode, the original bright accent in dark mode
+// (already a comfortable ~6.9:1 there). The icon circle, border, and
+// progress dots stay on the bright accent in both modes, as requested.
+Color get quickCheckTextAccent =>
+    AppColors.isLight ? const Color(0xFF0369A1) : quickCheckAccent;
+
+// Solid warm amber fill (not alpha-blended, so this reads the same
+// regardless of theme or what sits behind the card) with near-black warm
+// brown text, replacing the old translucent gold fill + bright gold text
+// (too low contrast at 10px on the card's blue tint).
+const Color xpChipFill = Color(0xFFF59E0B);
+const Color xpChipTextColor = Color(0xFF451A03);
+
+// Soft, mutually distinct tints for the four letter badges (A to D) in
+// their neutral, not-yet-answered state, so the options read as visually
+// differentiated instead of four identical grey circles. The badge's own
+// letter stays AppColors.textPrimary regardless of which tint is behind
+// it, so none of these need to be tuned for text contrast individually.
+// Locked correct/wrong states override both the fill and the text colour
+// below, unchanged in meaning.
+const List<Color> _letterTints = [
+  Color(0xFF38BDF8), // A - sky blue
+  Color(0xFFA78BFA), // B - violet
+  Color(0xFFF472B6), // C - pink
+  Color(0xFFFB923C), // D - orange
+];
+
 /// Card for the AI Coach's "Quick check" mini quiz: 1 to a few multiple
 /// choice questions shown one at a time, each with exactly one attempt.
 /// Purely local state for the quiz interaction itself: tapping a choice
 /// never calls AiCoachService or Gemini, and never touches a usage
 /// counter. [onAnswer] (if given) is called at most once per question
 /// index, the moment a fresh (not pre-answered) question is tapped, with
-/// the question index and the chosen choice index — the caller (not this
+/// the question index and the chosen choice index - the caller (not this
 /// widget) is responsible for persisting the answer and deciding whether
 /// to award and persist XP, so this widget has no Firestore/Riverpod
 /// dependency of its own. [initialAnswers] carries any answer the student
@@ -88,11 +132,14 @@ class _QuickCheckCardState extends State<QuickCheckCard> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.teal;
+    final accent = quickCheckAccent;
+    final textAccent = quickCheckTextAccent;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: accent.withAlpha(16),
+        // 40, not the old 16, to match the ~16% tint opacity every other
+        // Problem Breakdown card (Key idea, Steps, Result) already uses.
+        color: accent.withAlpha(40),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: accent.withAlpha(140), width: 1.5),
       ),
@@ -118,7 +165,7 @@ class _QuickCheckCardState extends State<QuickCheckCard> {
                   'Quick check',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: accent,
+                    color: textAccent,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -146,6 +193,7 @@ class _QuickCheckCardState extends State<QuickCheckCard> {
               quickCheck: widget.quickCheckSet.questions[_index],
               selected: _selected[_index],
               accent: accent,
+              textAccent: textAccent,
               onTap: _tap,
               onNext: _next,
             ),
@@ -162,17 +210,16 @@ class _XpChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.gold.withAlpha(20),
+        color: xpChipFill,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.gold.withAlpha(70)),
       ),
       child: Text(
         text,
-        style: TextStyle(
-          color: AppColors.gold,
-          fontSize: 10,
+        style: const TextStyle(
+          color: xpChipTextColor,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -186,6 +233,7 @@ class _QuestionBody extends StatelessWidget {
   final QuickCheck quickCheck;
   final int? selected;
   final Color accent;
+  final Color textAccent;
   final ValueChanged<int> onTap;
   final VoidCallback onNext;
 
@@ -195,6 +243,7 @@ class _QuestionBody extends StatelessWidget {
     required this.quickCheck,
     required this.selected,
     required this.accent,
+    required this.textAccent,
     required this.onTap,
     required this.onNext,
   });
@@ -211,7 +260,7 @@ class _QuestionBody extends StatelessWidget {
             Text(
               'Question ${index + 1} of $total',
               style: TextStyle(
-                color: accent,
+                color: textAccent,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -257,6 +306,7 @@ class _QuestionBody extends StatelessWidget {
           (i) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: _QuizChoiceTile(
+              index: i,
               letter: _letters[i],
               label: quickCheck.choices[i],
               isCorrect: i == quickCheck.correctIndex,
@@ -399,6 +449,7 @@ class _WrongAnswerBanner extends StatelessWidget {
 }
 
 class _QuizChoiceTile extends StatelessWidget {
+  final int index;
   final String letter;
   final String label;
   final bool isCorrect;
@@ -408,6 +459,7 @@ class _QuizChoiceTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _QuizChoiceTile({
+    required this.index,
     required this.letter,
     required this.label,
     required this.isCorrect,
@@ -419,10 +471,15 @@ class _QuizChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final letterTint = _letterTints[index % _letterTints.length];
     Color borderColor = AppColors.border;
     Color fillColor = AppColors.surfaceElevated;
-    Color badgeColor = AppColors.surfaceBright;
-    Color badgeTextColor = AppColors.textSecondary;
+    // Neutral (not yet answered) state: a soft per-letter tint instead of
+    // uniform grey, so A to D read as distinct options at a glance. The
+    // letter itself stays a fixed, readable colour regardless of which
+    // tint sits behind it.
+    Color badgeColor = letterTint.withAlpha(46);
+    Color badgeTextColor = AppColors.textPrimary;
     IconData? trailingIcon;
     Color? trailingColor;
 

@@ -622,46 +622,68 @@ class _StepHelpIdleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = CoachCardTints.steps;
+    // Wrap shrink-wraps to its content's width under the loose constraints
+    // a Column gives a non-stretched child, so this is left-aligned at its
+    // intrinsic width with no extra wrapper needed. Align looks like the
+    // safer choice here but is actually the opposite: Align fills the
+    // largest size its own constraints allow on any bounded axis (even a
+    // loose 0-to-max one) and only shrink-wraps when that axis is
+    // unbounded, so wrapping this in Align (the round 6 attempt) silently
+    // forced the whole row back to the card's full width.
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 10,
       runSpacing: 4,
       children: [
-        ClickableCursor(
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: accent.withAlpha(32),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: accent.withAlpha(140), width: 1.3),
-              ),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.help_outline_rounded, size: 15, color: accent),
-                  const SizedBox(width: 6),
-                  Text(
-                    "I still don't get it",
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+          ClickableCursor(
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 36),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withAlpha(32),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: accent.withAlpha(140), width: 1.3),
+                ),
+                // No `alignment:` here: Container wraps its child in an
+                // implicit Align whenever alignment is set, and Align fills
+                // the full width of any bounded constraint (even a loose
+                // one), not just an unbounded one. Wrap gives each child a
+                // loose-but-bounded maxWidth to decide its own wrapping, so
+                // an alignment here silently stretched this pill to the
+                // card's full width, the same underlying mechanic as the
+                // outer Align removed from this widget in the previous
+                // round (which turned out not to be the only place it was
+                // happening). Row's own mainAxisSize.min already keeps this
+                // sized to its content without needing a Container
+                // alignment at all.
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.help_outline_rounded, size: 15, color: accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      "I still don't get it",
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (remaining != null)
-          Text(
-            '$remaining left this month',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
-          ),
+          if (remaining != null)
+            Text(
+              '$remaining left this month',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+            ),
       ],
     );
   }

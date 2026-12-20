@@ -292,5 +292,40 @@ void main() {
         expect(calls, 2);
       },
     );
+
+    testWidgets(
+      'the idle pill stays intrinsically sized on a wide (1024px) card, '
+      'not stretched to the card width',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          wrap(
+            StepHelpBlock(
+              stepTitle: 'Step 1',
+              stepBody: 'Body',
+              accent: Colors.blue,
+              paid: false,
+              remaining: 7,
+              limit: 10,
+              onRequest: (t, b) async => 'explanation',
+            ),
+          ),
+        );
+
+        final pill = find.ancestor(
+          of: find.text("I still don't get it"),
+          matching: find.byType(Container),
+        );
+        expect(pill, findsOneWidget);
+        // Well under the 1024px card width (its actual intrinsic width is
+        // roughly 300-350px depending on font metrics): the pill wraps its
+        // icon and label instead of stretching to fill the card.
+        expect(tester.getSize(pill).width, lessThan(500));
+      },
+    );
   });
 }

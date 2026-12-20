@@ -126,6 +126,10 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
   final _responseBuffer = StringBuffer();
+  // Key on the response area's KeyedSubtree, used to scroll its top edge
+  // just under the fixed page header once, for Problem Breakdown. See
+  // _scrollResponseAreaIntoView.
+  final _responseAreaKey = GlobalKey();
 
   CoachMode _mode = CoachMode.essay;
   bool _isInitializing = false; // submitted, awaiting first chunk
@@ -206,8 +210,17 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
           : ref.read(firestoreServiceProvider).newCoachSessionId(uid);
     });
 
-    // Scroll so the response area is about to come into view.
-    _scrollAfterFrame();
+    // Problem Breakdown: scroll once so the top of the response area (its
+    // header and the Key idea card) lands just under the page header, then
+    // leave the student to read down and tap "Next step" themselves.
+    // Essay Feedback: keep following the bottom as text streams in, since
+    // it is one continuous block of feedback with no steps to click
+    // through, the same way a chat message is read as it arrives.
+    if (_mode == CoachMode.problem) {
+      _scrollResponseAreaIntoView();
+    } else {
+      _scrollAfterFrame();
+    }
 
     _sub = ref
         .read(aiCoachServiceProvider)
@@ -231,7 +244,10 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
               _isInitializing = false;
               _isStreaming = true;
             });
-            _scrollToBottom();
+            // Only Essay Feedback follows the bottom chunk by chunk; a
+            // Problem Breakdown answer was already scrolled into view once
+            // above and must not keep chasing the growing bottom edge.
+            if (_mode == CoachMode.essay) _scrollToBottom();
           },
           onDone: () {
             final full = _responseBuffer.toString();
@@ -354,6 +370,25 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
 
+  // Brings the top edge of the response area (keyed by _responseAreaKey) to
+  // the top of the scrollable viewport, which already sits just under the
+  // fixed _Header (a separate Column sibling, not part of the scroll view),
+  // so no extra offset math is needed. Used once per submission for
+  // Problem Breakdown instead of following the bottom while content grows.
+  void _scrollResponseAreaIntoView() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final responseContext = _responseAreaKey.currentContext;
+      if (responseContext != null) {
+        Scrollable.ensureVisible(
+          responseContext,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOut,
+          alignment: 0.0,
+        );
+      }
+    });
+  }
+
   // ─── Build ────────────────────────────────────────────────────────────────
 
   @override
@@ -433,24 +468,27 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                   // Response area
                   if (hasResponse) ...[
                     const SizedBox(height: 28),
-                    _ResponseArea(
-                      text: _streamedText,
-                      mode: _mode,
-                      isInitializing: _isInitializing,
-                      isStreaming: _isStreaming,
-                      error: _error,
-                      saved: _saved,
-                      parsed: _parsed,
-                      answerSeq: _answerSeq,
-                      sessionId: _pendingSessionId,
-                      quizAnswers: _liveQuizAnswers,
-                      awardedIndexes: _liveAwardedIndexes,
-                      onQuizAnswered: (i, chosen) =>
-                          setState(() => _liveQuizAnswers[i] = chosen),
-                      onQuizAwarded: (i) =>
-                          setState(() => _liveAwardedIndexes.add(i)),
-                      originalProblem: _submittedInput,
-                      truncated: _truncated,
+                    KeyedSubtree(
+                      key: _responseAreaKey,
+                      child: AICoachResponseArea(
+                        text: _streamedText,
+                        mode: _mode,
+                        isInitializing: _isInitializing,
+                        isStreaming: _isStreaming,
+                        error: _error,
+                        saved: _saved,
+                        parsed: _parsed,
+                        answerSeq: _answerSeq,
+                        sessionId: _pendingSessionId,
+                        quizAnswers: _liveQuizAnswers,
+                        awardedIndexes: _liveAwardedIndexes,
+                        onQuizAnswered: (i, chosen) =>
+                            setState(() => _liveQuizAnswers[i] = chosen),
+                        onQuizAwarded: (i) =>
+                            setState(() => _liveAwardedIndexes.add(i)),
+                        originalProblem: _submittedInput,
+                        truncated: _truncated,
+                      ),
                     ),
                   ],
 
@@ -856,7 +894,7 @@ class _SubmitButton extends StatelessWidget {
 
 // ─── Response area ────────────────────────────────────────────────────────────
 
-class _ResponseArea extends ConsumerWidget {
+class AICoachResponseArea extends ConsumerWidget {
   final String text;
   final CoachMode mode;
   final bool isInitializing;
@@ -873,7 +911,8 @@ class _ResponseArea extends ConsumerWidget {
   final String originalProblem;
   final bool truncated;
 
-  const _ResponseArea({
+  const AICoachResponseArea({
+    super.key,
     required this.text,
     required this.mode,
     required this.isInitializing,
@@ -1018,6 +1057,18 @@ class _ResponseArea extends ConsumerWidget {
   );
 
   Widget _buildAnswer(WidgetRef ref) {
+    // Problem Breakdown: show a loading skeleton for the whole stream
+    // instead of the raw markdown headings that used to flash on screen
+    // before the finished cards took over. Essay Feedback is unaffected
+    // and keeps streaming its live text as before. The skeleton only ever
+    // shows while isStreaming is true, so it can never get stuck: an error
+    // or an early stop both flip isStreaming to false before this is
+    // reached, falling through to the error branch above or to whatever
+    // text arrived below, exactly as already happened before this change.
+    if (isStreaming && mode == CoachMode.problem) {
+      return const _ProblemBreakdownSkeleton();
+    }
+
     // While still streaming, hide anything from an open "```milestone-"
     // fence onward so the raw JSON never flashes on screen; the finished,
     // validated markdown only takes over once the stream has ended.
@@ -1158,6 +1209,133 @@ class _StreamingCursorState extends State<_StreamingCursor>
   }
 }
 
+/// Loading placeholder shown for Problem Breakdown for the whole time its
+/// answer streams, in place of the raw markdown headings that used to
+/// flash on screen before the finished, colourful cards took over. Three
+/// blocks echo the real card layout (amber for Key idea, violet x2 for two
+/// steps, emerald for Result), each pulsing gently between two opacity
+/// levels unless the platform has reduced motion enabled, in which case it
+/// renders as a single static frame instead.
+class _ProblemBreakdownSkeleton extends StatefulWidget {
+  const _ProblemBreakdownSkeleton();
+
+  @override
+  State<_ProblemBreakdownSkeleton> createState() =>
+      _ProblemBreakdownSkeletonState();
+}
+
+class _ProblemBreakdownSkeletonState extends State<_ProblemBreakdownSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOut,
+  ).drive(Tween(begin: 0.45, end: 0.95));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      if (_controller.isAnimating) _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _line(Color accent, double widthFactor, {double topGap = 0}) {
+    return Padding(
+      padding: EdgeInsets.only(top: topGap),
+      child: FractionallySizedBox(
+        widthFactor: widthFactor,
+        alignment: Alignment.centerLeft,
+        child: Container(
+          height: 10,
+          decoration: BoxDecoration(
+            color: accent.withAlpha(130),
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _block(Color accent, double height, List<double> lineWidths) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(40),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withAlpha(110), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < lineWidths.length; i++)
+            _line(accent, lineWidths[i], topGap: i == 0 ? 0 : 8),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) => Opacity(
+        opacity: _controller.isAnimating ? _opacity.value : 0.7,
+        child: child,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Building your steps...',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _block(CoachCardTints.keyIdeaAccent, 76, [0.5, 0.85]),
+          const SizedBox(height: 14),
+          _block(CoachCardTints.steps, 64, [0.35, 0.8]),
+          const SizedBox(height: 10),
+          _block(CoachCardTints.steps, 64, [0.35, 0.65]),
+          const SizedBox(height: 14),
+          _block(CoachCardTints.result, 64, [0.4, 0.7]),
+        ],
+      ),
+    );
+  }
+}
+
 class _ThinkingDots extends StatefulWidget {
   const _ThinkingDots();
 
@@ -1241,6 +1419,27 @@ class _SessionTile extends ConsumerStatefulWidget {
 
 class _SessionTileState extends ConsumerState<_SessionTile> {
   bool _expanded = false;
+  // Scrolled into view (top edge, with a little space above) only when
+  // expanding, never when collapsing and never all the way to the bottom,
+  // regardless of how tall the revealed Problem Breakdown content is.
+  final _tileKey = GlobalKey();
+
+  void _toggleExpanded() {
+    final expanding = !_expanded;
+    setState(() => _expanded = expanding);
+    if (!expanding) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tileContext = _tileKey.currentContext;
+      if (tileContext != null) {
+        Scrollable.ensureVisible(
+          tileContext,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOut,
+          alignment: 0.04,
+        );
+      }
+    });
+  }
 
   Color get _accent => widget.session.mode == CoachMode.essay
       ? AppColors.violet
@@ -1254,6 +1453,7 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
   Widget build(BuildContext context) {
     final session = widget.session;
     return GlassCard(
+      key: _tileKey,
       borderColor: _accent.withAlpha(40),
       padding: EdgeInsets.zero,
       child: Column(
@@ -1286,7 +1486,7 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
                 ),
                 const SizedBox(width: 4),
                 GestureDetector(
-                  onTap: () => setState(() => _expanded = !_expanded),
+                  onTap: _toggleExpanded,
                   child: Icon(
                     _expanded
                         ? Icons.keyboard_arrow_up_rounded

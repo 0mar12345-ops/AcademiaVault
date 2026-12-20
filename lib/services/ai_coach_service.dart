@@ -223,6 +223,12 @@ Solve the problem once, cleanly. Do not add asides such as "Note:", "Even if..."
 
 Do not use em dashes or en dashes anywhere in your answer.
 
+If any claim states that something is impossible, unreachable, has no solution, or cannot happen, justify it in one short sentence that says why.
+
+When a step equates two objects that have several components, such as points, vectors, or multi-term expressions, check every component or coordinate, not only one, and say so in the step.
+
+When the final answer is numeric or algebraic and can be checked by substituting it back into the original problem, do that check silently before writing the Result, and never state a Result that fails the check.
+
 Answer using exactly these markdown headings, in exactly this order, with nothing before the first one:
 
 ### Key idea
