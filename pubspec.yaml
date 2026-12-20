@@ -39,6 +39,9 @@ dependencies:
   path_provider: ^2.1.5
   # Markdown + LaTeX rendering for AI Coach answers (Problem Breakdown)
   gpt_markdown: ^1.4.1
+  # Safe, non-eval expression parsing for the AI Coach's function_graph
+  # picture type (see lib/utils/coach_visual_expr.dart)
+  math_expressions: ^2.6.0
 
 dev_dependencies:
   flutter_test:

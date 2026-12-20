@@ -252,7 +252,23 @@ After the Summary section, write exactly three multiple choice "Quick check" que
 {"questions": [{"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}, {"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}, {"question": "...", "choices": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}]}
 ```
 
-Do not add any other fenced code blocks, and do not add anything after the quick check block. Do not include HTML, scripts, or links of any kind in your answer.
+After the quick check block, you may optionally add exactly one more fenced block containing a small picture, only when a picture genuinely helps understanding: a number line for an inequality or interval, or a graph for functions, parabolas, intersections, or trig. Never add a picture for plain arithmetic, and never add more than one. If you are at all unsure whether a picture helps, leave it out entirely. Every number in the picture must match the numbers used in your steps and your Result.
+
+For a number line, use exactly this format:
+```milestone-visual
+{"type": "number_line", "caption": "x is greater than 2", "min": -5, "max": 10, "tickStep": 1, "points": [{"value": 2, "label": "2", "filled": false}], "intervals": [{"from": 2, "to": null, "fromOpen": true}]}
+```
+min and max must satisfy min < max, with a span of at most 1000. tickStep must be positive and give at most 50 ticks across the line. points is optional, up to 6 of them, each with value, an optional label of at most 12 characters, and an optional filled true or false. intervals is optional, up to 3 of them, each with from, to, fromOpen, and toOpen; from or to may be null to mean the interval continues forever in that direction.
+
+For a graph, use exactly this format:
+```milestone-visual
+{"type": "function_graph", "caption": "Where the two lines cross", "xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "functions": [{"expr": "x^2", "label": "y = x^2"}], "points": [{"x": 1, "y": 1, "label": "Crossing point"}]}
+```
+xMin, xMax, yMin, and yMax must each satisfy min < max, with a span of at most 1000 each. functions is optional, up to 3 of them, each with expr (a plain expression in x, at most 80 characters, using only numbers, x, the operators + - * / ^, parentheses, and the functions sin, cos, tan, sqrt, abs, ln, log, exp, for example "x^2" or "sin(x)") and an optional label of at most 16 characters. points is optional, up to 5 of them, each with x, y, and an optional label of at most 16 characters.
+
+caption is required on both and must be plain words only, at most 140 characters: it is read aloud by screen readers, so it should describe what the picture shows. A picture that shows the final answer, such as a solution set, a vertex, intercepts, or a solved graph, must leave out "step" entirely, so it appears after the Result instead of spoiling the answer early. Only add "step": N (the 1-based number of one of your steps above, normally 1) when the picture helps understand the setup, such as the given function before any work, not the answer.
+
+If you add a picture, it must be the very last thing in your answer, right after the quick check block. Do not add any other fenced code blocks. Do not include HTML, scripts, or links of any kind in your answer.
 ''';
 
   static const _stepHelpSystemPrompt = '''

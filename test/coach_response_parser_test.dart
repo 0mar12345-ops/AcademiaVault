@@ -356,4 +356,447 @@ Recap.
       expect(stripOpenMilestoneFence(text), 'Some prose.');
     });
   });
+
+  group('parseVisual', () {
+    test('a valid number_line parses with every field', () {
+      final spec = parseVisual({
+        'type': 'number_line',
+        'caption': 'x is greater than 2',
+        'step': 2,
+        'min': -5,
+        'max': 10,
+        'tickStep': 1,
+        'points': [
+          {'value': 2, 'label': '2', 'filled': false},
+        ],
+        'intervals': [
+          {'from': 2, 'to': null, 'fromOpen': true},
+        ],
+      });
+
+      expect(spec, isA<NumberLineVisual>());
+      final line = spec as NumberLineVisual;
+      expect(line.caption, 'x is greater than 2');
+      expect(line.step, 2);
+      expect(line.min, -5);
+      expect(line.max, 10);
+      expect(line.tickStep, 1);
+      expect(line.points, hasLength(1));
+      expect(line.points.single.value, 2);
+      expect(line.points.single.filled, isFalse);
+      expect(line.intervals, hasLength(1));
+      expect(line.intervals.single.from, 2);
+      expect(line.intervals.single.to, isNull);
+      expect(line.intervals.single.fromOpen, isTrue);
+    });
+
+    test('a valid function_graph parses with every field', () {
+      final spec = parseVisual({
+        'type': 'function_graph',
+        'caption': 'Where the two lines cross',
+        'xMin': -5,
+        'xMax': 5,
+        'yMin': -5,
+        'yMax': 5,
+        'functions': [
+          {'expr': 'x^2', 'label': 'y = x^2'},
+        ],
+        'points': [
+          {'x': 1, 'y': 1, 'label': 'Crossing point'},
+        ],
+      });
+
+      expect(spec, isA<FunctionGraphVisual>());
+      final graph = spec as FunctionGraphVisual;
+      expect(graph.caption, 'Where the two lines cross');
+      expect(graph.xMin, -5);
+      expect(graph.xMax, 5);
+      expect(graph.functions.single.expr, 'x^2');
+      expect(graph.functions.single.label, 'y = x^2');
+      expect(graph.points.single.x, 1);
+      expect(graph.points.single.label, 'Crossing point');
+    });
+
+    test('a minimal number_line with no points or intervals parses', () {
+      final spec = parseVisual({
+        'type': 'number_line',
+        'caption': 'A plain number line',
+        'min': 0,
+        'max': 10,
+        'tickStep': 2,
+      });
+      expect(spec, isA<NumberLineVisual>());
+    });
+
+    test('an unknown type is rejected', () {
+      expect(
+        parseVisual({'type': 'pie_chart', 'caption': 'A pie chart'}),
+        isNull,
+      );
+    });
+
+    test('a missing type is rejected', () {
+      expect(parseVisual({'caption': 'No type at all'}), isNull);
+    });
+
+    test('a missing caption is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('a caption over 140 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'x' * 141,
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('min >= max is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Bad range',
+          'min': 10,
+          'max': 10,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('a span over 1000 is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Too wide',
+          'min': 0,
+          'max': 2000,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('a tickStep giving more than 50 ticks is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Too many ticks',
+          'min': 0,
+          'max': 100,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 6 number_line points is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Too many points',
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+          'points': List.generate(7, (i) => {'value': i}),
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 3 number_line intervals is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Too many intervals',
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+          'intervals': List.generate(4, (i) => {'from': i, 'to': i + 1}),
+        }),
+        isNull,
+      );
+    });
+
+    test('a point value NaN (encoded as a non-numeric string) is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Not a number',
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+          'points': [
+            {'value': 'NaN'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a point far outside min/max (beyond the 10% tolerance) is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Point out of range',
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+          'points': [
+            {'value': 1000},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('xMin >= xMax on a function_graph is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'function_graph',
+          'caption': 'Bad x range',
+          'xMin': 5,
+          'xMax': 5,
+          'yMin': -5,
+          'yMax': 5,
+        }),
+        isNull,
+      );
+    });
+
+    test('a function_graph expr with a disallowed identifier is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'function_graph',
+          'caption': 'Bad expression',
+          'xMin': -5,
+          'xMax': 5,
+          'yMin': -5,
+          'yMax': 5,
+          'functions': [
+            {'expr': 'System'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('a function_graph expr over 80 characters is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'function_graph',
+          'caption': 'Too long',
+          'xMin': -5,
+          'xMax': 5,
+          'yMin': -5,
+          'yMax': 5,
+          'functions': [
+            {'expr': '${'x+' * 40}x'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 3 function_graph functions is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'function_graph',
+          'caption': 'Too many functions',
+          'xMin': -5,
+          'xMax': 5,
+          'yMin': -5,
+          'yMax': 5,
+          'functions': List.generate(4, (i) => {'expr': 'x + $i'}),
+        }),
+        isNull,
+      );
+    });
+
+    test('more than 5 function_graph points is rejected', () {
+      expect(
+        parseVisual({
+          'type': 'function_graph',
+          'caption': 'Too many points',
+          'xMin': -5,
+          'xMax': 5,
+          'yMin': -5,
+          'yMax': 5,
+          'points': List.generate(6, (i) => {'x': i, 'y': i}),
+        }),
+        isNull,
+      );
+    });
+
+    test('a step of 0 is rejected (steps are 1-based)', () {
+      expect(
+        parseVisual({
+          'type': 'number_line',
+          'caption': 'Step zero',
+          'step': 0,
+          'min': 0,
+          'max': 10,
+          'tickStep': 1,
+        }),
+        isNull,
+      );
+    });
+
+    test('a step number parses even when larger than any real step '
+        '(placement, not validation, decides the fallback)', () {
+      final spec = parseVisual({
+        'type': 'number_line',
+        'caption': 'Step out of range',
+        'step': 99,
+        'min': 0,
+        'max': 10,
+        'tickStep': 1,
+      });
+      expect(spec, isNotNull);
+      expect(spec!.step, 99);
+    });
+  });
+
+  group('visualShowsAfterResult and visualBelongsToStep', () {
+    const visual = NumberLineVisual(
+      caption: 'c',
+      step: 2,
+      min: 0,
+      max: 10,
+      tickStep: 1,
+    );
+    const visualNoStep = NumberLineVisual(
+      caption: 'c',
+      min: 0,
+      max: 10,
+      tickStep: 1,
+    );
+
+    test('null visual never shows anywhere', () {
+      expect(visualShowsAfterResult(null, 3), isFalse);
+      expect(visualBelongsToStep(null, 1, 3), isFalse);
+    });
+
+    test('no step number shows after Result, not inside any step', () {
+      expect(visualShowsAfterResult(visualNoStep, 3), isTrue);
+      expect(visualBelongsToStep(visualNoStep, 1, 3), isFalse);
+    });
+
+    test('a valid step number shows inside that step only', () {
+      expect(visualShowsAfterResult(visual, 3), isFalse);
+      expect(visualBelongsToStep(visual, 2, 3), isTrue);
+      expect(visualBelongsToStep(visual, 1, 3), isFalse);
+      expect(visualBelongsToStep(visual, 3, 3), isFalse);
+    });
+
+    test('a step number beyond the real step count falls back to after Result', () {
+      const outOfRange = NumberLineVisual(
+        caption: 'c',
+        step: 99,
+        min: 0,
+        max: 10,
+        tickStep: 1,
+      );
+      expect(visualShowsAfterResult(outOfRange, 3), isTrue);
+      expect(visualBelongsToStep(outOfRange, 1, 3), isFalse);
+      expect(visualBelongsToStep(outOfRange, 2, 3), isFalse);
+      expect(visualBelongsToStep(outOfRange, 3, 3), isFalse);
+    });
+  });
+
+  group('parseCoachResponse with a milestone-visual fence', () {
+    const breakdownText = r'''
+### Key idea
+Numbers greater than 2 work.
+
+### Step 1: Write the inequality
+$$x > 2$$
+
+### Result
+x is greater than 2.
+
+### Summary
+Any number past 2 satisfies it.
+''';
+
+    test('a valid number_line fence after quick check is parsed and both fences are stripped', () {
+      final text =
+          '$breakdownText\n'
+          '```milestone-quickcheck\n'
+          '{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}\n'
+          '```\n'
+          '```milestone-visual\n'
+          '{"type": "number_line", "caption": "x is greater than 2", "step": 1, "min": -5, "max": 10, "tickStep": 1}\n'
+          '```\n';
+
+      final result = parseCoachResponse(text);
+
+      expect(result.displayMarkdown, isNot(contains('milestone-visual')));
+      expect(result.displayMarkdown, isNot(contains('milestone-quickcheck')));
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.visual, isA<NumberLineVisual>());
+      expect((result.breakdown!.visual as NumberLineVisual).step, 1);
+    });
+
+    test('an invalid visual fence (bad JSON) is dropped but the breakdown still parses', () {
+      final text =
+          '$breakdownText\n'
+          '```milestone-quickcheck\n'
+          '{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}\n'
+          '```\n'
+          '```milestone-visual\n'
+          '{not valid json at all}\n'
+          '```\n';
+
+      final result = parseCoachResponse(text);
+
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.visual, isNull);
+      expect(result.displayMarkdown, isNot(contains('milestone-visual')));
+    });
+
+    test('a half-streamed visual fence after a complete quick check fence never shows as raw text', () {
+      final text =
+          '$breakdownText\n'
+          '```milestone-quickcheck\n'
+          '{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}\n'
+          '```\n'
+          '```milestone-visual\n'
+          '{"type": "number_line", "caption": "Partial';
+
+      final result = parseCoachResponse(text);
+
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.visual, isNull);
+      expect(result.displayMarkdown, isNot(contains('milestone-visual')));
+      expect(result.displayMarkdown, isNot(contains('Partial')));
+    });
+
+    test('no visual fence at all leaves breakdown.visual null and does not affect quick check', () {
+      final text =
+          '$breakdownText\n'
+          '```milestone-quickcheck\n'
+          '{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}\n'
+          '```\n';
+
+      final result = parseCoachResponse(text);
+
+      expect(result.quickCheck, isNotNull);
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.visual, isNull);
+    });
+  });
 }

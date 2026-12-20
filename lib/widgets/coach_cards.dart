@@ -4,6 +4,7 @@ import '../core/theme.dart';
 import '../utils/coach_response_parser.dart';
 import '../utils/usage_limits.dart' show FeatureLimitReachedException;
 import 'chunky_button.dart';
+import 'coach_visuals.dart';
 import 'glass_card.dart';
 import 'quick_check_card.dart';
 import 'waitlist_dialog.dart';
@@ -111,6 +112,7 @@ class StepsCard extends StatefulWidget {
   final bool stepHelpPaid;
   final int stepHelpRemaining;
   final int stepHelpLimit;
+  final VisualSpec? visual;
   final Future<String> Function(String stepTitle, String stepBody)
   onRequestStepHelp;
 
@@ -122,6 +124,7 @@ class StepsCard extends StatefulWidget {
     required this.stepHelpPaid,
     required this.stepHelpRemaining,
     required this.stepHelpLimit,
+    this.visual,
     required this.onRequestStepHelp,
   });
 
@@ -187,22 +190,26 @@ class _StepsCardState extends State<StepsCard> {
                       child: _StepBody(
                         step: widget.steps[i],
                         number: i + 1,
+                        totalSteps: total,
                         isCurrent: i == _revealed - 1,
                         accent: accent,
                         stepHelpPaid: widget.stepHelpPaid,
                         stepHelpRemaining: widget.stepHelpRemaining,
                         stepHelpLimit: widget.stepHelpLimit,
+                        visual: widget.visual,
                         onRequestStepHelp: widget.onRequestStepHelp,
                       ),
                     )
                   : _StepBody(
                       step: widget.steps[i],
                       number: i + 1,
+                      totalSteps: total,
                       isCurrent: i == _revealed - 1,
                       accent: accent,
                       stepHelpPaid: widget.stepHelpPaid,
                       stepHelpRemaining: widget.stepHelpRemaining,
                       stepHelpLimit: widget.stepHelpLimit,
+                      visual: widget.visual,
                       onRequestStepHelp: widget.onRequestStepHelp,
                     ),
             ),
@@ -242,21 +249,25 @@ class _StepsCardState extends State<StepsCard> {
 class _StepBody extends StatelessWidget {
   final BreakdownStep step;
   final int number;
+  final int totalSteps;
   final bool isCurrent;
   final Color accent;
   final bool stepHelpPaid;
   final int stepHelpRemaining;
   final int stepHelpLimit;
+  final VisualSpec? visual;
   final Future<String> Function(String stepTitle, String stepBody)
   onRequestStepHelp;
   const _StepBody({
     required this.step,
     required this.number,
+    required this.totalSteps,
     required this.isCurrent,
     required this.accent,
     required this.stepHelpPaid,
     required this.stepHelpRemaining,
     required this.stepHelpLimit,
+    this.visual,
     required this.onRequestStepHelp,
   });
 
@@ -332,6 +343,10 @@ class _StepBody extends StatelessWidget {
             height: 1.6,
           ),
         ),
+        if (visualBelongsToStep(visual, number, totalSteps)) ...[
+          const SizedBox(height: 10),
+          CoachVisualCard(spec: visual!),
+        ],
         const SizedBox(height: 10),
         StepHelpBlock(
           stepTitle: titleText,
@@ -503,11 +518,16 @@ class _ProblemBreakdownViewState extends State<ProblemBreakdownView> {
           stepHelpPaid: widget.stepHelpPaid,
           stepHelpRemaining: widget.stepHelpRemaining,
           stepHelpLimit: widget.stepHelpLimit,
+          visual: b.visual,
           onRequestStepHelp: widget.onRequestStepHelp,
         ),
         if (_stepsRevealed) ...[
           const SizedBox(height: 14),
           ResultCard(text: b.result),
+          if (visualShowsAfterResult(b.visual, b.steps.length)) ...[
+            const SizedBox(height: 14),
+            CoachVisualCard(spec: b.visual!),
+          ],
           const SizedBox(height: 14),
           SummarySection(text: b.summary),
         ],
