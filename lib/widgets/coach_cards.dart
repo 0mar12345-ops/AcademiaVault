@@ -295,8 +295,18 @@ class _StepBody extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              key: const Key('stepTitle'),
+              // Through the same math-aware renderer as the step body
+              // (not a plain Text), so a title the model wrote with
+              // inline math, for example "Subtract $4$ from both sides",
+              // renders the "4" as math instead of showing raw dollar
+              // signs. No maxLines/overflow limit, so a long title
+              // wraps onto as many lines as it needs, same as a plain
+              // Text would have.
+              child: GptMarkdown(
                 titleText,
+                useDollarSignsForLatex: true,
+                html: false,
                 style: TextStyle(
                   color: isCurrent
                       ? AppColors.textPrimary

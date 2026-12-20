@@ -133,6 +133,21 @@ CoachParsedResponse parseCoachResponse(String fullText) {
   );
 }
 
+/// Strips a single stray, unpaired dollar sign from a step title so raw
+/// "$" text never shows (step titles render as plain text, not through the
+/// math-aware $-delimited LaTeX renderer the step body uses). A title with
+/// an even number of dollar signs is assumed to be made of valid $...$
+/// pairs and is left untouched, so a genuine inline formula like "Subtract
+/// $4$ from both sides" still renders correctly. An odd count means
+/// exactly one sign has no partner: pairing dollar signs left to right
+/// always leaves the last one unmatched, so that is the one removed.
+String stripStrayDollarSigns(String title) {
+  final dollarCount = title.split('\$').length - 1;
+  if (dollarCount.isEven) return title;
+  final lastIndex = title.lastIndexOf('\$');
+  return title.substring(0, lastIndex) + title.substring(lastIndex + 1);
+}
+
 final RegExp _headingPattern = RegExp(
   r'^###[ \t]+(.+?)[ \t]*$',
   multiLine: true,
@@ -178,7 +193,10 @@ ProblemBreakdown? parseProblemBreakdown(String displayMarkdown) {
       final stepMatch = _stepHeadingPattern.firstMatch(heading);
       if (stepMatch != null) {
         steps.add(
-          BreakdownStep(title: stepMatch.group(2)?.trim() ?? '', body: body),
+          BreakdownStep(
+            title: stripStrayDollarSigns(stepMatch.group(2)?.trim() ?? ''),
+            body: body,
+          ),
         );
       }
     }

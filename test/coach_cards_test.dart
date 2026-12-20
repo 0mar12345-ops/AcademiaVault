@@ -35,6 +35,32 @@ void main() {
     summary: longEquationBreakdown.summary,
   );
 
+  final mathTitleBreakdown = ProblemBreakdown(
+    keyIdea: longEquationBreakdown.keyIdea,
+    steps: [
+      const BreakdownStep(
+        title: r'Subtract $4$ from both sides',
+        body: 'A short step body.',
+      ),
+    ],
+    result: longEquationBreakdown.result,
+    summary: longEquationBreakdown.summary,
+  );
+
+  final longMathTitleBreakdown = ProblemBreakdown(
+    keyIdea: longEquationBreakdown.keyIdea,
+    steps: [
+      const BreakdownStep(
+        title:
+            r'Expand the long expression $a^2 + 2ab + b^2$ and simplify '
+            r'every single term carefully before moving to the next step',
+        body: 'A short step body.',
+      ),
+    ],
+    result: longEquationBreakdown.result,
+    summary: longEquationBreakdown.summary,
+  );
+
   const quickCheck = QuickCheckSet(
     questions: [
       QuickCheck(
@@ -89,6 +115,78 @@ void main() {
     'a long displayed equation does not overflow at a wide (1024px) width',
     (tester) async {
       await pumpAt(tester, const Size(1024, 1600), isHistory: true);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a step title with a valid \$-pair renders as math, with no raw dollar '
+    'signs visible',
+    (tester) async {
+      await pumpAt(
+        tester,
+        const Size(400, 1200),
+        isHistory: true,
+        breakdown: mathTitleBreakdown,
+      );
+      expect(tester.takeException(), isNull);
+
+      for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+        final data = widget.data ?? widget.textSpan?.toPlainText() ?? '';
+        expect(data.contains(r'$'), isFalse, reason: 'found literal "\$" in: $data');
+      }
+    },
+  );
+
+  testWidgets(
+    'a long step title containing math does not overflow at a narrow '
+    '(360px) width, wraps onto more than one line, and is never truncated',
+    (tester) async {
+      await pumpAt(
+        tester,
+        const Size(360, 1200),
+        isHistory: true,
+        breakdown: longMathTitleBreakdown,
+      );
+      expect(tester.takeException(), isNull);
+
+      final buffer = StringBuffer();
+      for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+        buffer.write(widget.data ?? widget.textSpan?.toPlainText() ?? '');
+      }
+      for (final widget in tester.widgetList<RichText>(
+        find.byType(RichText),
+      )) {
+        buffer.write(widget.text.toPlainText());
+      }
+      final rendered = buffer.toString();
+      expect(
+        rendered,
+        contains('every single term carefully before moving to the next step'),
+        reason: 'the tail of the long title must still be present, not cut '
+            'off by a line/overflow limit',
+      );
+
+      final titleHeight = tester.getSize(find.byKey(const Key('stepTitle'))).height;
+      expect(
+        titleHeight,
+        greaterThan(32),
+        reason: 'a title this long at 360px must wrap onto more than one '
+            'line, not be forced onto a single line',
+      );
+    },
+  );
+
+  testWidgets(
+    'a long step title containing math does not overflow at a wide '
+    '(1024px) width',
+    (tester) async {
+      await pumpAt(
+        tester,
+        const Size(1024, 1200),
+        isHistory: true,
+        breakdown: longMathTitleBreakdown,
+      );
       expect(tester.takeException(), isNull);
     },
   );

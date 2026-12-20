@@ -275,6 +275,66 @@ Recap.
       expect(result!.steps, hasLength(6));
       expect(result.steps.last.title, 'Step number 6');
     });
+
+    test(
+      'a step title with a stray dollar sign has it stripped by the time '
+      'it reaches the parsed step',
+      () {
+        const text =
+            '### Key idea\nIdea.\n\n'
+            r'### Step 1: Subtract $4 from both sides' '\n'
+            'Body.\n\n'
+            '### Result\nDone.\n\n### Summary\nRecap.\n';
+
+        final result = parseProblemBreakdown(text);
+        expect(result, isNotNull);
+        expect(result!.steps.single.title, 'Subtract 4 from both sides');
+      },
+    );
+
+    test(
+      'a step title with a valid dollar-sign pair keeps it, for the '
+      'math-aware renderer to render',
+      () {
+        const text =
+            '### Key idea\nIdea.\n\n'
+            r'### Step 1: Subtract $4$ from both sides' '\n'
+            'Body.\n\n'
+            '### Result\nDone.\n\n### Summary\nRecap.\n';
+
+        final result = parseProblemBreakdown(text);
+        expect(result, isNotNull);
+        expect(result!.steps.single.title, r'Subtract $4$ from both sides');
+      },
+    );
+  });
+
+  group('stripStrayDollarSigns', () {
+    test('a title with no dollar signs is unchanged', () {
+      expect(stripStrayDollarSigns('Subtract 4 from both sides'), 'Subtract 4 from both sides');
+    });
+
+    test('a valid dollar-sign pair is kept', () {
+      expect(stripStrayDollarSigns(r'Subtract $4$ from both sides'), r'Subtract $4$ from both sides');
+    });
+
+    test('a single stray dollar sign is removed', () {
+      expect(stripStrayDollarSigns(r'Subtract $4 from both sides'), 'Subtract 4 from both sides');
+    });
+
+    test('one valid pair plus one stray sign strips only the stray one', () {
+      expect(
+        stripStrayDollarSigns(r'Compute $4^2$ and $9'),
+        r'Compute $4^2$ and 9',
+      );
+    });
+
+    test('two valid pairs are both kept', () {
+      expect(
+        stripStrayDollarSigns(r'Add $4$ and $9$ together'),
+        r'Add $4$ and $9$ together',
+      );
+    });
   });
 
   group('stripOpenMilestoneFence', () {

@@ -235,7 +235,7 @@ Answer using exactly these markdown headings, in exactly this order, with nothin
 1 to 2 sentences naming the trick behind this problem, in plain language. Do not state the final answer or the conclusion here, only the idea that unlocks it. Add one everyday analogy only if it is genuinely accurate for this problem, for example comparing even and odd numbers to pairs of shoes. If no accurate analogy exists, skip it rather than forcing one.
 
 ### Step 1: a short title for this step
-Make the title a short verb phrase that matches exactly what this step does and nothing more, for example "Set up the inequality" rather than "Set up and solve" if this step only sets it up. At most 3 short lines of text, plus at most one displayed equation (\$\$...\$\$). Cover exactly one idea in this step.
+Make the title a short verb phrase that matches exactly what this step does and nothing more, for example "Set up the inequality" rather than "Set up and solve" if this step only sets it up. Write the title using plain words and digits only, with no dollar signs or LaTeX, for example "Subtract 4 from both sides". At most 3 short lines of text, plus at most one displayed equation (\$\$...\$\$). Cover exactly one idea in this step.
 
 ### Step 2: a short title for this step
 Same format as Step 1. Keep numbering steps this way for as many steps as the solution genuinely needs: normally 2 to 5 steps, and only as many as 6 when truly necessary.
