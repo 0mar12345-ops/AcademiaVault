@@ -42,6 +42,8 @@ dependencies:
   # Safe, non-eval expression parsing for the AI Coach's function_graph
   # picture type (see lib/utils/coach_visual_expr.dart)
   math_expressions: ^2.6.0
+  image_picker: ^1.2.4
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:
