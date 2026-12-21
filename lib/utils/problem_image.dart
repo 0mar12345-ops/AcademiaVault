@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:image/image.dart' as img;
 
 const int _maxInputBytes = 20 * 1024 * 1024;
@@ -29,10 +30,30 @@ enum ProblemImageReason {
 class ProblemImageException implements Exception {
   final ProblemImageReason reason;
   final String message;
-  const ProblemImageException(this.reason, this.message);
+
+  /// A short, non-sensitive description of the underlying error that led
+  /// to this exception (for example `'FormatException: ...'`, or `'pick: '`
+  /// / `'read: '` plus a runtimeType from [ProblemImagePicker]), or null
+  /// when [reason] was decided directly rather than caught from some other
+  /// failure. Never holds image bytes. Only meant for the Coach screen's
+  /// temporary debug display and debugPrint while diagnosing the web photo
+  /// bug: not shown to students in the normal calm messages.
+  final String? detail;
+
+  const ProblemImageException(this.reason, this.message, {this.detail});
 
   @override
   String toString() => 'ProblemImageException($reason): $message';
+}
+
+/// A short, non-sensitive description of [e]: its runtimeType plus the
+/// first 120 characters of its toString(). Used to fill
+/// [ProblemImageException.detail] and for the matching debugPrint, never
+/// for anything shown to students in a normal calm message.
+String describeError(Object e) {
+  final text = e.toString();
+  final truncated = text.length <= 120 ? text : text.substring(0, 120);
+  return '${e.runtimeType}: $truncated';
 }
 
 /// A problem photo ready to send to the Coach: always a JPEG, already
@@ -76,53 +97,73 @@ Future<PreparedProblemImage> prepareProblemImage(Uint8List input) async {
 
   _rejectIfTooManyPixels(input);
 
-  final decoded = img.decodeImage(input);
-  if (decoded == null) {
-    throw const ProblemImageException(
-      ProblemImageReason.unreadable,
-      'The image could not be decoded.',
-    );
-  }
-
-  final oriented = img.bakeOrientation(decoded);
-  final longestEdge = oriented.width > oriented.height
-      ? oriented.width
-      : oriented.height;
-  if (longestEdge < _minLongestEdge) {
-    throw const ProblemImageException(
-      ProblemImageReason.tooSmall,
-      'The image is smaller than 100 px on its longest edge.',
-    );
-  }
-
-  final resized = _resizeToLongestEdge(oriented, _targetLongestEdge);
-  _stripMetadata(resized);
-  for (final quality in _qualityLadder) {
-    final bytes = img.encodeJpg(resized, quality: quality);
-    if (bytes.lengthInBytes <= _maxOutputBytes) {
-      return PreparedProblemImage(
-        bytes: bytes,
-        width: resized.width,
-        height: resized.height,
+  // Decoding and re-encoding a photo exercises a lot of the `image`
+  // package's internals (zlib inflate, color conversion, JPEG huffman
+  // tables). A malformed or unusual file (for example a browser-exported
+  // PNG with an alpha channel or an unexpected color type) can make those
+  // internals throw rather than cleanly returning null, and that is more
+  // likely in a web build than in the VM. Any such throw is treated the
+  // same as a decode failure, never as an uncategorized error, so the
+  // student always sees one of this function's own messages.
+  try {
+    final decoded = img.decodeImage(input);
+    if (decoded == null) {
+      throw const ProblemImageException(
+        ProblemImageReason.unreadable,
+        'The image could not be decoded.',
       );
     }
-  }
 
-  final smaller = _resizeToLongestEdge(oriented, _fallbackLongestEdge);
-  _stripMetadata(smaller);
-  final smallerBytes = img.encodeJpg(smaller, quality: _fallbackQuality);
-  if (smallerBytes.lengthInBytes <= _maxOutputBytes) {
-    return PreparedProblemImage(
-      bytes: smallerBytes,
-      width: smaller.width,
-      height: smaller.height,
+    final oriented = img.bakeOrientation(decoded);
+    final longestEdge = oriented.width > oriented.height
+        ? oriented.width
+        : oriented.height;
+    if (longestEdge < _minLongestEdge) {
+      throw const ProblemImageException(
+        ProblemImageReason.tooSmall,
+        'The image is smaller than 100 px on its longest edge.',
+      );
+    }
+
+    final resized = _resizeToLongestEdge(oriented, _targetLongestEdge);
+    _stripMetadata(resized);
+    for (final quality in _qualityLadder) {
+      final bytes = img.encodeJpg(resized, quality: quality);
+      if (bytes.lengthInBytes <= _maxOutputBytes) {
+        return PreparedProblemImage(
+          bytes: bytes,
+          width: resized.width,
+          height: resized.height,
+        );
+      }
+    }
+
+    final smaller = _resizeToLongestEdge(oriented, _fallbackLongestEdge);
+    _stripMetadata(smaller);
+    final smallerBytes = img.encodeJpg(smaller, quality: _fallbackQuality);
+    if (smallerBytes.lengthInBytes <= _maxOutputBytes) {
+      return PreparedProblemImage(
+        bytes: smallerBytes,
+        width: smaller.width,
+        height: smaller.height,
+      );
+    }
+
+    throw const ProblemImageException(
+      ProblemImageReason.tooLarge,
+      'The image could not be compressed under 2 MB.',
+    );
+  } on ProblemImageException {
+    rethrow;
+  } catch (e) {
+    final detail = describeError(e);
+    debugPrint('prepareProblemImage failed: $detail');
+    throw ProblemImageException(
+      ProblemImageReason.unreadable,
+      'The image could not be decoded.',
+      detail: detail,
     );
   }
-
-  throw const ProblemImageException(
-    ProblemImageReason.tooLarge,
-    'The image could not be compressed under 2 MB.',
-  );
 }
 
 /// Returns [source] unchanged if its longest edge is already at or under

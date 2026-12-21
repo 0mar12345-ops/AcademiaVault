@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 
 import '../utils/problem_image.dart';
@@ -41,17 +44,49 @@ class ProblemImagePicker {
   /// Returns null when the user cancels the picker. Never returns a
   /// partially prepared image: [prepareProblemImage] either returns a
   /// complete, validated result or throws.
+  ///
+  /// The picker call and the [XFile.readAsBytes] step are each wrapped so a
+  /// failure in either is distinguishable from a failure inside
+  /// [prepareProblemImage] itself: see [ProblemImageException.detail].
   Future<PreparedProblemImage?> pickAndPrepare({
     ImageSource source = ImageSource.gallery,
   }) async {
-    final file = await _pick(
-      source: source,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 80,
-    );
+    final XFile? file;
+    try {
+      // On web, image_picker_for_web resizes by drawing into a canvas and
+      // re-encoding there, which is a suspected source of pick failures on
+      // some PNGs (see problem_image_picker.dart history). prepareProblemImage
+      // already downscales and re-encodes everything it receives, so skipping
+      // the picker's own resize on web preserves behaviour while avoiding
+      // that canvas round-trip.
+      file = kIsWeb
+          ? await _pick(source: source)
+          : await _pick(
+              source: source,
+              maxWidth: 1600,
+              maxHeight: 1600,
+              imageQuality: 80,
+            );
+    } catch (e) {
+      throw ProblemImageException(
+        ProblemImageReason.unreadable,
+        'The image could not be decoded.',
+        detail: 'pick: ${describeError(e)}',
+      );
+    }
     if (file == null) return null;
-    final bytes = await file.readAsBytes();
+
+    final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (e) {
+      throw ProblemImageException(
+        ProblemImageReason.unreadable,
+        'The image could not be decoded.',
+        detail: 'read: ${describeError(e)}',
+      );
+    }
+
     return prepareProblemImage(bytes);
   }
 }

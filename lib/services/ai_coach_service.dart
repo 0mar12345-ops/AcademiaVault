@@ -1,5 +1,6 @@
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../core/ai_models.dart';
 import '../models/models.dart';
 import '../utils/coach_finish_reason.dart';
@@ -19,6 +20,13 @@ import 'crisis_detection_service.dart';
 class AiCoachService {
   AiCoachService._();
   static final AiCoachService instance = AiCoachService._();
+
+  /// Lets a test build a subclass that overrides [streamResponse] with a
+  /// fake, without constructing the real singleton (whose fields talk to
+  /// Firebase AI Logic). See providers.dart's aiCoachServiceProvider, which
+  /// a test overrides with such a fake via ProviderScope.
+  @visibleForTesting
+  AiCoachService.forTesting();
 
   // ─── Model instances ──────────────────────────────────────────────────────
 
@@ -200,7 +208,22 @@ class AiCoachService {
     await for (final response in contentStream) {
       finishReason =
           response.candidates.firstOrNull?.finishReason ?? finishReason;
-      final text = response.text;
+      // firebase_ai's GenerateContentResponse.text getter throws a
+      // FirebaseAIException, rather than returning null, when the prompt or
+      // this candidate was blocked (recitation/safety finishReason, or a
+      // promptFeedback.blockReason with no candidates at all). A terse,
+      // low-context prompt (an empty text box plus just a photo) is more
+      // likely to trip that than a prompt with typed text alongside the
+      // photo. Treat a blocked chunk the same as a chunk with no text yet,
+      // not as a fatal stream error: finishReason is already captured above
+      // for the caller's onFinishReason, which Problem Breakdown's "cut
+      // short" notice is built on.
+      String? text;
+      try {
+        text = response.text;
+      } on FirebaseAIException {
+        text = null;
+      }
       if (text != null && text.isNotEmpty) yield text;
     }
     onFinishReason?.call(finishReason);

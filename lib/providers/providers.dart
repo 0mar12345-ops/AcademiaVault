@@ -9,6 +9,7 @@ import '../data/scholarships_data.dart';
 import '../services/ai_coach_service.dart';
 import '../services/firestore_service.dart';
 import '../services/lesson_progress_service.dart';
+import '../services/problem_image_picker.dart';
 import '../services/shield_service.dart';
 import '../services/simulator_service.dart';
 import '../services/university_match_service.dart';
@@ -25,6 +26,15 @@ final storageServiceProvider = Provider<StorageService>(
 
 final aiCoachServiceProvider = Provider<AiCoachService>(
   (_) => AiCoachService.instance,
+);
+
+/// A fresh [ProblemImagePicker] per read: it is a thin, stateless wrapper
+/// (see its own doc comment), so there is nothing to gain from sharing one
+/// instance, and a test can override this provider with a fake that
+/// returns a canned [PreparedProblemImage] or throws a chosen
+/// [ProblemImageException] without touching the real picker or platform.
+final problemImagePickerProvider = Provider<ProblemImagePicker>(
+  (_) => ProblemImagePicker(),
 );
 
 final firestoreServiceProvider = Provider<FirestoreService>(

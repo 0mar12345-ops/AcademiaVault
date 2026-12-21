@@ -180,6 +180,20 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   // buildCoachSessionInput) instead of the raw typed text, without any
   // image-picking UI needing to exist yet.
   bool _submittedHasImage = false;
+  // A problem photo the student has picked and is ready to submit, or
+  // null when none is attached. Lives only in this screen's state: never
+  // logged, never put in a provider that outlives this screen, and
+  // cleared on Remove, when submit starts, when the mode switches away
+  // from Problem Breakdown, and in dispose (see _clearPhoto, _removeImage,
+  // _submit, and the mode selector's onSelect below).
+  PreparedProblemImage? _pendingImage;
+  // True only while ProblemImagePicker.pickAndPrepare is in flight, so the
+  // photo button and submit can be disabled and a "Reading your photo..."
+  // row shown in their place.
+  bool _isPickingImage = false;
+  // The calm inline message to show for the last pick attempt's failure,
+  // or null. Cleared whenever a new pick starts or the photo is removed.
+  String? _imageError;
   // Set only for Problem Breakdown when the stream's final finish reason
   // was maxTokens, so the response area can show a calm "cut short" notice
   // under the otherwise fully-visible partial answer. Never set for Essay
@@ -192,6 +206,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   @override
   void dispose() {
     _sub?.cancel();
+    _pendingImage = null;
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -199,15 +214,16 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
 
   // ─── Submit ───────────────────────────────────────────────────────────────
 
-  // [image] is always null today: no screen or button yet builds a
-  // PreparedProblemImage to pass in. The parameter exists so the AI service
-  // layer and persistence logic are already correct for the day a photo
-  // picker is wired in, without changing any behaviour here now.
-  Future<void> _submit({PreparedProblemImage? image}) async {
-    if (_isInitializing || _isStreaming) return; // guard double taps
+  Future<void> _submit() async {
+    if (_isInitializing || _isStreaming || _isPickingImage) {
+      return; // guard double taps
+    }
 
     final input = _inputController.text.trim();
-    if (input.isEmpty) {
+    // Only Problem Breakdown ever has a photo attached (see _PhotoSection,
+    // shown only for that mode): essay mode always submits with image null.
+    final image = _mode == CoachMode.problem ? _pendingImage : null;
+    if (input.isEmpty && image == null) {
       _showEmptyInputSnack();
       return;
     }
@@ -231,6 +247,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
       _submittedInput = input;
       _submittedHasImage = image != null;
       _truncated = false;
+      // The photo is only ever needed for the one call being kicked off
+      // right below (captured above in [image]); once a submission
+      // starts, this screen stops holding onto its bytes at all.
+      _pendingImage = null;
+      _imageError = null;
       _pendingSessionId = uid == null
           ? null
           : ref.read(firestoreServiceProvider).newCoachSessionId(uid);
@@ -279,8 +300,25 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
           onDone: () {
             final full = _responseBuffer.toString();
             setState(() {
+              // A stream that never yields a chunk (for example every
+              // candidate came back blocked, see AiCoachService.streamResponse)
+              // would otherwise leave _isInitializing stuck true forever,
+              // showing "Connecting to Gemini..." with no way out: this is
+              // the normal completion path, not just the
+              // streaming-already-started one.
+              _isInitializing = false;
               _isStreaming = false;
-              _parsed = parseCoachResponse(full);
+              if (full.isEmpty) {
+                // Nothing to parse or show as a response: tell the student
+                // plainly rather than leaving an empty card or a stuck
+                // spinner. _persistSession below already never saves or
+                // charges a session for an empty response.
+                _error =
+                    'I could not produce an answer for that. Please try '
+                    'again or rephrase.';
+              } else {
+                _parsed = parseCoachResponse(full);
+              }
             });
             _persistSession(input, full);
           },
@@ -376,6 +414,57 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     );
   }
 
+  // ─── Photo (Problem Breakdown only) ────────────────────────────────────────
+
+  Future<void> _pickPhoto() async {
+    setState(() {
+      _isPickingImage = true;
+      _imageError = null;
+    });
+    PreparedProblemImage? image;
+    String? error;
+    try {
+      image = await ref.read(problemImagePickerProvider).pickAndPrepare();
+    } on ProblemImageException catch (e) {
+      error = _photoErrorMessage(e.reason);
+      final detail = e.detail;
+      if (detail != null) debugPrint('photo pick failed: $detail');
+    } catch (e) {
+      final detail = e.toString();
+      debugPrint(
+        'photo pick failed: ${e.runtimeType}: '
+        '${detail.substring(0, detail.length < 120 ? detail.length : 120)}',
+      );
+      error = 'Something went wrong with that photo. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _isPickingImage = false;
+      // A null image with no error means the student cancelled the
+      // picker: show nothing, same as before they tapped the button.
+      if (image != null) _pendingImage = image;
+      _imageError = error;
+    });
+  }
+
+  void _removeImage() {
+    setState(() {
+      _pendingImage = null;
+      _imageError = null;
+    });
+  }
+
+  static String _photoErrorMessage(ProblemImageReason reason) {
+    switch (reason) {
+      case ProblemImageReason.tooLarge:
+        return 'That photo is too large. Try a closer photo of just the problem.';
+      case ProblemImageReason.unreadable:
+        return 'I could not open that file. Please choose a JPEG or PNG photo.';
+      case ProblemImageReason.tooSmall:
+        return 'That photo is too small to read. Try a closer, larger photo.';
+    }
+  }
+
   static String _friendlyError(Object e) {
     final msg = e.toString();
     if (msg.contains('permission') || msg.contains('403')) {
@@ -385,6 +474,8 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
     if (msg.contains('network') || msg.contains('SocketException')) {
       return 'Network error. Check your internet connection and try again.';
     }
+    final truncated = msg.length < 120 ? msg : msg.substring(0, 120);
+    debugPrint('coach stream failed: ${e.runtimeType}: $truncated');
     return 'Something went wrong. Please try again.';
   }
 
@@ -460,7 +551,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                   // Mode selector
                   _ModeSelector(
                     selected: _mode,
-                    enabled: !busy && !isGated,
+                    enabled: !busy && !isGated && !_isPickingImage,
                     onSelect: (m) => setState(() {
                       _mode = m;
                       _streamedText = '';
@@ -468,6 +559,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                       _error = null;
                       _saved = false;
                       _parsed = null;
+                      // A picked photo only ever makes sense for Problem
+                      // Breakdown: dropped on every mode switch, including
+                      // a no-op tap on the already-selected mode.
+                      _pendingImage = null;
+                      _imageError = null;
                     }),
                   ),
                   const SizedBox(height: 20),
@@ -485,6 +581,17 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                       mode: _mode,
                       enabled: !busy,
                     ),
+                    if (_mode == CoachMode.problem) ...[
+                      const SizedBox(height: 10),
+                      _PhotoSection(
+                        enabled: !busy,
+                        isPicking: _isPickingImage,
+                        image: _pendingImage,
+                        error: _imageError,
+                        onPick: _pickPhoto,
+                        onRemove: _removeImage,
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     const _SafetyNote(),
                     const SizedBox(height: 16),
@@ -493,6 +600,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
                     _SubmitButton(
                       isInitializing: _isInitializing,
                       isStreaming: _isStreaming,
+                      disabled: _isPickingImage,
                       mode: _mode,
                       onSubmit: _submit,
                       onStop: _stop,
@@ -701,12 +809,16 @@ class _ModeButton extends StatelessWidget {
                 color: _active ? _accent : AppColors.textMuted,
               ),
               const SizedBox(width: 7),
-              Text(
-                label,
-                style: TextStyle(
-                  color: _active ? _accent : AppColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: _active ? FontWeight.w600 : FontWeight.w400,
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: _active ? _accent : AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: _active ? FontWeight.w600 : FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -815,11 +927,272 @@ class _SafetyNote extends StatelessWidget {
   }
 }
 
+// ─── Photo picker (Problem Breakdown only) ─────────────────────────────────────
+
+/// Shown only while [_AICoachScreenState]'s mode is Problem Breakdown.
+/// Exactly one of the "Add a photo" button, a "Reading your photo..." row,
+/// or the preview card is visible at a time, followed by an inline error
+/// (if the last pick attempt failed) and the always-visible privacy
+/// notice.
+class _PhotoSection extends StatelessWidget {
+  final bool enabled;
+  final bool isPicking;
+  final PreparedProblemImage? image;
+  final String? error;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  const _PhotoSection({
+    required this.enabled,
+    required this.isPicking,
+    required this.image,
+    required this.error,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isPicking)
+          const _PhotoReadingRow()
+        else if (image != null)
+          _PhotoPreviewCard(image: image!, enabled: enabled, onRemove: onRemove)
+        else
+          _AddPhotoButton(enabled: enabled, onTap: onPick),
+        if (error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            error!,
+            style: TextStyle(
+              color: AppColors.rose,
+              fontSize: 11.5,
+              height: 1.4,
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        const _PhotoPrivacyNotice(),
+      ],
+    );
+  }
+}
+
+class _AddPhotoButton extends StatelessWidget {
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _AddPhotoButton({required this.enabled, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Add a photo of the problem',
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: 'Add a photo of the problem',
+        child: ClickableCursor(
+          child: GestureDetector(
+            onTap: enabled ? onTap : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_a_photo_rounded,
+                    size: 15,
+                    color: enabled ? AppColors.teal : AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    'Add a photo',
+                    style: TextStyle(
+                      color: enabled
+                          ? AppColors.textSecondary
+                          : AppColors.textMuted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoReadingRow extends StatelessWidget {
+  const _PhotoReadingRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Reading your photo',
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Reading your photo...',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoPreviewCard extends StatelessWidget {
+  final PreparedProblemImage image;
+  final bool enabled;
+  final VoidCallback onRemove;
+
+  const _PhotoPreviewCard({
+    required this.image,
+    required this.enabled,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Photo ready',
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(
+                  image.bytes,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Photo ready',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Tooltip(
+              message: 'Remove photo',
+              child: Semantics(
+                button: true,
+                enabled: enabled,
+                label: 'Remove photo',
+                child: ClickableCursor(
+                  child: GestureDetector(
+                    onTap: enabled ? onRemove : null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: enabled ? AppColors.textMuted : AppColors.border,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Photo privacy notice ───────────────────────────────────────────────────
+
+class _PhotoPrivacyNotice extends StatelessWidget {
+  const _PhotoPrivacyNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 12,
+            color: AppColors.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Photograph only the problem itself. Leave out faces, names, '
+              'student IDs and any other personal information. The photo is '
+              'not saved, but it is sent to Google to be read.',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 10.5,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ─── Submit / Stop button ─────────────────────────────────────────────────────
 
 class _SubmitButton extends StatelessWidget {
   final bool isInitializing;
   final bool isStreaming;
+  // True while a photo is still being picked/prepared: blocks a
+  // submission without otherwise changing the button's busy/streaming
+  // look, since picking is not itself "initializing" or "streaming".
+  final bool disabled;
   final CoachMode mode;
   final VoidCallback onSubmit;
   final VoidCallback onStop;
@@ -827,6 +1200,7 @@ class _SubmitButton extends StatelessWidget {
   const _SubmitButton({
     required this.isInitializing,
     required this.isStreaming,
+    this.disabled = false,
     required this.mode,
     required this.onSubmit,
     required this.onStop,
@@ -838,7 +1212,9 @@ class _SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClickableCursor(
       child: GestureDetector(
-        onTap: _busy ? (_isStreaming ? onStop : null) : onSubmit,
+        onTap: _busy
+            ? (_isStreaming ? onStop : null)
+            : (disabled ? null : onSubmit),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 52,

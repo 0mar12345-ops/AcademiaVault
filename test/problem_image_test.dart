@@ -63,6 +63,46 @@ Uint8List _pngHeaderOnly(int width, int height) {
   return out.toBytes();
 }
 
+/// An RGBA PNG resembling a browser screenshot: partially transparent, with
+/// a block of high-contrast "text" on an otherwise solid background, the
+/// shape canvas.toBlob() in image_picker_for_web's resize path tends to
+/// produce from a picked screenshot.
+Uint8List _screenshotLikePng(int width, int height) {
+  final image = img.Image(width: width, height: height, numChannels: 4);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final alpha = y < height ~/ 2 ? 255 : 180;
+      image.setPixelRgba(x, y, 245, 245, 245, alpha);
+    }
+  }
+  for (var y = 100; y < 140; y++) {
+    for (var x = 50; x < 600; x += 3) {
+      image.setPixelRgba(x, y, 20, 20, 20, 255);
+    }
+  }
+  return img.encodePng(image);
+}
+
+/// A small indexed/palette PNG, the kind some screenshot and icon tools
+/// export instead of full RGB(A).
+Uint8List _palettePng(int width, int height) {
+  final image = img.Image(
+    width: width,
+    height: height,
+    numChannels: 3,
+    withPalette: true,
+  );
+  final palette = image.palette!;
+  palette.setRgb(0, 255, 255, 255);
+  palette.setRgb(1, 10, 10, 10);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      image.setPixelIndex(x, y, (x + y) % 2 == 0 ? 0 : 1);
+    }
+  }
+  return img.encodePng(image);
+}
+
 Uint8List _noisyJpeg(int width, int height, {required int quality}) {
   final random = Random(7);
   final image = img.Image(width: width, height: height);
@@ -187,6 +227,60 @@ void main() {
       },
     );
 
+    test(
+      'an RGBA screenshot-like PNG with transparency prepares successfully '
+      'as a JPEG at most 1600 px on its longest edge',
+      () async {
+        final input = _screenshotLikePng(1700, 900);
+        final result = await prepareProblemImage(input);
+        expect(result.mimeType, 'image/jpeg');
+        expect(result.bytes[0], 0xFF);
+        expect(result.bytes[1], 0xD8);
+        final longestEdge = result.width > result.height
+            ? result.width
+            : result.height;
+        expect(longestEdge, lessThanOrEqualTo(1600));
+      },
+    );
+
+    test(
+      'a small indexed/palette PNG prepares successfully as a JPEG',
+      () async {
+        final input = _palettePng(120, 80);
+        final result = await prepareProblemImage(input);
+        expect(result.mimeType, 'image/jpeg');
+        expect(result.bytes[0], 0xFF);
+        expect(result.bytes[1], 0xD8);
+        final longestEdge = result.width > result.height
+            ? result.width
+            : result.height;
+        expect(longestEdge, lessThanOrEqualTo(1600));
+      },
+    );
+
+    test(
+      'a forced internal failure (an extreme aspect ratio that collapses '
+      'to a zero-width resize) is reported as unreadable with a non-empty '
+      'detail',
+      () async {
+        // 1 x 100000 downscales to a 1600 px longest edge on height,
+        // leaving a width that rounds to 0: img.encodeJpg then throws
+        // ImageException("Cannot encode an empty image"), which exercises
+        // prepareProblemImage's catch-all rather than one of its own
+        // explicit throws.
+        final input = _solidJpeg(1, 100000);
+        await expectLater(
+          prepareProblemImage(input),
+          throwsA(
+            isA<ProblemImageException>()
+                .having((e) => e.reason, 'reason', ProblemImageReason.unreadable)
+                .having((e) => e.detail, 'detail', isNotNull)
+                .having((e) => e.detail, 'detail', isNotEmpty),
+          ),
+        );
+      },
+    );
+
     test('input over 20 MB throws tooLarge', () async {
       final tooBig = Uint8List(20 * 1024 * 1024 + 1);
       await expectLater(
@@ -203,6 +297,36 @@ void main() {
   });
 
   group('ProblemImagePicker', () {
+    test(
+      'passes resize parameters to the picker on non-web platforms',
+      () async {
+        // kIsWeb is a compile-time constant that is false in VM tests and
+        // cannot be overridden here, so the kIsWeb-true branch (no resize
+        // parameters) cannot be exercised from this test file; it can only
+        // be verified by running on an actual web target.
+        double? capturedMaxWidth;
+        double? capturedMaxHeight;
+        int? capturedImageQuality;
+        final picker = ProblemImagePicker(
+          pick: ({
+            required ImageSource source,
+            double? maxWidth,
+            double? maxHeight,
+            int? imageQuality,
+          }) async {
+            capturedMaxWidth = maxWidth;
+            capturedMaxHeight = maxHeight;
+            capturedImageQuality = imageQuality;
+            return null;
+          },
+        );
+        await picker.pickAndPrepare();
+        expect(capturedMaxWidth, 1600);
+        expect(capturedMaxHeight, 1600);
+        expect(capturedImageQuality, 80);
+      },
+    );
+
     test('returns null when the user cancels the picker', () async {
       final picker = ProblemImagePicker(
         pick: ({
@@ -214,6 +338,63 @@ void main() {
       );
       final result = await picker.pickAndPrepare();
       expect(result, isNull);
+    });
+
+    test('a pick failure is reported as unreadable with a "pick: " detail', () async {
+      final picker = ProblemImagePicker(
+        pick: ({
+          required ImageSource source,
+          double? maxWidth,
+          double? maxHeight,
+          int? imageQuality,
+        }) async => throw StateError('platform channel unavailable'),
+      );
+      await expectLater(
+        picker.pickAndPrepare(),
+        throwsA(
+          isA<ProblemImageException>()
+              .having((e) => e.reason, 'reason', ProblemImageReason.unreadable)
+              .having(
+                (e) => e.detail,
+                'detail',
+                startsWith('pick: '),
+              ),
+        ),
+      );
+    });
+
+    test('a readAsBytes failure is reported as unreadable with a "read: " detail', () async {
+      final picker = ProblemImagePicker(
+        pick: ({
+          required ImageSource source,
+          double? maxWidth,
+          double? maxHeight,
+          int? imageQuality,
+        }) async => XFile(
+          'Z:/this/path/does/not/exist/photo.jpg',
+          mimeType: 'image/jpeg',
+        ),
+      );
+      await expectLater(
+        picker.pickAndPrepare(),
+        throwsA(
+          isA<ProblemImageException>()
+              .having((e) => e.reason, 'reason', ProblemImageReason.unreadable)
+              .having(
+                (e) => e.detail,
+                'detail',
+                startsWith('read: '),
+              ),
+        ),
+      );
+    });
+  });
+
+  group('describeError', () {
+    test('includes the runtimeType and the message, truncated to 120 chars', () {
+      final description = describeError(StateError('x' * 200));
+      expect(description, startsWith('StateError: '));
+      expect(description.length, lessThanOrEqualTo(120 + 'StateError: '.length));
     });
   });
 }

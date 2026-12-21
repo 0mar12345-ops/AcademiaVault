@@ -194,7 +194,7 @@ class PrivacyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _LegalPage(
       title: 'Privacy Policy',
-      lastUpdated: 'June 2026',
+      lastUpdated: '21 December 2026',
       sections: [
         _Section(
           title: '1. Who We Are',
@@ -219,6 +219,11 @@ class PrivacyScreen extends StatelessWidget {
               'roles, and academic records you add to your Vault\n'
               '• Coaching session content - messages and queries you send to '
               'the Academic Coach, and the responses generated\n'
+              '• Photos of problems - if you choose to photograph a problem '
+              'for the Academic Coach, the photo is resized on your device '
+              'and sent to Google Gemini so it can read the problem. We do '
+              'not save the photo. We save only the text the Coach reads '
+              'from it, which appears in your coaching history\n'
               '• Usage data - basic information about how you use the '
               'platform, such as which features you access and when\n\n'
               'We do not collect financial information. We do not collect '
@@ -329,8 +334,9 @@ class PrivacyScreen extends StatelessWidget {
               '• Google Firebase (authentication, database) - governed by '
               'Google\'s Terms of Service and Privacy Policy\n'
               '• Google Gemini (coaching and analysis features) - your '
-              'inputs are processed by Google\'s AI systems in accordance '
-              'with Google\'s terms for AI products\n\n'
+              'inputs, including any photo you choose to send, are '
+              'processed by Google\'s AI systems in accordance with '
+              'Google\'s terms for AI products\n\n'
               'We do not use third-party advertising networks, social media '
               'trackers, or general-purpose analytics platforms.',
         ),
@@ -341,7 +347,9 @@ class PrivacyScreen extends StatelessWidget {
               'active. If you request deletion, we will remove your personal '
               'data within 30 days. Anonymised aggregate data, data that '
               'cannot be traced back to you, may be retained indefinitely '
-              'to support platform improvements.',
+              'to support platform improvements. Photos you send to the '
+              'Coach are not kept by us, so deleting your coaching history '
+              'or account removes everything we hold from them.',
         ),
         _Section(
           title: '11. Children\'s Privacy',
