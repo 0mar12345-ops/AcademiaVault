@@ -10,12 +10,28 @@ import '../../providers/providers.dart';
 import '../../services/firestore_service.dart';
 import '../../services/gamification_service.dart';
 import '../../utils/coach_response_parser.dart';
+import '../../utils/problem_image.dart';
 import '../../utils/usage_limits.dart';
 import '../../widgets/coach_cards.dart';
 import '../../widgets/gamification_sync.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/quick_check_card.dart' show shouldAwardQuizAnswerXp;
 import '../../widgets/waitlist_dialog.dart';
+
+/// What [CoachSession.input] should store for a submission, given the text
+/// the student typed and whether a problem photo was attached. A photo's
+/// bytes never reach [CoachSession] (see [AiCoachService.streamResponse]),
+/// so a photo submission is stored as the placeholder "Photo problem",
+/// plus the typed note after a colon if the student also wrote one.
+/// A text-only submission is stored exactly as typed, unchanged.
+String buildCoachSessionInput({
+  required String typedInput,
+  required bool hasImage,
+}) {
+  if (!hasImage) return typedInput;
+  final note = typedInput.trim();
+  return note.isEmpty ? 'Photo problem' : 'Photo problem: $note';
+}
 
 /// Handles one Quick check tap for [sessionId]: persists the chosen answer
 /// first (so the one-attempt rule survives a reload or a history tile
@@ -159,6 +175,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   // The original problem text for the live answer, so a "I still don't get
   // it" request can send it along with the one step being re-explained.
   String _submittedInput = '';
+  // Whether the current/last submission included a problem photo, so
+  // _persistSession can store the "Photo problem" placeholder (see
+  // buildCoachSessionInput) instead of the raw typed text, without any
+  // image-picking UI needing to exist yet.
+  bool _submittedHasImage = false;
   // Set only for Problem Breakdown when the stream's final finish reason
   // was maxTokens, so the response area can show a calm "cut short" notice
   // under the otherwise fully-visible partial answer. Never set for Essay
@@ -178,7 +199,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
 
   // ─── Submit ───────────────────────────────────────────────────────────────
 
-  Future<void> _submit() async {
+  // [image] is always null today: no screen or button yet builds a
+  // PreparedProblemImage to pass in. The parameter exists so the AI service
+  // layer and persistence logic are already correct for the day a photo
+  // picker is wired in, without changing any behaviour here now.
+  Future<void> _submit({PreparedProblemImage? image}) async {
     if (_isInitializing || _isStreaming) return; // guard double taps
 
     final input = _inputController.text.trim();
@@ -204,6 +229,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
       _liveQuizAnswers.clear();
       _liveAwardedIndexes.clear();
       _submittedInput = input;
+      _submittedHasImage = image != null;
       _truncated = false;
       _pendingSessionId = uid == null
           ? null
@@ -228,6 +254,7 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
           _mode,
           input,
           configLimits: ref.read(limitsConfigProvider).valueOrNull,
+          image: image,
           onFinishReason: (reason) {
             if (_mode == CoachMode.problem &&
                 reason == FinishReason.maxTokens &&
@@ -295,7 +322,11 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   }
 
   Future<void> _persistSession(String input, String response) async {
-    if (response.isEmpty) return;
+    // An unreadable-photo response is shown as a notice (see
+    // _UnreadableNotice) but is never saved, never counted as a used
+    // session, and never awarded XP: the student gets nothing useful back,
+    // so none of that should be spent on it.
+    if (response.isEmpty || isUnreadableResponse(response)) return;
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     final sessionId =
@@ -309,7 +340,10 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
             sessionId,
             CoachSession(
               mode: _mode,
-              input: input,
+              input: buildCoachSessionInput(
+                typedInput: input,
+                hasImage: _submittedHasImage,
+              ),
               response: response,
               timestamp: DateTime.now(),
             ),
@@ -1074,6 +1108,10 @@ class AICoachResponseArea extends ConsumerWidget {
     // validated markdown only takes over once the stream has ended.
     final bool done = !isStreaming && parsed != null;
 
+    if (done && parsed!.unreadableReason != null) {
+      return _UnreadableNotice(reason: parsed!.unreadableReason!);
+    }
+
     if (done && parsed!.breakdown != null) {
       final stepHelpPaid =
           ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
@@ -1129,6 +1167,48 @@ class AICoachResponseArea extends ConsumerWidget {
         html: false,
         isStreaming: isStreaming,
         style: _answerStyle.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+  }
+}
+
+/// Shown in place of the whole answer when a submitted photo could not be
+/// read (the model's response started with "UNREADABLE:"). Uses the same
+/// calm notice style as [_TruncatedNotice]: this is the model telling the
+/// student what to fix, not an error from the app.
+class _UnreadableNotice extends StatelessWidget {
+  final String reason;
+  const _UnreadableNotice({required this.reason});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withAlpha(16),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.gold.withAlpha(60)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.photo_camera_back_rounded,
+            size: 14,
+            color: AppColors.gold,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              reason,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

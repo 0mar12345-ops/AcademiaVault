@@ -13,6 +13,56 @@ Uint8List _solidJpeg(int width, int height, {int quality = 90}) {
   return img.encodeJpg(image, quality: quality);
 }
 
+int _crc32(List<int> bytes) {
+  const poly = 0xEDB88320;
+  var crc = 0xFFFFFFFF;
+  for (final byte in bytes) {
+    crc ^= byte;
+    for (var i = 0; i < 8; i++) {
+      crc = (crc & 1) != 0 ? (crc >> 1) ^ poly : crc >> 1;
+    }
+  }
+  return crc ^ 0xFFFFFFFF;
+}
+
+void _writeUint32(BytesBuilder out, int value) {
+  out.add([
+    (value >> 24) & 0xFF,
+    (value >> 16) & 0xFF,
+    (value >> 8) & 0xFF,
+    value & 0xFF,
+  ]);
+}
+
+/// Builds the smallest possible PNG that still truthfully declares
+/// [width] x [height]: just the signature, a valid IHDR chunk (with a
+/// correct CRC), and an IEND chunk, no IDAT at all. The PNG decoder's
+/// header-only `startDecode` returns as soon as it sees IEND, without
+/// ever needing real pixel data, so this is enough to test the
+/// before-a-full-decode pixel-count guard without actually allocating or
+/// encoding tens of millions of pixels.
+Uint8List _pngHeaderOnly(int width, int height) {
+  final out = BytesBuilder();
+  out.add(const [137, 80, 78, 71, 13, 10, 26, 10]);
+
+  final ihdrData = BytesBuilder();
+  _writeUint32(ihdrData, width);
+  _writeUint32(ihdrData, height);
+  ihdrData.add([8, 2, 0, 0, 0]); // 8-bit depth, RGB, default compression/filter/interlace
+  final ihdrTypeAndData = BytesBuilder()
+    ..add('IHDR'.codeUnits)
+    ..add(ihdrData.toBytes());
+  _writeUint32(out, 13);
+  out.add(ihdrTypeAndData.toBytes());
+  _writeUint32(out, _crc32(ihdrTypeAndData.toBytes()));
+
+  _writeUint32(out, 0);
+  out.add('IEND'.codeUnits);
+  _writeUint32(out, _crc32('IEND'.codeUnits));
+
+  return out.toBytes();
+}
+
 Uint8List _noisyJpeg(int width, int height, {required int quality}) {
   final random = Random(7);
   final image = img.Image(width: width, height: height);
@@ -119,6 +169,23 @@ void main() {
         ),
       );
     });
+
+    test(
+      'an image declaring over 40 megapixels throws tooLarge before a full decode',
+      () async {
+        final hugeHeader = _pngHeaderOnly(8000, 6000); // 48,000,000 px
+        await expectLater(
+          prepareProblemImage(hugeHeader),
+          throwsA(
+            isA<ProblemImageException>().having(
+              (e) => e.reason,
+              'reason',
+              ProblemImageReason.tooLarge,
+            ),
+          ),
+        );
+      },
+    );
 
     test('input over 20 MB throws tooLarge', () async {
       final tooBig = Uint8List(20 * 1024 * 1024 + 1);

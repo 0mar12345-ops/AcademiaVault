@@ -56,12 +56,19 @@ class ProblemBreakdown {
   /// as no step number at all.
   final VisualSpec? visual;
 
+  /// The model's transcription of a submitted photo, from a leading
+  /// "I read the problem as: ..." line (see [extractReadAsLine]), or null
+  /// for a text-only submission that never had one. Shown as its own
+  /// small card above Key idea, never mixed into [keyIdea] itself.
+  final String? readAs;
+
   const ProblemBreakdown({
     required this.keyIdea,
     required this.steps,
     required this.result,
     required this.summary,
     this.visual,
+    this.readAs,
   });
 }
 
@@ -309,10 +316,18 @@ class CoachParsedResponse {
   /// never do, so this is always null for that mode).
   final ProblemBreakdown? breakdown;
 
+  /// The friendly sentence from a response that started with
+  /// "UNREADABLE:" (see [_unreadablePrefix]), telling the student what to
+  /// fix about a submitted photo. Non-null only for that case: no other
+  /// field is populated for an unreadable response, since the model is
+  /// never asked to produce a normal structure alongside it.
+  final String? unreadableReason;
+
   const CoachParsedResponse({
     required this.displayMarkdown,
     this.quickCheck,
     this.breakdown,
+    this.unreadableReason,
   });
 }
 
@@ -333,6 +348,42 @@ String stripOpenMilestoneFence(String text) {
   return text.substring(0, idx).trimRight();
 }
 
+const String _unreadablePrefix = 'UNREADABLE:';
+const String readAsPrefix = 'I read the problem as:';
+
+/// Whether [fullText] is an "unreadable photo" response (see
+/// [parseCoachResponse]'s [CoachParsedResponse.unreadableReason]). Exposed
+/// as its own pure function so a caller can decide not to persist, charge,
+/// or award XP for such a response without first building a full
+/// [CoachParsedResponse].
+bool isUnreadableResponse(String fullText) =>
+    fullText.trim().startsWith(_unreadablePrefix);
+
+/// Splits a leading "I read the problem as: ..." line (present only when
+/// a Problem Breakdown call included a photo, see [readAsPrefix]) off the
+/// front of [text]. Returns the transcription (trimmed, never including
+/// the prefix) and whatever text remains after it.
+///
+/// If the line has started but has no terminating newline yet, this is a
+/// half-streamed answer: both [readAs] and [remaining] come back empty,
+/// so a partial transcription is never shown as if it were finished and
+/// never leaks raw, unprocessed text into whatever renders [remaining].
+/// If [text] does not start with the prefix at all, [readAs] is null and
+/// [remaining] is [text] unchanged.
+({String? readAs, String remaining}) extractReadAsLine(String text) {
+  final trimmed = text.trimLeft();
+  if (!trimmed.startsWith(readAsPrefix)) {
+    return (readAs: null, remaining: text);
+  }
+  final newlineIndex = trimmed.indexOf('\n');
+  if (newlineIndex == -1) {
+    return (readAs: null, remaining: '');
+  }
+  final readAs = trimmed.substring(readAsPrefix.length, newlineIndex).trim();
+  final remaining = trimmed.substring(newlineIndex + 1);
+  return (readAs: readAs, remaining: remaining);
+}
+
 /// Parses a finished coach answer. Only call this once streaming has
 /// ended; partial JSON produced mid-stream is never valid to parse.
 ///
@@ -343,19 +394,39 @@ String stripOpenMilestoneFence(String text) {
 /// (for example by a token limit) is handled the same way: the dangling
 /// fence text is stripped from what is shown, and the explanation above
 /// it still displays normally.
+///
+/// A response starting with "UNREADABLE:" (only possible when a photo
+/// was submitted) short-circuits all of this: [CoachParsedResponse]
+/// comes back with only [CoachParsedResponse.unreadableReason] set, no
+/// breakdown, no quick check.
 CoachParsedResponse parseCoachResponse(String fullText) {
-  final match = _quickCheckFence.firstMatch(fullText);
+  final trimmedFullText = fullText.trim();
+  if (isUnreadableResponse(trimmedFullText)) {
+    final reason = trimmedFullText.substring(_unreadablePrefix.length).trim();
+    return CoachParsedResponse(
+      displayMarkdown: reason,
+      unreadableReason: reason.isEmpty
+          ? 'The photo could not be read.'
+          : reason,
+    );
+  }
+
+  final extractedReadAs = extractReadAsLine(fullText);
+  final afterReadAs = extractedReadAs.remaining;
+
+  final match = _quickCheckFence.firstMatch(afterReadAs);
 
   if (match == null) {
     // No complete fence. Still strip any dangling, unclosed fence marker
     // (a truncated answer) so broken fence syntax never reaches the UI.
     return CoachParsedResponse(
-      displayMarkdown: stripOpenMilestoneFence(fullText).trim(),
+      displayMarkdown: stripOpenMilestoneFence(afterReadAs).trim(),
     );
   }
 
   final afterQuickCheck =
-      fullText.substring(0, match.start) + fullText.substring(match.end);
+      afterReadAs.substring(0, match.start) +
+      afterReadAs.substring(match.end);
 
   QuickCheckSet? quickCheck;
   try {
@@ -396,7 +467,11 @@ CoachParsedResponse parseCoachResponse(String fullText) {
   return CoachParsedResponse(
     displayMarkdown: displayMarkdown,
     quickCheck: quickCheck,
-    breakdown: parseProblemBreakdown(displayMarkdown, visual: visual),
+    breakdown: parseProblemBreakdown(
+      displayMarkdown,
+      visual: visual,
+      readAs: extractedReadAs.readAs,
+    ),
   );
 }
 
@@ -435,6 +510,7 @@ final RegExp _stepHeadingPattern = RegExp(
 ProblemBreakdown? parseProblemBreakdown(
   String displayMarkdown, {
   VisualSpec? visual,
+  String? readAs,
 }) {
   final matches = _headingPattern.allMatches(displayMarkdown).toList();
   if (matches.isEmpty) return null;
@@ -483,6 +559,7 @@ ProblemBreakdown? parseProblemBreakdown(
     result: result,
     summary: summary,
     visual: visual,
+    readAs: readAs,
   );
 }
 

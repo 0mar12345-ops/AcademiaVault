@@ -309,6 +309,115 @@ Recap.
     );
   });
 
+  group('extractReadAsLine', () {
+    test('splits a complete leading line off and trims it', () {
+      const text = r'I read the problem as: Solve $2x + 3 = 7$ for x.'
+          '\n### Key idea\nIdea.\n';
+      final result = extractReadAsLine(text);
+      expect(result.readAs, r'Solve $2x + 3 = 7$ for x.');
+      expect(result.remaining, '### Key idea\nIdea.\n');
+    });
+
+    test('text with no such line is returned unchanged', () {
+      const text = '### Key idea\nIdea.\n';
+      final result = extractReadAsLine(text);
+      expect(result.readAs, isNull);
+      expect(result.remaining, text);
+    });
+
+    test(
+      'a half-streamed line with no terminating newline yet hides '
+      'everything rather than showing raw text',
+      () {
+        const text = r'I read the problem as: Solve $2x';
+        final result = extractReadAsLine(text);
+        expect(result.readAs, isNull);
+        expect(result.remaining, '');
+      },
+    );
+  });
+
+  group('isUnreadableResponse', () {
+    test('a response starting with UNREADABLE: is detected', () {
+      expect(
+        isUnreadableResponse('UNREADABLE: The photo is too blurry to read.'),
+        isTrue,
+      );
+    });
+
+    test('leading whitespace before UNREADABLE: is still detected', () {
+      expect(
+        isUnreadableResponse('  UNREADABLE: Please retake the photo.'),
+        isTrue,
+      );
+    });
+
+    test('a normal response is not detected as unreadable', () {
+      expect(isUnreadableResponse('### Key idea\nIdea.\n'), isFalse);
+    });
+  });
+
+  group('parseCoachResponse with a photo submission', () {
+    const quickCheckFence =
+        '```milestone-quickcheck\n'
+        '{"questions": [{"question": "Q", "choices": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "E"}]}\n'
+        '```\n';
+
+    test('extracts readAs into the breakdown and parses the rest normally', () {
+      final text = r'''
+I read the problem as: Solve $2x + 3 = 7$ for x.
+### Key idea
+Isolate x by undoing each operation.
+
+### Step 1: Subtract 3
+$2x = 4$
+
+### Result
+$x = 2$
+
+### Summary
+Undo addition, then multiplication.
+''' '\n$quickCheckFence';
+      final result = parseCoachResponse(text);
+      expect(result.unreadableReason, isNull);
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.readAs, r'Solve $2x + 3 = 7$ for x.');
+      expect(result.breakdown!.keyIdea, contains('undoing each operation'));
+      expect(result.breakdown!.steps.single.title, 'Subtract 3');
+      expect(result.displayMarkdown, isNot(contains('I read the problem as')));
+    });
+
+    test('an UNREADABLE response exposes the reason and no breakdown', () {
+      const text = 'UNREADABLE: The photo is too blurry to read.';
+      final result = parseCoachResponse(text);
+      expect(result.unreadableReason, 'The photo is too blurry to read.');
+      expect(result.breakdown, isNull);
+      expect(result.quickCheck, isNull);
+    });
+
+    test('a text-only response (no readAs line) leaves readAs null', () {
+      final text =
+          '''
+### Key idea
+Idea.
+
+### Step 1: Only step
+Body.
+
+### Result
+Done.
+
+### Summary
+Recap.
+'''
+          '\n$quickCheckFence';
+      final result = parseCoachResponse(text);
+      expect(result.unreadableReason, isNull);
+      expect(result.breakdown, isNotNull);
+      expect(result.breakdown!.readAs, isNull);
+    });
+  });
+
   group('stripStrayDollarSigns', () {
     test('a title with no dollar signs is unchanged', () {
       expect(stripStrayDollarSigns('Subtract 4 from both sides'), 'Subtract 4 from both sides');

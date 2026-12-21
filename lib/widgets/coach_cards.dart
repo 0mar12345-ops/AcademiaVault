@@ -76,6 +76,63 @@ Widget _cardHeader(
   ],
 );
 
+// ─── What I read card ─────────────────────────────────────────────────────
+
+/// Shown above Key idea only when the answer came from a submitted photo
+/// (see [ProblemBreakdown.readAs]). Deliberately plain and calm: neutral
+/// surface/border/text tokens already used elsewhere, no new accent
+/// colour, since this is a quiet confirmation of what was read rather
+/// than one of the coloured Key idea / Steps / Result / Quick check
+/// sections.
+class ReadAsCard extends StatelessWidget {
+  final String text;
+  const ReadAsCard({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.photo_camera_rounded,
+                size: 15,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'What I read',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _cardMarkdown(
+            text,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ─── Key idea card ────────────────────────────────────────────────────────
 
 class KeyIdeaCard extends StatelessWidget {
@@ -508,6 +565,10 @@ class _ProblemBreakdownViewState extends State<ProblemBreakdownView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (b.readAs != null) ...[
+          ReadAsCard(text: b.readAs!),
+          const SizedBox(height: 14),
+        ],
         KeyIdeaCard(text: b.keyIdea),
         const SizedBox(height: 14),
         StepsCard(

@@ -7,6 +7,7 @@ const int _maxOutputBytes = 2 * 1024 * 1024;
 const int _targetLongestEdge = 1600;
 const int _fallbackLongestEdge = 1280;
 const int _minLongestEdge = 100;
+const int _maxPixelsBeforeDecode = 40 * 1000 * 1000;
 const List<int> _qualityLadder = [80, 70, 60, 50];
 const int _fallbackQuality = 50;
 
@@ -72,6 +73,8 @@ Future<PreparedProblemImage> prepareProblemImage(Uint8List input) async {
       'The image is larger than 20 MB.',
     );
   }
+
+  _rejectIfTooManyPixels(input);
 
   final decoded = img.decodeImage(input);
   if (decoded == null) {
@@ -143,6 +146,30 @@ img.Image _resizeToLongestEdge(img.Image source, int maxEdge) {
           height: maxEdge,
           interpolation: img.Interpolation.average,
         );
+}
+
+/// Reads just the image header (via [img.findDecoderForData] and
+/// [img.Decoder.startDecode], which parse dimensions without inflating any
+/// pixel data) and throws [ProblemImageReason.tooLarge] if its declared
+/// width times height is over 40 megapixels, before [img.decodeImage] ever
+/// does a full decode. If the header cannot be read this way for any
+/// reason, this simply does nothing: the full decode below still runs and
+/// surfaces whatever the real problem is (for example
+/// [ProblemImageReason.unreadable]).
+void _rejectIfTooManyPixels(Uint8List input) {
+  img.DecodeInfo? info;
+  try {
+    info = img.findDecoderForData(input)?.startDecode(input);
+  } catch (_) {
+    return;
+  }
+  if (info == null) return;
+  if (info.width * info.height > _maxPixelsBeforeDecode) {
+    throw const ProblemImageException(
+      ProblemImageReason.tooLarge,
+      'The image is too large to process (over 40 megapixels).',
+    );
+  }
 }
 
 /// Clears every EXIF tag (including GPS, which the `image` package nests
