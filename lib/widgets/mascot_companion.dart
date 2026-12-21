@@ -9,8 +9,21 @@ import '../core/router.dart';
 import '../core/theme.dart';
 import '../providers/providers.dart';
 import '../views/dashboard/dashboard_screen.dart' show openSettingsSheet;
+import '../views/shell/app_shell.dart' show narrowBottomBarHeight;
 import 'glass_card.dart';
 import 'guided_tour.dart';
+
+// Shell routes that render the narrow bottom bar (app_shell.dart's
+// _BottomBar) and are not already excluded above by the "/coach" check.
+// On narrow screens the mascot would otherwise sit on bottom:20, right on
+// top of the bar's tabs.
+const _narrowBottomBarRoutes = [
+  '/dashboard',
+  '/strategy',
+  '/matchmaker',
+  '/scholarships',
+  '/syndicates',
+];
 
 /// Visual treatment for a [MascotAction] button.
 enum MascotActionStyle { primary, outline, text }
@@ -331,7 +344,7 @@ class _MascotCompanionState extends ConsumerState<MascotCompanion>
       builder: (context, _) {
         final path = router.routeInformationProvider.value.uri.path;
         if (path.startsWith('/coach')) return const SizedBox.shrink();
-        return _buildMascot(context, isSignedIn, mascotState);
+        return _buildMascot(context, isSignedIn, mascotState, path);
       },
     );
   }
@@ -340,6 +353,7 @@ class _MascotCompanionState extends ConsumerState<MascotCompanion>
     BuildContext context,
     bool isSignedIn,
     MascotMessageState mascotState,
+    String path,
   ) {
     final notifier = ref.read(mascotControllerProvider.notifier);
     final showHelpMenu = _helpMenuOpen && !mascotState.visible;
@@ -349,9 +363,17 @@ class _MascotCompanionState extends ConsumerState<MascotCompanion>
         ? _buildSignedInHelpOptions(notifier)
         : _buildSignedOutHelpOptions(notifier);
 
+    final media = MediaQuery.of(context);
+    final isNarrowShellRoute =
+        media.size.width < 800 &&
+        _narrowBottomBarRoutes.any((p) => path.startsWith(p));
+    final bottomOffset = isNarrowShellRoute
+        ? narrowBottomBarHeight + media.padding.bottom + 16
+        : 20.0;
+
     return Positioned(
       right: 20,
-      bottom: 20,
+      bottom: bottomOffset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,

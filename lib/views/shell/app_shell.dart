@@ -16,6 +16,11 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/guided_tour.dart';
 import '../../widgets/noise_overlay.dart';
 
+/// Height reserved for the narrow-screen bottom bar (padding + icon + label),
+/// used by [MascotCompanion] to lift itself above the bar instead of
+/// overlapping it. Keep in sync with _BottomTab's padding/icon/label sizes.
+const double narrowBottomBarHeight = 60;
+
 GlobalKey? _tourKeyForNavPath(String path) {
   switch (path) {
     case '/strategy':
@@ -110,7 +115,7 @@ class AppShell extends StatelessWidget {
       child: GamificationSync(
         child: width >= 800
             ? _WideShell(activeIndex: activeIndex, location: location)
-            : _NarrowShell(activeIndex: activeIndex),
+            : _NarrowShell(activeIndex: activeIndex, location: location),
       ),
     );
   }
@@ -148,8 +153,9 @@ class _WideShell extends StatelessWidget {
 
 class _NarrowShell extends StatelessWidget {
   final int activeIndex;
+  final String location;
 
-  const _NarrowShell({required this.activeIndex});
+  const _NarrowShell({required this.activeIndex, required this.location});
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +167,7 @@ class _NarrowShell extends StatelessWidget {
           const Positioned.fill(child: NoiseOverlay()),
         ],
       ),
-      bottomNavigationBar: _BottomBar(activeIndex: activeIndex),
+      bottomNavigationBar: NarrowBottomBar(location: location),
     );
   }
 }
@@ -498,13 +504,128 @@ class _UserTile extends ConsumerWidget {
   }
 }
 
-class _BottomBar extends StatelessWidget {
-  final int activeIndex;
+// The narrow bottom bar can't fit all six shell destinations (see
+// narrowBottomBarHeight's doc comment and the "phone navigation" fix this
+// list is part of): it shows these four directly, in this order, plus a
+// fifth "More" tab that opens _moreDestinations in a sheet.
+const _bottomDirectPaths = ['/dashboard', '/strategy', '/coach', '/scholarships'];
 
-  const _BottomBar({required this.activeIndex});
+final _bottomDirectItems = [
+  for (final path in _bottomDirectPaths)
+    _navItems.firstWhere((item) => item.path == path),
+];
+
+/// A destination reachable only through the narrow bar's "More" sheet:
+/// every desktop sidebar item that isn't one of [_bottomDirectItems].
+/// [push] is true for routes outside the shell's IndexedStack (they're
+/// pushed on top rather than switched to in place, same as the desktop
+/// sidebar's matching _SidebarExternalLink).
+class _MoreDestination {
+  final IconData icon;
+  final String label;
+  final String path;
+  final bool push;
+
+  const _MoreDestination({
+    required this.icon,
+    required this.label,
+    required this.path,
+    this.push = false,
+  });
+}
+
+const _moreDestinations = [
+  _MoreDestination(
+    icon: Icons.calendar_today_outlined,
+    label: 'Matchmaker',
+    path: '/matchmaker',
+  ),
+  _MoreDestination(
+    icon: Icons.group_outlined,
+    label: 'Syndicates',
+    path: '/syndicates',
+  ),
+  _MoreDestination(
+    icon: Icons.public_outlined,
+    label: 'University Directory',
+    path: '/universities',
+    push: true,
+  ),
+  _MoreDestination(
+    icon: Icons.quiz_outlined,
+    label: 'Quizzes',
+    path: '/quizzes',
+    push: true,
+  ),
+  _MoreDestination(
+    icon: Icons.menu_book_outlined,
+    label: 'Lessons',
+    path: '/lessons',
+    push: true,
+  ),
+];
+
+/// True when [location] is one of [_moreDestinations], i.e. the narrow
+/// bar's "More" tab should show as selected for it. Exposed (no leading
+/// underscore) so a test can check this pure routing decision directly.
+bool isMoreRoute(String location) =>
+    _moreDestinations.any((d) => location.startsWith(d.path));
+
+/// The narrow-screen bottom bar: five tabs (four direct destinations plus
+/// "More"). Exposed (no leading underscore, unlike the rest of this file's
+/// narrow-shell internals) so a test can pump it directly against a small
+/// GoRouter, without needing AppShell's full IndexedStack of real screens
+/// (which pull in far more Firestore providers than a navigation test
+/// should have to stub).
+class NarrowBottomBar extends StatelessWidget {
+  final String location;
+
+  const NarrowBottomBar({super.key, required this.location});
+
+  void _showMoreSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              for (final destination in _moreDestinations)
+                _MoreSheetRow(
+                  destination: destination,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    if (destination.push) {
+                      context.push(destination.path);
+                    } else {
+                      context.go(destination.path);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final moreSelected = isMoreRoute(location);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -512,61 +633,155 @@ class _BottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(_navItems.length, (index) {
-              final item = _navItems[index];
-              final isActive = index == activeIndex;
-              final tourKey = _tourKeyForNavPath(item.path);
-              final bottomItem = ClickableCursor(
-                child: GestureDetector(
-                  onTap: () => context.go(item.path),
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
+            children: [
+              for (final item in _bottomDirectItems)
+                Expanded(
+                  child: _BottomTab(
+                    icon: item.icon,
+                    activeIcon: item.activeIcon,
+                    label: item.label,
+                    isActive: !moreSelected && location.startsWith(item.path),
+                    tourKey: _tourKeyForNavPath(item.path),
+                    onTap: () => context.go(item.path),
+                  ),
+                ),
+              Expanded(
+                child: _BottomTab(
+                  icon: Icons.more_horiz_rounded,
+                  activeIcon: Icons.more_horiz_rounded,
+                  label: 'More',
+                  isActive: moreSelected,
+                  onTap: () => _showMoreSheet(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomTab extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+  final GlobalKey? tourKey;
+
+  const _BottomTab({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+    this.tourKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Semantics(
+      button: true,
+      selected: isActive,
+      label: label,
+      child: ClickableCursor(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primaryGlow : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isActive ? activeIcon : icon,
+                  size: 21,
+                  color: isActive ? AppColors.primaryLight : AppColors.textMuted,
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                       color: isActive
-                          ? AppColors.primaryGlow
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isActive ? item.activeIcon : item.icon,
-                          size: 22,
-                          color: isActive
-                              ? AppColors.primaryLight
-                              : AppColors.textMuted,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: isActive
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: isActive
-                                ? AppColors.primaryLight
-                                : AppColors.textMuted,
-                          ),
-                        ),
-                      ],
+                          ? AppColors.primaryLight
+                          : AppColors.textMuted,
                     ),
                   ),
                 ),
-              );
-              return tourKey != null
-                  ? KeyedSubtree(key: tourKey, child: bottomItem)
-                  : bottomItem;
-            }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return tourKey != null
+        ? KeyedSubtree(key: tourKey, child: content)
+        : content;
+  }
+}
+
+class _MoreSheetRow extends StatelessWidget {
+  final _MoreDestination destination;
+  final VoidCallback onTap;
+
+  const _MoreSheetRow({required this.destination, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: destination.label,
+      child: ClickableCursor(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  destination.icon,
+                  size: 22,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    destination.label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.textMuted,
+                ),
+              ],
+            ),
           ),
         ),
       ),
