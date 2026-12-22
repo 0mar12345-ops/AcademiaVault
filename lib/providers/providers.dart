@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
@@ -7,6 +8,7 @@ import '../services/storage_service.dart';
 import '../data/competitions_data.dart';
 import '../data/scholarships_data.dart';
 import '../services/ai_coach_service.dart';
+import '../services/clipboard_paste_listener.dart';
 import '../services/firestore_service.dart';
 import '../services/lesson_progress_service.dart';
 import '../services/problem_image_picker.dart';
@@ -35,6 +37,22 @@ final aiCoachServiceProvider = Provider<AiCoachService>(
 /// [ProblemImageException] without touching the real picker or platform.
 final problemImagePickerProvider = Provider<ProblemImagePicker>(
   (_) => ProblemImagePicker(),
+);
+
+/// The registrar function for the Ctrl+V/Cmd+V screenshot paste listener
+/// (see clipboard_paste_listener.dart): a provider, like
+/// [problemImagePickerProvider] above, so a test can override it with a
+/// fake that captures the canHandle/onImage callbacks instead of touching
+/// the real browser paste event (which a VM test can't dispatch anyway,
+/// since the real listener only exists on web).
+typedef PasteImageListenerRegistrar =
+    void Function() Function({
+      required bool Function() canHandle,
+      required void Function(Uint8List bytes) onImage,
+    });
+
+final pasteImageListenerProvider = Provider<PasteImageListenerRegistrar>(
+  (_) => registerPasteImageListener,
 );
 
 final firestoreServiceProvider = Provider<FirestoreService>(

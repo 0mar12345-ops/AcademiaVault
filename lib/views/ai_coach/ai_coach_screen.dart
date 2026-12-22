@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:firebase_ai/firebase_ai.dart' show FinishReason;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -202,9 +203,27 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
   bool _truncated = false;
 
   StreamSubscription<String>? _sub;
+  // Removes the browser "paste" listener registered in initState (web
+  // only; a no-op callback everywhere else — see
+  // clipboard_paste_listener.dart).
+  void Function()? _cancelPasteListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _cancelPasteListener = ref.read(pasteImageListenerProvider)(
+      canHandle: () =>
+          _mode == CoachMode.problem &&
+          !_isInitializing &&
+          !_isStreaming &&
+          !_isPickingImage,
+      onImage: (bytes) => _handlePastedImage(bytes),
+    );
+  }
 
   @override
   void dispose() {
+    _cancelPasteListener?.call();
     _sub?.cancel();
     _pendingImage = null;
     _inputController.dispose();
@@ -442,6 +461,48 @@ class _AICoachScreenState extends ConsumerState<AICoachScreen> {
       _isPickingImage = false;
       // A null image with no error means the student cancelled the
       // picker: show nothing, same as before they tapped the button.
+      if (image != null) _pendingImage = image;
+      _imageError = error;
+    });
+  }
+
+  /// Handles an image pasted with Ctrl+V/Cmd+V (see
+  /// clipboard_paste_listener.dart's canHandle gate, checked again here
+  /// since a little time passes between that synchronous check and these
+  /// bytes finishing their async read off the clipboard). Runs the same
+  /// prepareProblemImage pipeline, with the same state and error handling,
+  /// as [_pickPhoto]: same limits, same calm messages, replaces any photo
+  /// already attached.
+  Future<void> _handlePastedImage(Uint8List bytes) async {
+    if (_mode != CoachMode.problem ||
+        _isInitializing ||
+        _isStreaming ||
+        _isPickingImage) {
+      return;
+    }
+    setState(() {
+      _isPickingImage = true;
+      _imageError = null;
+    });
+    PreparedProblemImage? image;
+    String? error;
+    try {
+      image = await prepareProblemImage(bytes);
+    } on ProblemImageException catch (e) {
+      error = _photoErrorMessage(e.reason);
+      final detail = e.detail;
+      if (detail != null) debugPrint('photo paste failed: $detail');
+    } catch (e) {
+      final detail = e.toString();
+      debugPrint(
+        'photo paste failed: ${e.runtimeType}: '
+        '${detail.substring(0, detail.length < 120 ? detail.length : 120)}',
+      );
+      error = 'Something went wrong with that photo. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _isPickingImage = false;
       if (image != null) _pendingImage = image;
       _imageError = error;
     });
@@ -953,6 +1014,7 @@ class _PhotoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showPasteHint = MediaQuery.sizeOf(context).width >= 600;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -960,8 +1022,16 @@ class _PhotoSection extends StatelessWidget {
           const _PhotoReadingRow()
         else if (image != null)
           _PhotoPreviewCard(image: image!, enabled: enabled, onRemove: onRemove)
-        else
+        else ...[
           _AddPhotoButton(enabled: enabled, onTap: onPick),
+          if (showPasteHint) ...[
+            const SizedBox(height: 4),
+            Text(
+              'You can also paste a screenshot with Ctrl+V.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
+          ],
+        ],
         if (error != null) ...[
           const SizedBox(height: 6),
           Text(
