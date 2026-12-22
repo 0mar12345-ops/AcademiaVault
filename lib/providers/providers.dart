@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
+import '../models/sat_models.dart';
+import '../services/sat_content_service.dart';
 import '../services/storage_service.dart';
 import '../data/competitions_data.dart';
 import '../data/scholarships_data.dart';
@@ -58,6 +60,36 @@ final pasteImageListenerProvider = Provider<PasteImageListenerRegistrar>(
 final firestoreServiceProvider = Provider<FirestoreService>(
   (_) => FirestoreService.instance,
 );
+
+// ─── SAT Math Center ──────────────────────────────────────────────────────
+
+/// A single [SatContentService] instance (it caches parsed content, so it
+/// should stay alive for the app's lifetime rather than being recreated per
+/// read). A test can override this with one built from a fake AssetBundle.
+final satContentServiceProvider = Provider<SatContentService>(
+  (_) => SatContentService(),
+);
+
+final satRoadmapProvider = FutureProvider<SatRoadmap>(
+  (ref) => ref.watch(satContentServiceProvider).loadRoadmap(),
+);
+
+/// A lesson by (unitId, lessonId), for example
+/// `ref.watch(satLessonProvider((unitId: 'algebra', lessonId: 'linear-equations-one-variable')))`.
+final satLessonProvider =
+    FutureProvider.family<SatLesson, ({String unitId, String lessonId})>(
+      (ref, key) => ref
+          .watch(satContentServiceProvider)
+          .loadLesson(key.unitId, key.lessonId),
+    );
+
+final satProgressProvider = StreamProvider.autoDispose<List<SatProgress>>((
+  ref,
+) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return const Stream.empty();
+  return ref.read(firestoreServiceProvider).satProgressStream(uid);
+});
 
 final coachSessionsProvider = StreamProvider.autoDispose<List<CoachSession>>((
   ref,

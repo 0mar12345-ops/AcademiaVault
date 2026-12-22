@@ -2,9 +2,12 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import '../models/sat_models.dart';
 import '../utils/member_id.dart';
+import '../utils/sat_progress.dart';
 import '../utils/usage_limits.dart';
 import 'crisis_detection_service.dart';
+import 'gamification_service.dart';
 
 /// All Firestore reads and writes are scoped to `users/{uid}/**`.
 /// Every public method takes a `uid` parameter — callers must supply
@@ -1028,6 +1031,58 @@ class FirestoreService {
 
   Future<void> setShowMascot(String uid, bool value) =>
       _userDoc(uid).set({'showMascot': value}, SetOptions(merge: true));
+
+  // ─── SAT Math Center progress ───────────────────────────────────────────
+  // users/{uid}/satProgress/{lessonId}, one document per lesson. Already
+  // covered by the generic owner-only subcollection rule in
+  // firestore.rules (the `match /{collection}/{docId}` block under
+  // `users/{userId}`, which allows read/write for any collection except
+  // `usage`) — no rule change needed.
+
+  Stream<List<SatProgress>> satProgressStream(String uid) =>
+      _sub(uid, 'satProgress').snapshots().map(
+        (s) => s.docs.map((d) => SatProgress.fromJson(d.id, d.data())).toList(),
+      );
+
+  /// Records one attempt at [lessonId] (scoring [score] out of [total]),
+  /// updating attempts/bestScore/lastScore, and awards
+  /// [Gamification.xpPerLesson] XP the first time only (see
+  /// computeSatAttemptDecision). Wrapped in a transaction, same pattern as
+  /// incrementUsage above, so two quick submissions for the same lesson
+  /// cannot both read "not yet awarded" and both grant XP.
+  Future<void> recordSatAttempt(
+    String uid,
+    String lessonId, {
+    required int score,
+    required int total,
+  }) async {
+    final ref = _sub(uid, 'satProgress').doc(lessonId);
+    var shouldAwardXp = false;
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final data = snap.data();
+      final decision = computeSatAttemptDecision(
+        previousAttempts: data?['attempts'] as int? ?? 0,
+        previousBestScore: data?['bestScore'] as int? ?? 0,
+        previousXpAwarded: data?['xpAwarded'] as bool? ?? false,
+        score: score,
+        total: total,
+      );
+      shouldAwardXp = decision.shouldAwardXp;
+      tx.set(ref, {
+        'completed': decision.completed,
+        'bestScore': decision.bestScore,
+        'lastScore': decision.lastScore,
+        'totalQuestions': total,
+        'attempts': decision.attempts,
+        'xpAwarded': decision.xpAwarded,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      }, SetOptions(merge: true));
+    });
+    if (shouldAwardXp) {
+      await addXp(uid, Gamification.xpPerLesson);
+    }
+  }
 
   // ─── Error helper ─────────────────────────────────────────────────────────
 

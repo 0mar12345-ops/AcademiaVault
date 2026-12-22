@@ -1,0 +1,143 @@
+{
+  "id": "linear-equations-one-variable",
+  "title": "Linear Equations in One Variable",
+  "intro": "A linear equation in one variable is solved by isolating that variable on one side. Distribute any parentheses first, then combine like terms, then undo addition and subtraction before undoing multiplication and division.\n\nWorked example: solve $3(x - 2) = 2x + 5$.\n\nFirst distribute the 3: $3x - 6 = 2x + 5$.\n\nThen move the variable terms to one side: $3x - 2x = 5 + 6$, which gives $x = 11$.",
+  "questions": [
+    {
+      "id": "leov-q1",
+      "type": "mc",
+      "skill": "addition-subtraction-equations",
+      "difficulty": "easy",
+      "prompt": "Solve for $x$: $x + 7 = 15$",
+      "options": [
+        { "id": "a", "text": "22" },
+        { "id": "b", "text": "8" },
+        { "id": "c", "text": "-8" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Whatever is added to x on the left needs to be undone with the opposite operation.",
+      "explanation": "Subtract 7 from both sides: $x + 7 - 7 = 15 - 7$, so $x = 8$.",
+      "check": { "equation": "x + 7 = 15", "variable": "x", "expected": 8 }
+    },
+    {
+      "id": "leov-q2",
+      "type": "mc",
+      "skill": "multiplication-division-equations",
+      "difficulty": "easy",
+      "prompt": "Solve for $x$: $5x = 35$",
+      "options": [
+        { "id": "a", "text": "30" },
+        { "id": "b", "text": "-7" },
+        { "id": "c", "text": "175" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "d",
+      "hint": "x is being multiplied by 5, so the opposite operation undoes that.",
+      "explanation": "Divide both sides by 5: $5x / 5 = 35 / 5$, so $x = 7$.",
+      "check": { "equation": "5*x = 35", "variable": "x", "expected": 7 }
+    },
+    {
+      "id": "leov-q3",
+      "type": "mc",
+      "skill": "division-equations",
+      "difficulty": "easy",
+      "prompt": "Solve for $x$: $x / 4 = 9$",
+      "options": [
+        { "id": "a", "text": "36" },
+        { "id": "b", "text": "2.25" },
+        { "id": "c", "text": "-36" },
+        { "id": "d", "text": "13" }
+      ],
+      "correctOptionId": "a",
+      "hint": "x is being divided by 4, so the opposite operation undoes that.",
+      "explanation": "Multiply both sides by 4: $x = 9 \\times 4$, so $x = 36$.",
+      "check": { "equation": "x/4 = 9", "variable": "x", "expected": 36 }
+    },
+    {
+      "id": "leov-q4",
+      "type": "mc",
+      "skill": "variables-on-both-sides",
+      "difficulty": "medium",
+      "prompt": "Solve for $x$: $3x - 5 = 2x + 9$",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "-14" },
+        { "id": "c", "text": "14" },
+        { "id": "d", "text": "0.8" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Move every x term to one side and every number to the other before combining.",
+      "explanation": "Subtract $2x$ from both sides and add 5 to both sides: $3x - 2x = 9 + 5$, so $x = 14$.",
+      "check": { "equation": "3*x - 5 = 2*x + 9", "variable": "x", "expected": 14 }
+    },
+    {
+      "id": "leov-q5",
+      "type": "mc",
+      "skill": "distributive-property",
+      "difficulty": "medium",
+      "prompt": "Solve for $x$: $2(x - 3) = 4x + 10$",
+      "options": [
+        { "id": "a", "text": "-6.5" },
+        { "id": "b", "text": "-8" },
+        { "id": "c", "text": "2" },
+        { "id": "d", "text": "8" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Distribute the 2 across both terms inside the parentheses before doing anything else.",
+      "explanation": "Distribute: $2x - 6 = 4x + 10$. Move terms: $-6 - 10 = 4x - 2x$, so $-16 = 2x$, giving $x = -8$.",
+      "check": { "equation": "2*(x - 3) = 4*x + 10", "variable": "x", "expected": -8 }
+    },
+    {
+      "id": "leov-q6",
+      "type": "mc",
+      "skill": "decimal-coefficients",
+      "difficulty": "medium",
+      "prompt": "Solve for $x$: $0.5x + 3 = 1.5x - 5$",
+      "options": [
+        { "id": "a", "text": "-8" },
+        { "id": "b", "text": "4" },
+        { "id": "c", "text": "16" },
+        { "id": "d", "text": "8" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Treat the decimals the same way you would treat whole number coefficients.",
+      "explanation": "Move terms: $3 + 5 = 1.5x - 0.5x$, so $8 = x$, giving $x = 8$.",
+      "check": { "equation": "0.5*x + 3 = 1.5*x - 5", "variable": "x", "expected": 8 }
+    },
+    {
+      "id": "leov-q7",
+      "type": "mc",
+      "skill": "fractional-equations",
+      "difficulty": "hard",
+      "prompt": "Solve for $x$: $(2x + 1) / 3 = x - 2$",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "3" },
+        { "id": "c", "text": "-7" },
+        { "id": "d", "text": "1" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Multiply both sides by the denominator first, and remember to distribute on the side that becomes a product.",
+      "explanation": "Multiply both sides by 3: $2x + 1 = 3(x - 2) = 3x - 6$. Move terms: $1 + 6 = 3x - 2x$, so $x = 7$.",
+      "check": { "equation": "(2*x+1)/3 = x - 2", "variable": "x", "expected": 7 }
+    },
+    {
+      "id": "leov-q8",
+      "type": "mc",
+      "skill": "multi-step-fractional-equations",
+      "difficulty": "hard",
+      "prompt": "Solve for $x$: $(x + 1) / 2 - (x - 1) / 3 = 1$",
+      "options": [
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "-1" },
+        { "id": "c", "text": "1" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Multiply every term by the smallest number that clears both denominators at once.",
+      "explanation": "Multiply every term by 6: $3(x + 1) - 2(x - 1) = 6$. Distribute: $3x + 3 - 2x + 2 = 6$, so $x + 5 = 6$, giving $x = 1$.",
+      "check": { "equation": "(x+1)/2 - (x-1)/3 = 1", "variable": "x", "expected": 1 }
+    }
+  ]
+}

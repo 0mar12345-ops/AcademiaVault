@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Verifies SAT Math Center lesson content under assets/sat.
+
+For every multiple choice question this script:
+  - independently recomputes the correct numeric answer from the
+    question's "check" field (using sympy if it is importable, otherwise
+    a plain Python fallback), and confirms it matches the option marked
+    correct;
+  - checks structure: unique ids, exactly 4 options, exactly one correct
+    option, non-empty hint and explanation, balanced $ signs, no em or en
+    dashes, and no two identical options.
+
+Usage: python tools/sat/verify_sat.py
+Exit code is 0 if every question passes, 1 otherwise.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ASSETS_DIR = REPO_ROOT / "assets" / "sat"
+
+EM_DASH = "—"
+EN_DASH = "–"
+
+try:
+    import sympy
+
+    _HAVE_SYMPY = True
+except ImportError:
+    _HAVE_SYMPY = False
+
+
+def solve_linear_with_sympy(equation: str, variable: str) -> float:
+    x = sympy.symbols(variable)
+    lhs_str, rhs_str = equation.split("=", 1)
+    lhs = sympy.sympify(lhs_str.strip())
+    rhs = sympy.sympify(rhs_str.strip())
+    solutions = sympy.solve(sympy.Eq(lhs, rhs), x)
+    if not solutions:
+        raise ValueError(f"no solution found for {equation!r}")
+    return float(solutions[0])
+
+
+def _safe_eval(expr: str, variable: str, value: float) -> float:
+    # Only arithmetic on the single named variable is allowed: no builtins,
+    # no names other than the variable itself.
+    return eval(  # noqa: S307 - restricted globals/locals below
+        expr, {"__builtins__": {}}, {variable: value}
+    )
+
+
+def solve_linear_plain_python(equation: str, variable: str) -> float:
+    lhs_str, rhs_str = equation.split("=", 1)
+    lhs_str = lhs_str.strip()
+    rhs_str = rhs_str.strip()
+
+    def f(value: float) -> float:
+        return _safe_eval(lhs_str, variable, value) - _safe_eval(
+            rhs_str, variable, value
+        )
+
+    # f is linear in `variable` (f(v) = slope * v + intercept), so two
+    # sample points are enough to solve it exactly without any symbolic
+    # math library.
+    f0 = f(0.0)
+    f1 = f(1.0)
+    slope = f1 - f0
+    if slope == 0:
+        raise ValueError(f"equation {equation!r} is not a linear equation in {variable}")
+    return -f0 / slope
+
+
+def solve_linear(equation: str, variable: str) -> float:
+    if _HAVE_SYMPY:
+        return solve_linear_with_sympy(equation, variable)
+    return solve_linear_plain_python(equation, variable)
+
+
+def has_balanced_dollars(text: str) -> bool:
+    return text.count("$") % 2 == 0
+
+
+def has_dash(text: str) -> bool:
+    return EM_DASH in text or EN_DASH in text
+
+
+def student_facing_texts(question: dict) -> list[str]:
+    texts = [question.get("prompt", ""), question.get("hint", ""), question.get("explanation", "")]
+    for option in question.get("options", []):
+        texts.append(option.get("text", ""))
+    return texts
+
+
+def check_question(question: dict) -> list[str]:
+    """Returns a list of failure reasons; empty means the question passed."""
+    failures: list[str] = []
+
+    options = question.get("options", [])
+    if len(options) != 4:
+        failures.append(f"expected exactly 4 options, found {len(options)}")
+
+    option_ids = [o.get("id") for o in options]
+    if len(set(option_ids)) != len(option_ids):
+        failures.append("option ids are not unique")
+
+    option_texts = [o.get("text") for o in options]
+    if len(set(option_texts)) != len(option_texts):
+        failures.append("two or more options have identical text")
+
+    correct_id = question.get("correctOptionId")
+    matching = [o for o in options if o.get("id") == correct_id]
+    if len(matching) != 1:
+        failures.append(f"correctOptionId {correct_id!r} does not match exactly one option")
+
+    if not question.get("hint", "").strip():
+        failures.append("hint is empty")
+    if not question.get("explanation", "").strip():
+        failures.append("explanation is empty")
+
+    for text in student_facing_texts(question):
+        if not has_balanced_dollars(text):
+            failures.append(f"unbalanced $ signs in: {text!r}")
+            break
+    for text in student_facing_texts(question):
+        if has_dash(text):
+            failures.append(f"em or en dash found in: {text!r}")
+            break
+
+    check = question.get("check")
+    if check is None:
+        failures.append("missing check field")
+    elif matching:
+        try:
+            computed = solve_linear(check["equation"], check["variable"])
+        except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+            failures.append(f"could not evaluate check field: {exc}")
+        else:
+            expected = float(check["expected"])
+            if abs(computed - expected) > 1e-6:
+                failures.append(
+                    f"check field expected {expected} but equation solves to {computed}"
+                )
+            else:
+                correct_text = matching[0].get("text", "")
+                try:
+                    option_value = float(correct_text)
+                except ValueError:
+                    failures.append(f"correct option text {correct_text!r} is not numeric")
+                else:
+                    if abs(option_value - expected) > 1e-6:
+                        failures.append(
+                            f"correct option text {correct_text!r} does not match "
+                            f"computed answer {expected}"
+                        )
+
+    return failures
+
+
+def iter_lesson_files():
+    if not ASSETS_DIR.exists():
+        return
+    for path in sorted(ASSETS_DIR.rglob("*.json")):
+        if path.name == "roadmap.json":
+            continue
+        yield path
+
+
+def main() -> int:
+    print(f"sympy available: {_HAVE_SYMPY}")
+
+    all_ids: set[str] = set()
+    total = 0
+    passed = 0
+
+    for path in iter_lesson_files():
+        with path.open("r", encoding="utf-8") as f:
+            lesson = json.load(f)
+
+        rel_path = path.relative_to(REPO_ROOT)
+        for question in lesson.get("questions", []):
+            total += 1
+            qid = question.get("id", "<missing id>")
+            failures = check_question(question)
+
+            if qid in all_ids:
+                failures.append(f"duplicate question id {qid!r} across lesson files")
+            else:
+                all_ids.add(qid)
+
+            if failures:
+                print(f"FAIL {rel_path}::{qid} - {'; '.join(failures)}")
+            else:
+                passed += 1
+                print(f"PASS {rel_path}::{qid}")
+
+    print(f"\n{passed}/{total} questions passed")
+    return 0 if passed == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

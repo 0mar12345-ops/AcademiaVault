@@ -58,3 +58,5 @@ flutter:
   assets:
     - assets/images/
     - assets/sounds/
+    - assets/sat/
+    - assets/sat/algebra/
