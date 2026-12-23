@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:milestone_os/models/sat_models.dart';
+import 'package:milestone_os/providers/providers.dart';
+import 'package:milestone_os/views/sat/sat_lesson_screen.dart';
+
+const _fakeLesson = SatLesson(
+  id: 'l1',
+  title: 'Fake Lesson',
+  intro: 'An intro card with a worked example: \$x = 1\$.',
+  questions: [
+    SatQuestion(
+      id: 'q1',
+      prompt: 'What is \$1 + 1\$?',
+      options: [
+        SatOption(id: 'a', text: '1'),
+        SatOption(id: 'b', text: '2'),
+        SatOption(id: 'c', text: '3'),
+        SatOption(id: 'd', text: '4'),
+      ],
+      correctOptionId: 'b',
+      hint: 'Count on your fingers.',
+      explanation: 'One plus one is two.',
+      difficulty: 'easy',
+      skill: 'addition',
+    ),
+    SatQuestion(
+      id: 'q2',
+      prompt: 'What is \$2 + 2\$?',
+      options: [
+        SatOption(id: 'a', text: '3'),
+        SatOption(id: 'b', text: '4'),
+        SatOption(id: 'c', text: '5'),
+        SatOption(id: 'd', text: '6'),
+      ],
+      correctOptionId: 'b',
+      hint: 'Count on your fingers again.',
+      explanation: 'Two plus two is four.',
+      difficulty: 'easy',
+      skill: 'addition',
+    ),
+  ],
+);
+
+const _key = (unitId: 'algebra', lessonId: 'l1');
+
+class _RecordedAttempt {
+  final String uid;
+  final String lessonId;
+  final int score;
+  final int total;
+
+  const _RecordedAttempt({
+    required this.uid,
+    required this.lessonId,
+    required this.score,
+    required this.total,
+  });
+}
+
+Future<void> _pumpScreen(
+  WidgetTester tester, {
+  required bool xpAwarded,
+  required List<_RecordedAttempt> recorded,
+  Size size = const Size(400, 900),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        currentUidProvider.overrideWithValue('test-uid'),
+        satLessonProvider(_key).overrideWith((ref) async => _fakeLesson),
+        satRecordAttemptProvider.overrideWithValue((
+          String uid,
+          String lessonId, {
+          required int score,
+          required int total,
+        }) async {
+          recorded.add(
+            _RecordedAttempt(
+              uid: uid,
+              lessonId: lessonId,
+              score: score,
+              total: total,
+            ),
+          );
+          return xpAwarded;
+        }),
+      ],
+      child: const MaterialApp(
+        home: SatLessonScreen(unitId: 'algebra', lessonId: 'l1'),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _answer(
+  WidgetTester tester, {
+  required String optionText,
+}) async {
+  await tester.tap(find.text(optionText));
+  await tester.pump();
+  await tester.tap(find.text('Check'));
+  await tester.pump();
+}
+
+void main() {
+  testWidgets(
+    'full run through a lesson: correct then wrong feedback, score and XP on results',
+    (tester) async {
+      final recorded = <_RecordedAttempt>[];
+      await _pumpScreen(tester, xpAwarded: true, recorded: recorded);
+
+      expect(find.text('Fake Lesson'), findsWidgets);
+      expect(find.textContaining('intro card'), findsOneWidget);
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+
+      // Question 1: answer correctly.
+      expect(find.text('Question 1 of 2'), findsOneWidget);
+      await _answer(tester, optionText: '2');
+      expect(find.text('Correct'), findsOneWidget);
+      expect(find.text('Not quite'), findsNothing);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+
+      // Question 2: answer incorrectly.
+      expect(find.text('Question 2 of 2'), findsOneWidget);
+      await _answer(tester, optionText: '3');
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(find.text('Two plus two is four.'), findsOneWidget);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      // Results: 1 out of 2.
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('Lesson complete'), findsOneWidget);
+      expect(find.text('+20 XP earned'), findsOneWidget);
+      expect(find.textContaining('registered trademark'), findsOneWidget);
+
+      expect(recorded, hasLength(1));
+      expect(recorded.single.uid, 'test-uid');
+      expect(recorded.single.lessonId, 'l1');
+      expect(recorded.single.score, 1);
+      expect(recorded.single.total, 2);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('the XP line is hidden when XP was not awarded', (tester) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(tester, xpAwarded: false, recorded: recorded);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+
+    await _answer(tester, optionText: '2');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+
+    await _answer(tester, optionText: '4');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.textContaining('XP earned'), findsNothing);
+  });
+
+  testWidgets('the Hint button reveals the hint before checking', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(tester, xpAwarded: false, recorded: recorded);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+
+    expect(find.text('Count on your fingers.'), findsNothing);
+    await tester.tap(find.text('Hint'));
+    await tester.pump();
+    expect(find.text('Count on your fingers.'), findsOneWidget);
+  });
+
+  testWidgets('no overflow at 360px wide through the full flow', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(
+      tester,
+      xpAwarded: true,
+      recorded: recorded,
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await _answer(tester, optionText: '2');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await _answer(tester, optionText: '3');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('lesson content is capped at 720px wide on a wide screen', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(
+      tester,
+      xpAwarded: true,
+      recorded: recorded,
+      size: const Size(1400, 900),
+    );
+
+    final capFinder = find.byWidgetPredicate(
+      (widget) => widget is ConstrainedBox && widget.constraints.maxWidth == 720,
+    );
+    expect(capFinder, findsOneWidget);
+    expect(tester.getSize(capFinder).width, lessThanOrEqualTo(720));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'satLessonOpenProvider is set while the lesson screen is on screen and '
+    'cleared once it is removed, which is what the mascot checks to hide '
+    'itself',
+    (tester) async {
+      final recorded = <_RecordedAttempt>[];
+      final container = ProviderContainer(
+        overrides: [
+          currentUidProvider.overrideWithValue('test-uid'),
+          satLessonProvider(_key).overrideWith((ref) async => _fakeLesson),
+          satRecordAttemptProvider.overrideWithValue((
+            String uid,
+            String lessonId, {
+            required int score,
+            required int total,
+          }) async {
+            recorded.add(
+              _RecordedAttempt(
+                uid: uid,
+                lessonId: lessonId,
+                score: score,
+                total: total,
+              ),
+            );
+            return true;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(satLessonOpenProvider), isFalse);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: SatLessonScreen(unitId: 'algebra', lessonId: 'l1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(satLessonOpenProvider), isTrue);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: SizedBox.shrink()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(satLessonOpenProvider), isFalse);
+    },
+  );
+}

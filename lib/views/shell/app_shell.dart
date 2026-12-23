@@ -246,6 +246,11 @@ class _Sidebar extends StatelessWidget {
                   label: 'Lessons',
                   onTap: () => context.push('/lessons'),
                 ),
+                _SidebarExternalLink(
+                  icon: Icons.calculate_outlined,
+                  label: 'SAT Center',
+                  onTap: () => context.push('/sat'),
+                ),
               ],
             ),
           ),
@@ -561,6 +566,12 @@ const _moreDestinations = [
     icon: Icons.menu_book_outlined,
     label: 'Lessons',
     path: '/lessons',
+    push: true,
+  ),
+  _MoreDestination(
+    icon: Icons.calculate_outlined,
+    label: 'SAT Center',
+    path: '/sat',
     push: true,
   ),
 ];

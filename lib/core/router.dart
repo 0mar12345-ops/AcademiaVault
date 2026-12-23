@@ -29,6 +29,8 @@ import '../views/quizzes/quiz_list_screen.dart';
 import '../views/quizzes/quiz_screen.dart';
 import '../views/quizzes/study_battle_leaderboard_screen.dart';
 import '../views/quizzes/study_battle_screen.dart';
+import '../views/sat/sat_center_screen.dart';
+import '../views/sat/sat_lesson_screen.dart';
 import '../views/shell/app_shell.dart';
 
 /// Exposes the app's Navigator to widgets mounted outside the routed tree
@@ -49,13 +51,13 @@ const _kStaticRoutePaths = {
   '/faq', '/status', '/auth', '/onboarding', '/shield', '/curriculum',
   '/university-match', '/gci', '/quizzes', '/peer-rescue', '/lessons',
   '/dashboard', '/strategy', '/matchmaker', '/scholarships', '/coach',
-  '/syndicates',
+  '/syndicates', '/sat',
 };
 
 /// Parameterized route prefixes from [routes], matched with startsWith.
 const _kParameterizedRoutePrefixes = [
   '/blog/', '/portfolio/', '/teacher-portal/',
-  '/quizzes/', '/peer-rescue/', '/lessons/',
+  '/quizzes/', '/peer-rescue/', '/lessons/', '/sat/',
 ];
 
 bool _isKnownRoute(String path) {
@@ -291,6 +293,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/lessons/:id',
         pageBuilder: (context, state) => MaterialPage(
           child: LessonScreen(lessonId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/sat',
+        pageBuilder: (context, state) =>
+            const MaterialPage(child: SatCenterScreen()),
+      ),
+      GoRoute(
+        path: '/sat/:unitId/:lessonId',
+        pageBuilder: (context, state) => MaterialPage(
+          child: SatLessonScreen(
+            unitId: state.pathParameters['unitId']!,
+            lessonId: state.pathParameters['lessonId']!,
+          ),
         ),
       ),
 

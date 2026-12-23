@@ -1049,8 +1049,16 @@ class FirestoreService {
   /// [Gamification.xpPerLesson] XP the first time only (see
   /// computeSatAttemptDecision). Wrapped in a transaction, same pattern as
   /// incrementUsage above, so two quick submissions for the same lesson
-  /// cannot both read "not yet awarded" and both grant XP.
-  Future<void> recordSatAttempt(
+  /// cannot both read "not yet awarded" and both grant XP. The addXp call
+  /// itself happens after the transaction commits (addXp is a separate
+  /// merge/increment write, not part of this transaction), but the
+  /// transaction is what decides, exactly once, whether that call happens
+  /// at all — so a caller can trust the returned bool even though the two
+  /// writes are not atomic with each other.
+  ///
+  /// Returns whether XP was actually awarded on this call, so the caller
+  /// can show a "+20 XP" line only when it's true.
+  Future<bool> recordSatAttempt(
     String uid,
     String lessonId, {
     required int score,
@@ -1082,6 +1090,7 @@ class FirestoreService {
     if (shouldAwardXp) {
       await addXp(uid, Gamification.xpPerLesson);
     }
+    return shouldAwardXp;
   }
 
   // ─── Error helper ─────────────────────────────────────────────────────────

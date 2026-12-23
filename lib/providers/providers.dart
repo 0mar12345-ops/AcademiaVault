@@ -91,6 +91,32 @@ final satProgressProvider = StreamProvider.autoDispose<List<SatProgress>>((
   return ref.read(firestoreServiceProvider).satProgressStream(uid);
 });
 
+/// Wraps [FirestoreService.recordSatAttempt] as a provider, the same seam
+/// pattern as [pasteImageListenerProvider] above: FirestoreService's
+/// constructor is private (only one real instance exists), so a widget
+/// test can't build a fake subtype of it directly. Overriding this
+/// provider instead lets a test capture the call and its arguments, or
+/// return a canned XP-awarded bool, without touching Firestore.
+typedef SatAttemptRecorder =
+    Future<bool> Function(
+      String uid,
+      String lessonId, {
+      required int score,
+      required int total,
+    });
+
+final satRecordAttemptProvider = Provider<SatAttemptRecorder>(
+  (ref) => ref.watch(firestoreServiceProvider).recordSatAttempt,
+);
+
+/// True while the SAT lesson player is on screen. Set by [SatLessonScreen]'s
+/// initState/dispose. Lesson routes are opened with context.push, so the
+/// browser URL and the router's own location stay on the page beneath (for
+/// example /dashboard) the whole time the lesson is on top; a path check
+/// against the router's location can never see the lesson. This flag reads
+/// the widget tree instead, so it reflects what is actually on screen.
+final satLessonOpenProvider = StateProvider<bool>((ref) => false);
+
 final coachSessionsProvider = StreamProvider.autoDispose<List<CoachSession>>((
   ref,
 ) {

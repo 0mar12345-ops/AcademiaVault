@@ -331,19 +331,29 @@ class _MascotCompanionState extends ConsumerState<MascotCompanion>
 
     if (!showMascot || mascotState.paused) return const SizedBox.shrink();
 
+    // The SAT lesson player is opened with context.push, so the router's own
+    // location stays on the page beneath (e.g. /dashboard) for as long as
+    // the lesson is on top; a path check against the router can never see
+    // it. satLessonOpenProvider is set directly by the lesson screen's
+    // initState/dispose instead, so it reflects what is actually on screen,
+    // on both desktop and phone widths.
+    final satLessonOpen = ref.watch(satLessonOpenProvider);
+    if (satLessonOpen) return const SizedBox.shrink();
+
     // This widget is mounted as a sibling of the routed content (see
     // main.dart's Overlay), not a descendant of it, so GoRouterState.of
     // isn't available here — the router's own routeInformationProvider is
-    // listened to directly instead. Hidden on the AI Coach screen only
-    // (route "/coach"): its floating position covers "Show all steps" and
-    // the right edge of the Quick check tiles there. No other screen is
-    // affected.
+    // listened to directly instead.
     final router = ref.watch(routerProvider);
     return ListenableBuilder(
       listenable: router.routeInformationProvider,
       builder: (context, _) {
         final path = router.routeInformationProvider.value.uri.path;
-        if (path.startsWith('/coach')) return const SizedBox.shrink();
+        // Hidden on the Coach screen: its floating position covers "Show
+        // all steps" and the Quick check tiles there.
+        if (path.startsWith('/coach')) {
+          return const SizedBox.shrink();
+        }
         return _buildMascot(context, isSignedIn, mascotState, path);
       },
     );
