@@ -90,8 +90,9 @@ void main() {
       );
 
       // B is the first incomplete, unlocked lesson: its card is already
-      // expanded without needing a tap.
-      expect(find.text('Lesson B'), findsOneWidget);
+      // expanded without needing a tap. Its title shows twice: once as
+      // the node's own title label, once as the card's heading.
+      expect(find.text('Lesson B'), findsNWidgets(2));
       expect(find.text('Summary B.'), findsOneWidget);
       expect(find.text('Start'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
@@ -157,15 +158,36 @@ void main() {
       );
 
       // A is current by default; B and C are open but not current, so
-      // they render the same "open" icon without a visible title until
-      // tapped (that title only ever appears on their card).
+      // they render the same "open" icon, each already labelled with its
+      // own title under the node.
       expect(find.byIcon(Icons.auto_stories_outlined), findsWidgets);
+      expect(find.text('Lesson C'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Lesson C. Open.'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Summary C.'), findsOneWidget);
+      // Now shown both under the node and as the card heading.
+      expect(find.text('Lesson C'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'lesson titles appear under the roadmap node for every state',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [SatProgress(lessonId: 'a', completed: true)],
+      );
+
+      // A is completed, B is current (also shown in its card, so twice),
+      // C is locked, D is coming soon: every node shows its title.
+      expect(find.text('Lesson A'), findsOneWidget);
+      expect(find.text('Lesson B'), findsNWidgets(2));
+      expect(find.text('Lesson C'), findsOneWidget);
+      expect(find.text('Lesson D'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
     },
   );
 
@@ -175,6 +197,21 @@ void main() {
       progress: const [],
       size: const Size(360, 800),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no overflow at 360px wide with the lesson titles showing', (
+    tester,
+  ) async {
+    await _pumpScreen(
+      tester,
+      progress: const [SatProgress(lessonId: 'a', completed: true)],
+      size: const Size(360, 800),
+    );
+
+    expect(find.text('Lesson A'), findsOneWidget);
+    expect(find.text('Lesson D'), findsOneWidget);
+    expect(find.text('Coming soon'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

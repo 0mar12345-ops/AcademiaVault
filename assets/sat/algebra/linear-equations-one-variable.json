@@ -1,143 +1,143 @@
 {
   "id": "linear-equations-one-variable",
   "title": "Linear Equations in One Variable",
-  "intro": "A linear equation in one variable is solved by isolating that variable on one side. Distribute any parentheses first, then combine like terms, then undo addition and subtraction before undoing multiplication and division.\n\nWorked example: solve $3(x - 2) = 2x + 5$.\n\nFirst distribute the 3: $3x - 6 = 2x + 5$.\n\nThen move the variable terms to one side: $3x - 2x = 5 + 6$, which gives $x = 11$.",
+  "intro": "A linear equation in one variable is solved by isolating that variable on one side. Distribute any parentheses first, then combine like terms, then undo addition and subtraction before undoing multiplication and division.\n\nWorked example: solve $3(x - 2) = 2x + 5$.\n\nFirst distribute the 3: $3x - 6 = 2x + 5$.\n\nThen move the variable terms to one side: $3x - 2x = 5 + 6$, which gives $x = 11$.\n\nTip: if a question asks for the value of an expression such as $6x + 4$ rather than the value of $x$ itself, check whether that expression is a multiple of the original equation. Here $6x + 4$ is exactly double $3x + 2$, so once you know $3x + 2$ you can double it directly instead of solving for $x$ first.",
   "questions": [
     {
       "id": "leov-q1",
       "type": "mc",
-      "skill": "addition-subtraction-equations",
+      "skill": "distributive-property",
       "difficulty": "easy",
-      "prompt": "Solve for $x$: $x + 7 = 15$",
+      "prompt": "Solve for $x$: $5(x - 2) = 3x + 4$",
       "options": [
-        { "id": "a", "text": "22" },
-        { "id": "b", "text": "8" },
-        { "id": "c", "text": "-8" },
-        { "id": "d", "text": "7" }
+        { "id": "a", "text": "-3" },
+        { "id": "b", "text": "1.4" },
+        { "id": "c", "text": "7" },
+        { "id": "d", "text": "3" }
       ],
-      "correctOptionId": "b",
-      "hint": "Whatever is added to x on the left needs to be undone with the opposite operation.",
-      "explanation": "Subtract 7 from both sides: $x + 7 - 7 = 15 - 7$, so $x = 8$.",
-      "check": { "equation": "x + 7 = 15", "variable": "x", "expected": 8 }
+      "correctOptionId": "c",
+      "hint": "Distribute the 5 across both terms inside the parentheses before moving anything to the other side.",
+      "explanation": "Distribute: $5x - 10 = 3x + 4$. Move terms: $5x - 3x = 4 + 10$, so $2x = 14$, giving $x = 7$.",
+      "check": { "kind": "solve", "equation": "5*(x - 2) = 3*x + 4", "variable": "x", "expected": 7 }
     },
     {
       "id": "leov-q2",
       "type": "mc",
-      "skill": "multiplication-division-equations",
+      "skill": "word-problems",
       "difficulty": "easy",
-      "prompt": "Solve for $x$: $5x = 35$",
+      "prompt": "A taxi ride costs a flat fee of 4 dollars plus 2 dollars for each mile traveled. If a ride costs 18 dollars in total, how many miles was the ride?",
       "options": [
-        { "id": "a", "text": "30" },
-        { "id": "b", "text": "-7" },
-        { "id": "c", "text": "175" },
-        { "id": "d", "text": "7" }
+        { "id": "a", "text": "11" },
+        { "id": "b", "text": "7" },
+        { "id": "c", "text": "4.5" },
+        { "id": "d", "text": "9" }
       ],
-      "correctOptionId": "d",
-      "hint": "x is being multiplied by 5, so the opposite operation undoes that.",
-      "explanation": "Divide both sides by 5: $5x / 5 = 35 / 5$, so $x = 7$.",
-      "check": { "equation": "5*x = 35", "variable": "x", "expected": 7 }
+      "correctOptionId": "b",
+      "hint": "Turn the words into an equation first: flat fee plus rate times miles equals total cost.",
+      "explanation": "The equation is $4 + 2m = 18$. Subtract 4 from both sides: $2m = 14$, so $m = 7$ miles.",
+      "check": { "kind": "solve", "equation": "4 + 2*m = 18", "variable": "m", "expected": 7 }
     },
     {
       "id": "leov-q3",
       "type": "mc",
-      "skill": "division-equations",
+      "skill": "variables-on-both-sides",
       "difficulty": "easy",
-      "prompt": "Solve for $x$: $x / 4 = 9$",
+      "prompt": "Solve for $x$: $9x - 4 = 6x + 11$",
       "options": [
-        { "id": "a", "text": "36" },
-        { "id": "b", "text": "2.25" },
-        { "id": "c", "text": "-36" },
-        { "id": "d", "text": "13" }
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "-5" },
+        { "id": "c", "text": "15" },
+        { "id": "d", "text": "2.5" }
       ],
       "correctOptionId": "a",
-      "hint": "x is being divided by 4, so the opposite operation undoes that.",
-      "explanation": "Multiply both sides by 4: $x = 9 \\times 4$, so $x = 36$.",
-      "check": { "equation": "x/4 = 9", "variable": "x", "expected": 36 }
+      "hint": "Move every x term to one side and every number to the other before combining.",
+      "explanation": "Subtract $6x$ from both sides and add 4 to both sides: $9x - 6x = 11 + 4$, so $3x = 15$, giving $x = 5$.",
+      "check": { "kind": "solve", "equation": "9*x - 4 = 6*x + 11", "variable": "x", "expected": 5 }
     },
     {
       "id": "leov-q4",
       "type": "mc",
-      "skill": "variables-on-both-sides",
+      "skill": "distributive-property-both-sides",
       "difficulty": "medium",
-      "prompt": "Solve for $x$: $3x - 5 = 2x + 9$",
+      "prompt": "Solve for $x$: $4(2x - 1) = 2(3x + 7)$",
       "options": [
-        { "id": "a", "text": "4" },
-        { "id": "b", "text": "-14" },
-        { "id": "c", "text": "14" },
-        { "id": "d", "text": "0.8" }
+        { "id": "a", "text": "9" },
+        { "id": "b", "text": "-4.5" },
+        { "id": "c", "text": "18" },
+        { "id": "d", "text": "-9" }
       ],
-      "correctOptionId": "c",
-      "hint": "Move every x term to one side and every number to the other before combining.",
-      "explanation": "Subtract $2x$ from both sides and add 5 to both sides: $3x - 2x = 9 + 5$, so $x = 14$.",
-      "check": { "equation": "3*x - 5 = 2*x + 9", "variable": "x", "expected": 14 }
+      "correctOptionId": "a",
+      "hint": "Distribute on both sides before moving any terms.",
+      "explanation": "Distribute both sides: $8x - 4 = 6x + 14$. Move terms: $8x - 6x = 14 + 4$, so $2x = 18$, giving $x = 9$.",
+      "check": { "kind": "solve", "equation": "4*(2*x - 1) = 2*(3*x + 7)", "variable": "x", "expected": 9 }
     },
     {
       "id": "leov-q5",
       "type": "mc",
-      "skill": "distributive-property",
+      "skill": "fractional-equations",
       "difficulty": "medium",
-      "prompt": "Solve for $x$: $2(x - 3) = 4x + 10$",
+      "prompt": "Solve for $x$: $(3x - 1) / 4 = x + 2$",
       "options": [
-        { "id": "a", "text": "-6.5" },
-        { "id": "b", "text": "-8" },
-        { "id": "c", "text": "2" },
-        { "id": "d", "text": "8" }
+        { "id": "a", "text": "9" },
+        { "id": "b", "text": "-3" },
+        { "id": "c", "text": "1.5" },
+        { "id": "d", "text": "-9" }
       ],
-      "correctOptionId": "b",
-      "hint": "Distribute the 2 across both terms inside the parentheses before doing anything else.",
-      "explanation": "Distribute: $2x - 6 = 4x + 10$. Move terms: $-6 - 10 = 4x - 2x$, so $-16 = 2x$, giving $x = -8$.",
-      "check": { "equation": "2*(x - 3) = 4*x + 10", "variable": "x", "expected": -8 }
+      "correctOptionId": "d",
+      "hint": "Multiply both sides by the denominator first, and remember to distribute on the side that becomes a product.",
+      "explanation": "Multiply both sides by 4: $3x - 1 = 4(x + 2) = 4x + 8$. Move terms: $-1 - 8 = 4x - 3x$, so $x = -9$.",
+      "check": { "kind": "solve", "equation": "(3*x - 1)/4 = x + 2", "variable": "x", "expected": -9 }
     },
     {
       "id": "leov-q6",
       "type": "mc",
-      "skill": "decimal-coefficients",
+      "skill": "value-of-an-expression",
       "difficulty": "medium",
-      "prompt": "Solve for $x$: $0.5x + 3 = 1.5x - 5$",
+      "prompt": "If $3x + 2 = 14$, what is the value of $6x + 4$?",
       "options": [
-        { "id": "a", "text": "-8" },
+        { "id": "a", "text": "24" },
         { "id": "b", "text": "4" },
-        { "id": "c", "text": "16" },
-        { "id": "d", "text": "8" }
+        { "id": "c", "text": "28" },
+        { "id": "d", "text": "32" }
       ],
-      "correctOptionId": "d",
-      "hint": "Treat the decimals the same way you would treat whole number coefficients.",
-      "explanation": "Move terms: $3 + 5 = 1.5x - 0.5x$, so $8 = x$, giving $x = 8$.",
-      "check": { "equation": "0.5*x + 3 = 1.5*x - 5", "variable": "x", "expected": 8 }
+      "correctOptionId": "c",
+      "hint": "Notice that $6x + 4$ is exactly double $3x + 2$, so you can get the answer without solving for x first.",
+      "explanation": "Since $6x + 4 = 2(3x + 2)$, substitute the known value directly: $2 \\times 14 = 28$. Solving for x first also works: $x = 4$, so $6(4) + 4 = 28$.",
+      "check": { "kind": "expression", "equation": "3*x + 2 = 14", "variable": "x", "expression": "6*x + 4", "expected": 28 }
     },
     {
       "id": "leov-q7",
       "type": "mc",
-      "skill": "fractional-equations",
+      "skill": "no-solution",
       "difficulty": "hard",
-      "prompt": "Solve for $x$: $(2x + 1) / 3 = x - 2$",
+      "prompt": "For what value of $k$ does the equation $3x + 5 = kx + 2$ have no solution?",
       "options": [
-        { "id": "a", "text": "7" },
+        { "id": "a", "text": "2" },
         { "id": "b", "text": "3" },
-        { "id": "c", "text": "-7" },
-        { "id": "d", "text": "1" }
+        { "id": "c", "text": "-3" },
+        { "id": "d", "text": "5" }
       ],
-      "correctOptionId": "a",
-      "hint": "Multiply both sides by the denominator first, and remember to distribute on the side that becomes a product.",
-      "explanation": "Multiply both sides by 3: $2x + 1 = 3(x - 2) = 3x - 6$. Move terms: $1 + 6 = 3x - 2x$, so $x = 7$.",
-      "check": { "equation": "(2*x+1)/3 = x - 2", "variable": "x", "expected": 7 }
+      "correctOptionId": "b",
+      "hint": "A linear equation has no solution when the x terms cancel out but the constant terms do not match.",
+      "explanation": "If $k = 3$, the equation becomes $3x + 5 = 3x + 2$. The x terms cancel, leaving $5 = 2$, which is never true, so there is no solution. For any other value of k, the equation has exactly one solution.",
+      "check": { "kind": "no_solution", "lhs": "3*x + 5", "rhs": "k*x + 2", "variable": "x", "param": "k" }
     },
     {
       "id": "leov-q8",
       "type": "mc",
-      "skill": "multi-step-fractional-equations",
+      "skill": "infinitely-many-solutions",
       "difficulty": "hard",
-      "prompt": "Solve for $x$: $(x + 1) / 2 - (x - 1) / 3 = 1$",
+      "prompt": "For what value of $k$ does the equation $4(x + 3) = 4x + k$ have infinitely many solutions?",
       "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "-1" },
-        { "id": "c", "text": "1" },
-        { "id": "d", "text": "7" }
+        { "id": "a", "text": "3" },
+        { "id": "b", "text": "-12" },
+        { "id": "c", "text": "7" },
+        { "id": "d", "text": "12" }
       ],
-      "correctOptionId": "c",
-      "hint": "Multiply every term by the smallest number that clears both denominators at once.",
-      "explanation": "Multiply every term by 6: $3(x + 1) - 2(x - 1) = 6$. Distribute: $3x + 3 - 2x + 2 = 6$, so $x + 5 = 6$, giving $x = 1$.",
-      "check": { "equation": "(x+1)/2 - (x-1)/3 = 1", "variable": "x", "expected": 1 }
+      "correctOptionId": "d",
+      "hint": "Distribute first. Infinitely many solutions happen when both sides become identical for every x.",
+      "explanation": "Distribute the left side: $4x + 12 = 4x + k$. The x terms cancel no matter what k is, so both sides match for every x only when the constants are equal: $k = 12$.",
+      "check": { "kind": "infinite_solutions", "lhs": "4*(x + 3)", "rhs": "4*x + k", "variable": "x", "param": "k" }
     }
   ]
 }

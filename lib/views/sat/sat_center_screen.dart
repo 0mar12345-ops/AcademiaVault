@@ -165,7 +165,7 @@ class _SatCenterScreenState extends ConsumerState<SatCenterScreen> {
 
         children.add(
           SizedBox(
-            height: 96,
+            height: 132,
             child: Align(
               alignment: Alignment(2 * _xFractionFor(i) - 1, 0),
               child: _RoadmapNode(
@@ -503,6 +503,30 @@ class _RoadmapNode extends StatelessWidget {
       circle = _PulsingWrap(child: circle);
     }
 
+    // Centred, 2-line-max title under every node, kept narrow enough that
+    // it never reaches the connector path or a neighbouring node even at
+    // a 360px wide screen.
+    // Excluded from semantics: the node's existing explicit label already
+    // includes the title and state, so this is purely a visual label and
+    // must not merge into (and change) that announced text.
+    final titleText = ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 100),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            height: 1.25,
+          ),
+        ),
+      ),
+    );
+
     if (state == SatRoadmapNodeState.comingSoon) {
       // Not tappable, and explicitly not a button: Semantics describes it
       // as a plain label so screen readers do not announce it as
@@ -514,12 +538,16 @@ class _RoadmapNode extends StatelessWidget {
           children: [
             Opacity(opacity: 0.7, child: circle),
             const SizedBox(height: 6),
-            Text(
-              'Coming soon',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+            titleText,
+            const SizedBox(height: 2),
+            ExcludeSemantics(
+              child: Text(
+                'Coming soon',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -530,14 +558,21 @@ class _RoadmapNode extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: circle,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: circle,
+            ),
+          ),
+          const SizedBox(height: 6),
+          titleText,
+        ],
       ),
     );
   }

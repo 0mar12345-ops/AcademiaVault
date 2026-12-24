@@ -80,6 +80,34 @@ def solve_linear(equation: str, variable: str) -> float:
     return solve_linear_plain_python(equation, variable)
 
 
+def evaluate_expression_with_sympy(equation: str, variable: str, expression: str) -> float:
+    x_value = solve_linear_with_sympy(equation, variable)
+    x = sympy.symbols(variable)
+    value = sympy.sympify(expression).subs(x, x_value)
+    return float(value)
+
+
+def classify_param_equation(
+    lhs: str, rhs: str, variable: str, param: str, param_value: float
+) -> str:
+    """Returns "infinite" if the equation holds for every value of the
+    variable once param is fixed, "none" if it holds for no value, or
+    "unique" otherwise. Requires sympy, since this needs symbolic
+    simplification rather than just solving for a number."""
+    if not _HAVE_SYMPY:
+        raise RuntimeError("classify_param_equation requires sympy")
+    x = sympy.symbols(variable)
+    k = sympy.symbols(param)
+    diff = sympy.expand(
+        sympy.sympify(lhs).subs(k, param_value) - sympy.sympify(rhs).subs(k, param_value)
+    )
+    if diff == 0:
+        return "infinite"
+    if not diff.has(x):
+        return "none"
+    return "unique"
+
+
 def has_balanced_dollars(text: str) -> bool:
     return text.count("$") % 2 == 0
 
@@ -134,29 +162,103 @@ def check_question(question: dict) -> list[str]:
     if check is None:
         failures.append("missing check field")
     elif matching:
+        kind = check.get("kind", "solve")
         try:
-            computed = solve_linear(check["equation"], check["variable"])
+            if kind == "solve":
+                failures.extend(_check_solve(check, matching[0]))
+            elif kind == "expression":
+                failures.extend(_check_expression(check, matching[0]))
+            elif kind in ("no_solution", "infinite_solutions"):
+                failures.extend(_check_param_classification(check, options, correct_id, kind))
+            else:
+                failures.append(f"unknown check kind {kind!r}")
         except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
             failures.append(f"could not evaluate check field: {exc}")
-        else:
-            expected = float(check["expected"])
-            if abs(computed - expected) > 1e-6:
-                failures.append(
-                    f"check field expected {expected} but equation solves to {computed}"
-                )
-            else:
-                correct_text = matching[0].get("text", "")
-                try:
-                    option_value = float(correct_text)
-                except ValueError:
-                    failures.append(f"correct option text {correct_text!r} is not numeric")
-                else:
-                    if abs(option_value - expected) > 1e-6:
-                        failures.append(
-                            f"correct option text {correct_text!r} does not match "
-                            f"computed answer {expected}"
-                        )
 
+    return failures
+
+
+def _matches_expected(value: float, expected: float) -> bool:
+    return abs(value - expected) <= 1e-6
+
+
+def _check_solve(check: dict, correct_option: dict) -> list[str]:
+    failures: list[str] = []
+    computed = solve_linear(check["equation"], check["variable"])
+    expected = float(check["expected"])
+    if not _matches_expected(computed, expected):
+        failures.append(f"check field expected {expected} but equation solves to {computed}")
+        return failures
+    correct_text = correct_option.get("text", "")
+    try:
+        option_value = float(correct_text)
+    except ValueError:
+        failures.append(f"correct option text {correct_text!r} is not numeric")
+    else:
+        if not _matches_expected(option_value, expected):
+            failures.append(
+                f"correct option text {correct_text!r} does not match computed answer {expected}"
+            )
+    return failures
+
+
+def _check_expression(check: dict, correct_option: dict) -> list[str]:
+    failures: list[str] = []
+    if not _HAVE_SYMPY:
+        failures.append("expression check kind requires sympy")
+        return failures
+    computed = evaluate_expression_with_sympy(
+        check["equation"], check["variable"], check["expression"]
+    )
+    expected = float(check["expected"])
+    if not _matches_expected(computed, expected):
+        failures.append(
+            f"check field expected {expected} but expression evaluates to {computed}"
+        )
+        return failures
+    correct_text = correct_option.get("text", "")
+    try:
+        option_value = float(correct_text)
+    except ValueError:
+        failures.append(f"correct option text {correct_text!r} is not numeric")
+    else:
+        if not _matches_expected(option_value, expected):
+            failures.append(
+                f"correct option text {correct_text!r} does not match computed answer {expected}"
+            )
+    return failures
+
+
+def _check_param_classification(
+    check: dict, options: list[dict], correct_id: str, kind: str
+) -> list[str]:
+    """For "no_solution"/"infinite_solutions" questions: every option's text
+    is a candidate value for the parameter. Exactly one option, the
+    marked-correct one, should produce the target classification."""
+    failures: list[str] = []
+    if not _HAVE_SYMPY:
+        failures.append(f"{kind} check kind requires sympy")
+        return failures
+    target = "none" if kind == "no_solution" else "infinite"
+    matches: list[str] = []
+    for option in options:
+        option_id = option.get("id")
+        text = option.get("text", "")
+        try:
+            param_value = float(text)
+        except ValueError:
+            failures.append(f"option text {text!r} is not a numeric parameter value")
+            continue
+        classification = classify_param_equation(
+            check["lhs"], check["rhs"], check["variable"], check["param"], param_value
+        )
+        if classification == target:
+            matches.append(option_id)
+    if matches != [correct_id]:
+        failures.append(
+            f"expected exactly option {correct_id!r} to classify as {target!r}, "
+            f"found {matches!r}"
+        )
     return failures
 
 
