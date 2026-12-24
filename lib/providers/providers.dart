@@ -171,6 +171,15 @@ final entitlementPlanProvider = StreamProvider.autoDispose<String?>((ref) {
   return ref.read(firestoreServiceProvider).entitlementPlanStream(uid);
 });
 
+/// Whether the signed-in student is on the strategic plan, the same check
+/// already used for gating Shield scans (see app_shield_screen.dart). A
+/// plain Provider (not a StreamProvider) so it can be overridden with a
+/// simple bool in a widget test, without wiring up the whole entitlements
+/// stream.
+final satIsStrategicPlanProvider = Provider<bool>((ref) {
+  return ref.watch(entitlementPlanProvider).valueOrNull == 'strategic';
+});
+
 /// This calendar month's AI Coach session count.
 final aiCoachUsageCountProvider = StreamProvider.autoDispose<int>((ref) {
   final uid = ref.watch(currentUidProvider);

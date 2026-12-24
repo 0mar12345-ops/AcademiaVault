@@ -5,21 +5,23 @@ import 'package:milestone_os/models/sat_models.dart';
 import 'package:milestone_os/providers/providers.dart';
 import 'package:milestone_os/views/sat/sat_center_screen.dart';
 
+// Four lessons covering every roadmap node state: A completes, B is the
+// next (current) lesson, C stays locked behind B, D is marked not yet
+// available ("coming soon").
 const _fakeRoadmap = SatRoadmap(
   units: [
     SatRoadmapUnit(
       id: 'algebra',
       title: 'Algebra',
       lessons: [
+        SatRoadmapLessonSummary(id: 'a', title: 'Lesson A', summary: 'Summary A.'),
+        SatRoadmapLessonSummary(id: 'b', title: 'Lesson B', summary: 'Summary B.'),
+        SatRoadmapLessonSummary(id: 'c', title: 'Lesson C', summary: 'Summary C.'),
         SatRoadmapLessonSummary(
-          id: 'l1',
-          title: 'Lesson One',
-          summary: 'Summary one.',
-        ),
-        SatRoadmapLessonSummary(
-          id: 'l2',
-          title: 'Lesson Two',
-          summary: 'Summary two.',
+          id: 'd',
+          title: 'Lesson D',
+          summary: 'Summary D.',
+          available: false,
         ),
       ],
     ),
@@ -29,6 +31,7 @@ const _fakeRoadmap = SatRoadmap(
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required List<SatProgress> progress,
+  bool isStrategic = false,
   Size size = const Size(400, 900),
 }) async {
   tester.view.physicalSize = size;
@@ -41,55 +44,130 @@ Future<void> _pumpScreen(
       overrides: [
         satRoadmapProvider.overrideWith((ref) async => _fakeRoadmap),
         satProgressProvider.overrideWith((ref) => Stream.value(progress)),
+        satIsStrategicPlanProvider.overrideWithValue(isStrategic),
       ],
       child: const MaterialApp(home: SatCenterScreen()),
     ),
   );
-  await tester.pumpAndSettle();
+  // Not pumpAndSettle: the current node's pulse animation repeats
+  // forever, so settling never finishes. A couple of bounded pumps is
+  // enough for the initial frame plus any one-shot async loads.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 void main() {
-  testWidgets('lists units and lessons from the roadmap', (tester) async {
-    await _pumpScreen(tester, progress: const []);
+  testWidgets('lists the unit banner with its lesson progress count', (
+    tester,
+  ) async {
+    await _pumpScreen(
+      tester,
+      progress: const [SatProgress(lessonId: 'a', completed: true)],
+    );
 
     expect(find.text('Algebra'), findsOneWidget);
-    expect(find.text('Lesson One'), findsOneWidget);
-    expect(find.text('Lesson Two'), findsOneWidget);
+    expect(find.text('1 of 4 lessons'), findsOneWidget);
     expect(find.textContaining('registered trademark'), findsOneWidget);
   });
 
-  testWidgets('shows a tick next to a completed lesson only', (tester) async {
+  testWidgets('a completed lesson shows a check icon on its node', (
+    tester,
+  ) async {
     await _pumpScreen(
       tester,
-      progress: const [
-        SatProgress(lessonId: 'l1', completed: true, attempts: 1),
-      ],
+      progress: const [SatProgress(lessonId: 'a', completed: true)],
     );
 
-    final lessonOneRow = find.ancestor(
-      of: find.text('Lesson One'),
-      matching: find.byType(Row),
-    );
-    final lessonTwoRow = find.ancestor(
-      of: find.text('Lesson Two'),
-      matching: find.byType(Row),
-    );
-
-    expect(
-      find.descendant(
-        of: lessonOneRow.first,
-        matching: find.byIcon(Icons.check_circle_rounded),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: lessonTwoRow.first,
-        matching: find.byIcon(Icons.check_circle_rounded),
-      ),
-      findsNothing,
-    );
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
+
+  testWidgets(
+    'the current lesson is open by default with its Start card showing',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [SatProgress(lessonId: 'a', completed: true)],
+      );
+
+      // B is the first incomplete, unlocked lesson: its card is already
+      // expanded without needing a tap.
+      expect(find.text('Lesson B'), findsOneWidget);
+      expect(find.text('Summary B.'), findsOneWidget);
+      expect(find.text('Start'), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a locked lesson shows a lock icon and tapping it shows the unlock '
+    'message instead of a card',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [SatProgress(lessonId: 'a', completed: true)],
+      );
+
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.lock_outline_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 750));
+
+      expect(
+        find.text('Finish the previous lesson to unlock this one.'),
+        findsOneWidget,
+      );
+      // No card for the still-locked lesson.
+      expect(find.text('Summary C.'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a coming soon lesson is labelled and not tappable',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [SatProgress(lessonId: 'a', completed: true)],
+      );
+
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+
+      await tester.tap(find.text('Coming soon'));
+      await tester.pump();
+
+      // Nothing opens for it: no card, no snackbar message.
+      expect(find.text('Summary D.'), findsNothing);
+      expect(
+        find.text('Finish the previous lesson to unlock this one.'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'on the strategic plan every available lesson is open, and tapping '
+    'an open but not current one shows its own card',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [],
+        isStrategic: true,
+      );
+
+      // A is current by default; B and C are open but not current, so
+      // they render the same "open" icon without a visible title until
+      // tapped (that title only ever appears on their card).
+      expect(find.byIcon(Icons.auto_stories_outlined), findsWidgets);
+
+      await tester.tap(find.bySemanticsLabel('Lesson C. Open.'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Summary C.'), findsOneWidget);
+    },
+  );
 
   testWidgets('no overflow at 360px wide', (tester) async {
     await _pumpScreen(
@@ -100,7 +178,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('list content is capped at 800px wide on a wide screen', (
+  testWidgets('roadmap content is capped at 800px wide on a wide screen', (
     tester,
   ) async {
     await _pumpScreen(

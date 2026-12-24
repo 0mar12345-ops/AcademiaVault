@@ -148,11 +148,20 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
       satLessonProvider((unitId: widget.unitId, lessonId: widget.lessonId)),
     );
 
+    // Top-aligned for the intro and question screens: both live inside a
+    // SingleChildScrollView, which under the loose constraints a Center
+    // gives it sizes to its own content rather than filling the screen,
+    // so centering it here would re-centre (and visibly jump) every time
+    // the feedback panel changes the content's height. The results
+    // screen has no such growing content, so it stays centred.
+    final topAlign = lessonAsync.hasValue && !_finished;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(lessonAsync.valueOrNull?.title),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: topAlign ? Alignment.topCenter : Alignment.center,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: lessonAsync.when(

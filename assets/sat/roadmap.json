@@ -12,17 +12,20 @@
         {
           "id": "linear-equations-two-variables",
           "title": "Linear Equations and Graphs in Two Variables",
-          "summary": "Graph and interpret lines written as y = mx + b or Ax + By = C."
+          "summary": "Graph and interpret lines written as y = mx + b or Ax + By = C.",
+          "available": false
         },
         {
           "id": "systems-of-two-linear-equations",
           "title": "Systems of Two Linear Equations",
-          "summary": "Solve two equations together using substitution or elimination."
+          "summary": "Solve two equations together using substitution or elimination.",
+          "available": false
         },
         {
           "id": "linear-inequalities",
           "title": "Linear Inequalities",
-          "summary": "Solve and graph inequalities, remembering to flip the sign when needed."
+          "summary": "Solve and graph inequalities, remembering to flip the sign when needed.",
+          "available": false
         }
       ]
     }

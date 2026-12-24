@@ -148,6 +148,28 @@ void main() {
       expect(() => SatRoadmap.fromJson(json), throwsA(isA<SatContentException>()));
     });
 
+    test('a lesson summary defaults to available when the field is absent', () {
+      final roadmap = SatRoadmap.fromJson(validRoadmap());
+      expect(roadmap.units.first.lessons.every((l) => l.available), isTrue);
+    });
+
+    test('a lesson summary can be marked not yet available', () {
+      final json = validRoadmap();
+      (json['units'] as List)[0]['lessons'] = [
+        {'id': 'l1', 'title': 'Lesson 1', 'summary': 'Summary one.'},
+        {
+          'id': 'l2',
+          'title': 'Lesson 2',
+          'summary': 'Summary two.',
+          'available': false,
+        },
+      ];
+      final roadmap = SatRoadmap.fromJson(json);
+      final lessons = roadmap.units.first.lessons;
+      expect(lessons.firstWhere((l) => l.id == 'l1').available, isTrue);
+      expect(lessons.firstWhere((l) => l.id == 'l2').available, isFalse);
+    });
+
     test('throws when two units share an id', () {
       final json = validRoadmap();
       final originalUnits = json['units'] as List<dynamic>;
@@ -166,6 +188,10 @@ void main() {
       expect(roadmap.units, isNotEmpty);
       expect(roadmap.units.first.id, 'algebra');
       expect(roadmap.units.first.lessons, hasLength(4));
+      expect(
+        roadmap.units.first.lessons.where((l) => l.available),
+        hasLength(1),
+      );
     });
 
     test(

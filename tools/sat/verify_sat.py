@@ -169,6 +169,49 @@ def iter_lesson_files():
         yield path
 
 
+def load_roadmap() -> dict:
+    roadmap_path = ASSETS_DIR / "roadmap.json"
+    with roadmap_path.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def check_roadmap_lesson_files() -> list[str]:
+    """Cross-checks roadmap.json against the lesson files on disk:
+    every lesson marked available (the default when the field is absent)
+    must have a content file, and every content file on disk must be
+    listed in the roadmap (nothing orphaned)."""
+    failures: list[str] = []
+
+    roadmap = load_roadmap()
+    roadmap_lesson_ids: set[str] = set()
+    available_lesson_ids: set[str] = set()
+    for unit in roadmap.get("units", []):
+        unit_id = unit.get("id", "<missing id>")
+        for lesson in unit.get("lessons", []):
+            lesson_id = lesson.get("id", "<missing id>")
+            roadmap_lesson_ids.add(lesson_id)
+            if lesson.get("available", True):
+                available_lesson_ids.add(lesson_id)
+            expected_path = ASSETS_DIR / unit_id / f"{lesson_id}.json"
+            if lesson.get("available", True) and not expected_path.exists():
+                failures.append(
+                    f"roadmap.json: lesson {lesson_id!r} in unit {unit_id!r} is "
+                    f"available but has no content file at {expected_path.relative_to(REPO_ROOT)}"
+                )
+
+    for path in iter_lesson_files():
+        with path.open("r", encoding="utf-8") as f:
+            lesson_file = json.load(f)
+        lesson_id = lesson_file.get("id", "<missing id>")
+        if lesson_id not in roadmap_lesson_ids:
+            failures.append(
+                f"{path.relative_to(REPO_ROOT)}: lesson {lesson_id!r} has a content "
+                "file but is missing from roadmap.json"
+            )
+
+    return failures
+
+
 def main() -> int:
     print(f"sympy available: {_HAVE_SYMPY}")
 
@@ -197,8 +240,16 @@ def main() -> int:
                 passed += 1
                 print(f"PASS {rel_path}::{qid}")
 
+    roadmap_failures = check_roadmap_lesson_files()
+    if roadmap_failures:
+        print("\nRoadmap/content cross-check failures:")
+        for failure in roadmap_failures:
+            print(f"FAIL {failure}")
+    else:
+        print("\nRoadmap/content cross-check: PASS")
+
     print(f"\n{passed}/{total} questions passed")
-    return 0 if passed == total else 1
+    return 0 if passed == total and not roadmap_failures else 1
 
 
 if __name__ == "__main__":

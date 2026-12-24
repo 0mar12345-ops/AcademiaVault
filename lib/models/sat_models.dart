@@ -71,11 +71,17 @@ class SatRoadmapLessonSummary {
   final String id;
   final String title;
   final String summary;
+  // False marks a lesson "coming soon": planned but not yet open to
+  // anyone, regardless of plan or how much of the roadmap is completed.
+  // Defaults to true so every existing roadmap entry stays open unless a
+  // content author explicitly marks it not yet ready.
+  final bool available;
 
   const SatRoadmapLessonSummary({
     required this.id,
     required this.title,
     required this.summary,
+    this.available = true,
   });
 
   factory SatRoadmapLessonSummary.fromJson(Map<String, dynamic> json) {
@@ -84,6 +90,7 @@ class SatRoadmapLessonSummary {
       id: _nonEmptyString(json, 'id', context),
       title: _nonEmptyString(json, 'title', context),
       summary: _nonEmptyString(json, 'summary', context),
+      available: json['available'] as bool? ?? true,
     );
   }
 }
