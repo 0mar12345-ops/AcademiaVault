@@ -28,11 +28,36 @@ const _fakeRoadmap = SatRoadmap(
   ],
 );
 
+// Two units, two lessons each: proves the free-plan unlock order flows
+// straight from the last lesson of the first unit into the first lesson
+// of the second, with no reset in between.
+const _twoUnitRoadmap = SatRoadmap(
+  units: [
+    SatRoadmapUnit(
+      id: 'algebra',
+      title: 'Algebra',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'a1', title: 'Algebra 1', summary: 'Summary A1.'),
+        SatRoadmapLessonSummary(id: 'a2', title: 'Algebra 2', summary: 'Summary A2.'),
+      ],
+    ),
+    SatRoadmapUnit(
+      id: 'advanced-math',
+      title: 'Advanced Math',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'm1', title: 'Advanced 1', summary: 'Summary M1.'),
+        SatRoadmapLessonSummary(id: 'm2', title: 'Advanced 2', summary: 'Summary M2.'),
+      ],
+    ),
+  ],
+);
+
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required List<SatProgress> progress,
   bool isStrategic = false,
   Size size = const Size(400, 900),
+  SatRoadmap roadmap = _fakeRoadmap,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -42,7 +67,7 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        satRoadmapProvider.overrideWith((ref) async => _fakeRoadmap),
+        satRoadmapProvider.overrideWith((ref) async => roadmap),
         satProgressProvider.overrideWith((ref) => Stream.value(progress)),
         satIsStrategicPlanProvider.overrideWithValue(isStrategic),
       ],
@@ -214,6 +239,52 @@ void main() {
     expect(find.text('Coming soon'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'both units show on the roadmap, and the unlock order continues from '
+    'the last lesson of the first unit into the first lesson of the second',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        progress: const [],
+        roadmap: _twoUnitRoadmap,
+      );
+
+      expect(find.text('Algebra'), findsOneWidget);
+      expect(find.text('Advanced Math'), findsOneWidget);
+
+      // Nothing from Advanced Math is completed or finished in Algebra
+      // yet, so only Algebra 1 (the very first lesson overall) is open;
+      // everything after it, across both units, is locked.
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(3));
+
+      await tester.pumpWidget(Container());
+
+      await _pumpScreen(
+        tester,
+        progress: const [
+          SatProgress(lessonId: 'a1', completed: true),
+          SatProgress(lessonId: 'a2', completed: true),
+        ],
+        roadmap: _twoUnitRoadmap,
+      );
+
+      // Both Algebra lessons are done: the roadmap continues straight
+      // into the first Advanced Math lesson as current, with no reset
+      // between units.
+      expect(find.text('2 of 2 lessons'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Advanced 1. Current lesson.'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Advanced 2. Locked. Finish the previous '
+            'lesson to unlock this one.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('roadmap content is capped at 800px wide on a wide screen', (
     tester,

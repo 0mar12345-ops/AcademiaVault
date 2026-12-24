@@ -1,0 +1,143 @@
+{
+  "id": "exponents-and-radicals",
+  "title": "Exponents and Radicals",
+  "intro": "Exponent rules let you rewrite expressions without expanding them. When multiplying powers with the same base, add the exponents: $x^a \\cdot x^b = x^{a+b}$. When dividing, subtract: $x^a / x^b = x^{a-b}$. When raising a power to a power, multiply: $(x^a)^b = x^{ab}$.\n\nWorked example: a square root is the same as a power of one half, so $\\sqrt{x} = x^{1/2}$. More generally, taking the n-th root of $x^m$ is the same as raising x to the power of $m/n$.\n\nTip: a negative exponent means take the reciprocal: $x^{-a} = 1 / x^a$. It does not mean the value becomes negative.",
+  "questions": [
+    {
+      "id": "exp-q1",
+      "type": "mc",
+      "skill": "product-of-powers",
+      "difficulty": "easy",
+      "prompt": "For positive values of x, which expression is equivalent to $x^3 \\cdot x^4$?",
+      "options": [
+        { "id": "a", "text": "$x^{12}$" },
+        { "id": "b", "text": "$x^{7}$" },
+        { "id": "c", "text": "$x^{1}$" },
+        { "id": "d", "text": "$2x^{7}$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "When multiplying powers with the same base, add the exponents.",
+      "explanation": "Add the exponents: $3 + 4 = 7$, so $x^3 \\cdot x^4 = x^7$.",
+      "check": { "kind": "equivalent_expression", "expression": "x**3 * x**4", "variable": "x" }
+    },
+    {
+      "id": "exp-q2",
+      "type": "mc",
+      "skill": "quotient-of-powers",
+      "difficulty": "easy",
+      "prompt": "For positive values of x, which expression is equivalent to $x^9 / x^4$?",
+      "options": [
+        { "id": "a", "text": "$x^{5}$" },
+        { "id": "b", "text": "$x^{13}$" },
+        { "id": "c", "text": "$x^{-5}$" },
+        { "id": "d", "text": "$x^{4}$" }
+      ],
+      "correctOptionId": "a",
+      "hint": "When dividing powers with the same base, subtract the exponents.",
+      "explanation": "Subtract the exponents: $9 - 4 = 5$, so $x^9 / x^4 = x^5$.",
+      "check": { "kind": "equivalent_expression", "expression": "x**9 / x**4", "variable": "x" }
+    },
+    {
+      "id": "exp-q3",
+      "type": "mc",
+      "skill": "power-of-a-power",
+      "difficulty": "easy",
+      "prompt": "For positive values of x, which expression is equivalent to $(x^2)^3$?",
+      "options": [
+        { "id": "a", "text": "$x^{5}$" },
+        { "id": "b", "text": "$x^{8}$" },
+        { "id": "c", "text": "$x^{6}$" },
+        { "id": "d", "text": "$x^{9}$" }
+      ],
+      "correctOptionId": "c",
+      "hint": "When raising a power to a power, multiply the exponents.",
+      "explanation": "Multiply the exponents: $2 \\times 3 = 6$, so $(x^2)^3 = x^6$.",
+      "check": { "kind": "equivalent_expression", "expression": "(x**2)**3", "variable": "x" }
+    },
+    {
+      "id": "exp-q4",
+      "type": "mc",
+      "skill": "rational-exponent-evaluate",
+      "difficulty": "medium",
+      "prompt": "What is the value of $27^{2/3}$?",
+      "options": [
+        { "id": "a", "text": "3" },
+        { "id": "b", "text": "81" },
+        { "id": "c", "text": "729" },
+        { "id": "d", "text": "9" }
+      ],
+      "correctOptionId": "d",
+      "hint": "A rational exponent of $m/n$ means take the n-th root first, then raise the result to the m-th power.",
+      "explanation": "The cube root of 27 is 3, since $3^3 = 27$. Then square that result: $3^2 = 9$.",
+      "check": { "kind": "numeric_expression", "expression": "27**(2/3)", "expected": 9 }
+    },
+    {
+      "id": "exp-q5",
+      "type": "mc",
+      "skill": "rational-exponent-identity",
+      "difficulty": "medium",
+      "prompt": "For positive values of x, which expression is equivalent to $x^{1/2} \\cdot x^{1/2}$?",
+      "options": [
+        { "id": "a", "text": "$x^{2}$" },
+        { "id": "b", "text": "$x$" },
+        { "id": "c", "text": "$x^{1/4}$" },
+        { "id": "d", "text": "$1$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Multiplying powers with the same base adds the exponents, even when the exponents are fractions.",
+      "explanation": "Add the exponents: $1/2 + 1/2 = 1$, so $x^{1/2} \\cdot x^{1/2} = x^1 = x$.",
+      "check": { "kind": "equivalent_expression", "expression": "x**(1/2) * x**(1/2)", "variable": "x" }
+    },
+    {
+      "id": "exp-q6",
+      "type": "mc",
+      "skill": "radical-as-rational-exponent",
+      "difficulty": "medium",
+      "prompt": "For positive values of x, which expression is equivalent to the square root of $x^{10}$?",
+      "options": [
+        { "id": "a", "text": "$x^{5}$" },
+        { "id": "b", "text": "$x^{20}$" },
+        { "id": "c", "text": "$x^{2}$" },
+        { "id": "d", "text": "$x^{1/10}$" }
+      ],
+      "correctOptionId": "a",
+      "hint": "A square root is the same as a power of one half, so divide the exponent by 2.",
+      "explanation": "The square root of $x^{10}$ is $x^{10/2} = x^5$.",
+      "check": { "kind": "equivalent_expression", "expression": "sqrt(x**10)", "variable": "x" }
+    },
+    {
+      "id": "exp-q7",
+      "type": "mc",
+      "skill": "negative-exponent-identity",
+      "difficulty": "hard",
+      "prompt": "For positive values of x, which expression is equivalent to $x^{-3} \\cdot x^{5}$?",
+      "options": [
+        { "id": "a", "text": "$x^{-2}$" },
+        { "id": "b", "text": "$x^{8}$" },
+        { "id": "c", "text": "$x^{2}$" },
+        { "id": "d", "text": "$x^{-8}$" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Add the exponents, keeping their signs, just like with any product of powers.",
+      "explanation": "Add the exponents: $-3 + 5 = 2$, so $x^{-3} \\cdot x^5 = x^2$.",
+      "check": { "kind": "equivalent_expression", "expression": "x**(-3) * x**(5)", "variable": "x" }
+    },
+    {
+      "id": "exp-q8",
+      "type": "mc",
+      "skill": "rational-exponent-substitution",
+      "difficulty": "hard",
+      "prompt": "For positive values of x, what is the value of $x^{2/3}$ when $x = 8$?",
+      "options": [
+        { "id": "a", "text": "64" },
+        { "id": "b", "text": "2" },
+        { "id": "c", "text": "16" },
+        { "id": "d", "text": "4" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Take the cube root of 8 first, then square the result.",
+      "explanation": "The cube root of 8 is 2, since $2^3 = 8$. Then square that result: $2^2 = 4$.",
+      "check": { "kind": "expression_at_value", "expression": "x**(2/3)", "variable": "x", "value": 8, "expected": 4 }
+    }
+  ]
+}

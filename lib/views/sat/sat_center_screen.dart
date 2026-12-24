@@ -503,19 +503,20 @@ class _RoadmapNode extends StatelessWidget {
       circle = _PulsingWrap(child: circle);
     }
 
-    // Centred, 2-line-max title under every node, kept narrow enough that
-    // it never reaches the connector path or a neighbouring node even at
-    // a 360px wide screen.
+    // Centred, 3-line-max title under every node, wide enough that a long
+    // title like "Systems of Two Linear Equations" is not cut off, while
+    // still staying clear of the connector path or a neighbouring node
+    // even at a 360px wide screen.
     // Excluded from semantics: the node's existing explicit label already
     // includes the title and state, so this is purely a visual label and
     // must not merge into (and change) that announced text.
     final titleText = ExcludeSemantics(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 100),
+        constraints: const BoxConstraints(maxWidth: 150),
         child: Text(
           title,
           textAlign: TextAlign.center,
-          maxLines: 2,
+          maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppColors.textPrimary,

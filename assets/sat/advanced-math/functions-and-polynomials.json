@@ -1,0 +1,143 @@
+{
+  "id": "functions-and-polynomials",
+  "title": "Functions and Polynomials",
+  "intro": "Function notation like $f(x)$ means plug the given value in for x everywhere it appears. Composing two functions, written $f(g(x))$, means evaluate the inner function first, then plug that result into the outer function.\n\nWorked example: if $f(x) = x + 3$ and $g(x) = x^2$, then $f(g(2))$ means first find $g(2) = 4$, then find $f(4) = 7$.\n\nTip: a zero of a function is a value of x that makes the function equal to zero. The factor theorem says that $x - a$ is a factor of a polynomial exactly when $a$ is a zero of that polynomial, so you can check a factor by plugging the value in and confirming the result is zero.",
+  "questions": [
+    {
+      "id": "fnp-q1",
+      "type": "mc",
+      "skill": "function-notation",
+      "difficulty": "easy",
+      "prompt": "If $f(x) = 2x^2 - 3x + 1$, what is $f(3)$?",
+      "options": [
+        { "id": "a", "text": "9" },
+        { "id": "b", "text": "19" },
+        { "id": "c", "text": "4" },
+        { "id": "d", "text": "10" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Substitute 3 for every x in the expression, then simplify using the order of operations.",
+      "explanation": "Substitute x = 3: $f(3) = 2(3)^2 - 3(3) + 1 = 18 - 9 + 1 = 10$.",
+      "check": { "kind": "expression_at_value", "expression": "2*x**2 - 3*x + 1", "variable": "x", "value": 3, "expected": 10 }
+    },
+    {
+      "id": "fnp-q2",
+      "type": "mc",
+      "skill": "function-notation-negative-input",
+      "difficulty": "easy",
+      "prompt": "If $g(x) = x^2 + 4x - 5$, what is $g(-2)$?",
+      "options": [
+        { "id": "a", "text": "-9" },
+        { "id": "b", "text": "-17" },
+        { "id": "c", "text": "7" },
+        { "id": "d", "text": "-1" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Substitute -2 for every x, being careful with the sign when squaring a negative number.",
+      "explanation": "Substitute x = -2: $g(-2) = (-2)^2 + 4(-2) - 5 = 4 - 8 - 5 = -9$.",
+      "check": { "kind": "expression_at_value", "expression": "x**2 + 4*x - 5", "variable": "x", "value": -2, "expected": -9 }
+    },
+    {
+      "id": "fnp-q3",
+      "type": "mc",
+      "skill": "zeros-of-a-function",
+      "difficulty": "easy",
+      "prompt": "What is the greater zero of $f(x) = (x - 3)(x + 5)$?",
+      "options": [
+        { "id": "a", "text": "-5" },
+        { "id": "b", "text": "3" },
+        { "id": "c", "text": "5" },
+        { "id": "d", "text": "-3" }
+      ],
+      "correctOptionId": "b",
+      "hint": "The zeros of a factored function are the values that make each factor equal to zero.",
+      "explanation": "Setting each factor to zero gives $x = 3$ and $x = -5$. The greater of the two is 3.",
+      "check": { "kind": "polynomial_select_root", "expression": "(x-3)*(x+5)", "variable": "x", "select": "greater", "expected": 3 }
+    },
+    {
+      "id": "fnp-q4",
+      "type": "mc",
+      "skill": "composition",
+      "difficulty": "medium",
+      "prompt": "If $f(x) = x + 3$ and $g(x) = x^2$, what is $f(g(2))$?",
+      "options": [
+        { "id": "a", "text": "25" },
+        { "id": "b", "text": "11" },
+        { "id": "c", "text": "7" },
+        { "id": "d", "text": "9" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Evaluate the inside function first, g(2), then plug that result into f.",
+      "explanation": "First find $g(2) = 2^2 = 4$. Then find $f(4) = 4 + 3 = 7$.",
+      "check": { "kind": "function_composition", "outer_expression": "x + 3", "inner_expression": "x**2", "variable": "x", "value": 2, "expected": 7 }
+    },
+    {
+      "id": "fnp-q5",
+      "type": "mc",
+      "skill": "composition-reverse-order",
+      "difficulty": "medium",
+      "prompt": "Using the same functions, $f(x) = x + 3$ and $g(x) = x^2$, what is $g(f(2))$?",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "11" },
+        { "id": "c", "text": "13" },
+        { "id": "d", "text": "25" }
+      ],
+      "correctOptionId": "d",
+      "hint": "This time evaluate f first, then plug that result into g. The order of composition matters.",
+      "explanation": "First find $f(2) = 2 + 3 = 5$. Then find $g(5) = 5^2 = 25$.",
+      "check": { "kind": "function_composition", "outer_expression": "x**2", "inner_expression": "x + 3", "variable": "x", "value": 2, "expected": 25 }
+    },
+    {
+      "id": "fnp-q6",
+      "type": "mc",
+      "skill": "factor-theorem",
+      "difficulty": "medium",
+      "prompt": "For what value of $k$ is $x - 2$ a factor of $f(x) = x^2 + kx - 10$?",
+      "options": [
+        { "id": "a", "text": "3" },
+        { "id": "b", "text": "-3" },
+        { "id": "c", "text": "6" },
+        { "id": "d", "text": "-6" }
+      ],
+      "correctOptionId": "a",
+      "hint": "By the factor theorem, $x - 2$ is a factor exactly when $f(2) = 0$. Substitute 2 for x and solve for k.",
+      "explanation": "Substitute x = 2: $f(2) = (2)^2 + k(2) - 10 = 2k - 6$. Setting this to zero: $2k - 6 = 0$, so $k = 3$.",
+      "check": { "kind": "factor_theorem_param", "expression": "x**2 + k*x - 10", "variable": "x", "param": "k", "root_value": 2, "expected": 3 }
+    },
+    {
+      "id": "fnp-q7",
+      "type": "mc",
+      "skill": "zeros-of-a-cubic",
+      "difficulty": "hard",
+      "prompt": "What is the smallest zero of $f(x) = (x - 1)(x + 4)(x - 6)$?",
+      "options": [
+        { "id": "a", "text": "1" },
+        { "id": "b", "text": "-4" },
+        { "id": "c", "text": "6" },
+        { "id": "d", "text": "-6" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Set each factor equal to zero to find all three zeros, then compare them.",
+      "explanation": "Setting each factor to zero gives $x = 1$, $x = -4$, and $x = 6$. The smallest of the three is -4.",
+      "check": { "kind": "polynomial_select_root", "expression": "(x-1)*(x+4)*(x-6)", "variable": "x", "select": "smaller", "expected": -4 }
+    },
+    {
+      "id": "fnp-q8",
+      "type": "mc",
+      "skill": "zeros-of-a-cubic-greatest",
+      "difficulty": "hard",
+      "prompt": "The polynomial $f(x) = x^3 - 2x^2 - 5x + 6$ has three real zeros. What is the greatest zero?",
+      "options": [
+        { "id": "a", "text": "1" },
+        { "id": "b", "text": "-2" },
+        { "id": "c", "text": "3" },
+        { "id": "d", "text": "-6" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Try x = 1 first to confirm it is a zero, then divide it out and solve the remaining quadratic for the other two zeros.",
+      "explanation": "Checking $f(1) = 1 - 2 - 5 + 6 = 0$ confirms x = 1 is a zero. Dividing it out leaves $x^2 - x - 6 = (x - 3)(x + 2)$, giving the other zeros 3 and -2. The greatest of all three zeros is 3.",
+      "check": { "kind": "polynomial_select_root", "expression": "x**3 - 2*x**2 - 5*x + 6", "variable": "x", "select": "greater", "expected": 3 }
+    }
+  ]
+}

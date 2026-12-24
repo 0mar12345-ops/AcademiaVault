@@ -1,0 +1,143 @@
+{
+  "id": "systems-of-two-linear-equations",
+  "title": "Systems of Two Linear Equations",
+  "intro": "A system of two linear equations has two unknowns and two equations that must both be true at once. Solving a system means finding the values that satisfy both equations together, usually by substitution or elimination.\n\nWorked example: solve $x + y = 7$ and $x - y = 1$. Adding the two equations eliminates y: $2x = 8$, so $x = 4$. Substitute back: $4 + y = 7$, so $y = 3$.\n\nTip: when a question asks for a combination like x + y rather than x and y separately, check whether adding or subtracting the two original equations gives that combination directly, without solving for each variable first.",
+  "questions": [
+    {
+      "id": "sys-q1",
+      "type": "mc",
+      "skill": "solve-system-elimination",
+      "difficulty": "easy",
+      "prompt": "Solve the system: $x + y = 10$ and $x - y = 4$. What is the value of x?",
+      "options": [
+        { "id": "a", "text": "3" },
+        { "id": "b", "text": "14" },
+        { "id": "c", "text": "-7" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Add the two equations together to eliminate y.",
+      "explanation": "Adding the equations: $(x + y) + (x - y) = 10 + 4$, so $2x = 14$, giving $x = 7$.",
+      "check": { "kind": "system_solve", "eq1": "x + y = 10", "eq2": "x - y = 4", "variables": ["x", "y"], "target": "x", "expected": 7 }
+    },
+    {
+      "id": "sys-q2",
+      "type": "mc",
+      "skill": "system-sum-of-variables",
+      "difficulty": "easy",
+      "prompt": "Solve the system: $2x + y = 12$ and $x = 3$. What is the value of $x + y$?",
+      "options": [
+        { "id": "a", "text": "9" },
+        { "id": "b", "text": "6" },
+        { "id": "c", "text": "3" },
+        { "id": "d", "text": "15" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Substitute x = 3 into the first equation to find y, then add the two values.",
+      "explanation": "Substitute x = 3: $2(3) + y = 12$, so $y = 6$. Then $x + y = 3 + 6 = 9$.",
+      "check": { "kind": "system_solve", "eq1": "2*x + y = 12", "eq2": "x = 3", "variables": ["x", "y"], "target": "x + y", "expected": 9 }
+    },
+    {
+      "id": "sys-q3",
+      "type": "mc",
+      "skill": "word-problem-two-unknowns",
+      "difficulty": "easy",
+      "prompt": "The sum of two numbers is 18. Their difference is 4. What is the larger number?",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "11" },
+        { "id": "c", "text": "9" },
+        { "id": "d", "text": "15" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Let x be the larger number and y the smaller. Write both facts as equations, then add them to eliminate y.",
+      "explanation": "The equations are $x + y = 18$ and $x - y = 4$. Adding them: $2x = 22$, so $x = 11$.",
+      "check": { "kind": "system_solve", "eq1": "x + y = 18", "eq2": "x - y = 4", "variables": ["x", "y"], "target": "x", "expected": 11 }
+    },
+    {
+      "id": "sys-q4",
+      "type": "mc",
+      "skill": "solve-system-substitution",
+      "difficulty": "medium",
+      "prompt": "Solve the system: $3x + 2y = 16$ and $x - y = 2$. What is the value of y?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "-2" },
+        { "id": "c", "text": "2" },
+        { "id": "d", "text": "6" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Solve the second equation for x, then substitute it into the first equation.",
+      "explanation": "From $x - y = 2$, $x = y + 2$. Substitute: $3(y + 2) + 2y = 16$, so $5y + 6 = 16$, giving $y = 2$.",
+      "check": { "kind": "system_solve", "eq1": "3*x + 2*y = 16", "eq2": "x - y = 2", "variables": ["x", "y"], "target": "y", "expected": 2 }
+    },
+    {
+      "id": "sys-q5",
+      "type": "mc",
+      "skill": "system-sum-of-variables",
+      "difficulty": "medium",
+      "prompt": "Solve the system: $2x + y = 12$ and $x - y = 3$. What is the value of $x + y$?",
+      "options": [
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "2" },
+        { "id": "c", "text": "9" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Solve for x and y individually, or add the equations in a way that isolates x + y.",
+      "explanation": "From $x - y = 3$, $x = y + 3$. Substitute: $2(y + 3) + y = 12$, so $3y + 6 = 12$, giving $y = 2$ and $x = 5$. Then $x + y = 7$.",
+      "check": { "kind": "system_solve", "eq1": "2*x + y = 12", "eq2": "x - y = 3", "variables": ["x", "y"], "target": "x + y", "expected": 7 }
+    },
+    {
+      "id": "sys-q6",
+      "type": "mc",
+      "skill": "infinitely-many-solutions-system",
+      "difficulty": "medium",
+      "prompt": "For what value of k does the system $2x + 3y = 6$ and $4x + 6y = k$ have infinitely many solutions?",
+      "options": [
+        { "id": "a", "text": "12" },
+        { "id": "b", "text": "6" },
+        { "id": "c", "text": "3" },
+        { "id": "d", "text": "24" }
+      ],
+      "correctOptionId": "a",
+      "hint": "The second equation has coefficients exactly double the first. For the lines to be identical, the constants must match that same scale.",
+      "explanation": "The second equation is the first multiplied by 2: $2(2x + 3y) = 2(6)$, which gives $4x + 6y = 12$. So when k = 12, the two equations describe the same line, giving infinitely many solutions.",
+      "check": { "kind": "infinite_solutions", "eq1": "2*x + 3*y = 6", "eq2": "4*x + 6*y = k", "variables": ["x", "y"], "param": "k" }
+    },
+    {
+      "id": "sys-q7",
+      "type": "mc",
+      "skill": "no-solution-system",
+      "difficulty": "hard",
+      "prompt": "For what value of k does the system $x + 2y = 5$ and $kx + 4y = 7$ have no solution?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "2" },
+        { "id": "c", "text": "-2" },
+        { "id": "d", "text": "7" }
+      ],
+      "correctOptionId": "b",
+      "hint": "The system has no solution when the two lines are parallel but not identical. Compare the ratio of the x and y coefficients.",
+      "explanation": "The lines are parallel when $k / 1 = 4 / 2$, so $k = 2$. At $k = 2$, doubling the first equation gives $2x + 4y = 10$, but the second equation says $2x + 4y = 7$, a contradiction, so there is no solution.",
+      "check": { "kind": "no_solution", "eq1": "x + 2*y = 5", "eq2": "k*x + 4*y = 7", "variables": ["x", "y"], "param": "k" }
+    },
+    {
+      "id": "sys-q8",
+      "type": "mc",
+      "skill": "word-problem-two-unknowns",
+      "difficulty": "hard",
+      "prompt": "A store sells pens for 2 dollars each and notebooks for 5 dollars each. A customer buys 10 items total for 29 dollars. How many notebooks did the customer buy?",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "3" },
+        { "id": "d", "text": "4" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Let p be the number of pens and n the number of notebooks. Write an equation for the total number of items and one for the total cost.",
+      "explanation": "The equations are $p + n = 10$ and $2p + 5n = 29$. From the first, $p = 10 - n$. Substitute: $2(10 - n) + 5n = 29$, so $20 + 3n = 29$, giving $n = 3$.",
+      "check": { "kind": "system_solve", "eq1": "p + n = 10", "eq2": "2*p + 5*n = 29", "variables": ["p", "n"], "target": "n", "expected": 3 }
+    }
+  ]
+}

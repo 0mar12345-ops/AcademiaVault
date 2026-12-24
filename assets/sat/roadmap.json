@@ -11,21 +11,44 @@
         },
         {
           "id": "linear-equations-two-variables",
-          "title": "Linear Equations and Graphs in Two Variables",
-          "summary": "Graph and interpret lines written as y = mx + b or Ax + By = C.",
-          "available": false
+          "title": "Linear Equations in Two Variables",
+          "summary": "Work with slope, intercepts, and lines written as y = mx + b, including lines through two points, parallel lines, and perpendicular lines."
         },
         {
           "id": "systems-of-two-linear-equations",
           "title": "Systems of Two Linear Equations",
-          "summary": "Solve two equations together using substitution or elimination.",
-          "available": false
+          "summary": "Solve two equations together using substitution or elimination."
         },
         {
           "id": "linear-inequalities",
           "title": "Linear Inequalities",
-          "summary": "Solve and graph inequalities, remembering to flip the sign when needed.",
-          "available": false
+          "summary": "Solve linear and compound inequalities, remembering to flip the sign when needed."
+        }
+      ]
+    },
+    {
+      "id": "advanced-math",
+      "title": "Advanced Math",
+      "lessons": [
+        {
+          "id": "solving-quadratics",
+          "title": "Solving Quadratic Equations",
+          "summary": "Solve quadratic equations by factoring and the quadratic formula, and work with their roots and vertex."
+        },
+        {
+          "id": "exponents-and-radicals",
+          "title": "Exponents and Radicals",
+          "summary": "Simplify expressions with exponents and radicals, including rational exponents."
+        },
+        {
+          "id": "exponential-growth-and-decay",
+          "title": "Exponential Growth and Decay",
+          "summary": "Model growth and decay with exponential expressions and compare different growth rates."
+        },
+        {
+          "id": "functions-and-polynomials",
+          "title": "Functions and Polynomials",
+          "summary": "Evaluate functions, compose them, and find zeros of polynomials using the factor theorem."
         }
       ]
     }

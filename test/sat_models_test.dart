@@ -190,7 +190,7 @@ void main() {
       expect(roadmap.units.first.lessons, hasLength(4));
       expect(
         roadmap.units.first.lessons.where((l) => l.available),
-        hasLength(1),
+        hasLength(4),
       );
     });
 

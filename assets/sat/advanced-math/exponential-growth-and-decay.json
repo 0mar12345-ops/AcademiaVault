@@ -1,0 +1,143 @@
+{
+  "id": "exponential-growth-and-decay",
+  "title": "Exponential Growth and Decay",
+  "intro": "An exponential model repeatedly multiplies by the same factor over equal periods: $y = a \\cdot b^t$, where a is the starting amount, b is the growth or decay factor per period, and t is the number of periods.\n\nWorked example: an account starts at 500 dollars and grows by 20% each year, so it is multiplied by 1.2 each year. After 2 years, it is worth $500 \\times 1.2^2 = 720$ dollars.\n\nTip: growth multiplies by a factor greater than 1 (for example, a 20% increase is a factor of 1.2), while decay multiplies by a factor between 0 and 1 (for example, a 20% decrease is a factor of 0.8).",
+  "questions": [
+    {
+      "id": "exg-q1",
+      "type": "mc",
+      "skill": "exponential-growth-word-problem",
+      "difficulty": "easy",
+      "prompt": "A population of bacteria starts at 200 and triples every hour. What is the population after 3 hours?",
+      "options": [
+        { "id": "a", "text": "1800" },
+        { "id": "b", "text": "16200" },
+        { "id": "c", "text": "5400" },
+        { "id": "d", "text": "600" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Multiply the starting population by the growth factor once for each hour that passes.",
+      "explanation": "The population after 3 hours is $200 \\times 3^3 = 200 \\times 27 = 5400$.",
+      "check": { "kind": "exponential_value", "initial": 200, "factor": 3, "periods": 3, "expected": 5400 }
+    },
+    {
+      "id": "exg-q2",
+      "type": "mc",
+      "skill": "exponential-decay-word-problem",
+      "difficulty": "easy",
+      "prompt": "A radioactive sample starts at 800 grams and loses half its mass every day. How many grams remain after 4 days?",
+      "options": [
+        { "id": "a", "text": "400" },
+        { "id": "b", "text": "200" },
+        { "id": "c", "text": "100" },
+        { "id": "d", "text": "50" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Multiply the starting mass by one half once for each day that passes.",
+      "explanation": "The remaining mass after 4 days is $800 \\times 0.5^4 = 800 \\times 0.0625 = 50$ grams.",
+      "check": { "kind": "exponential_value", "initial": 800, "factor": 0.5, "periods": 4, "expected": 50 }
+    },
+    {
+      "id": "exg-q3",
+      "type": "mc",
+      "skill": "compound-growth-word-problem",
+      "difficulty": "easy",
+      "prompt": "An investment of 1000 dollars grows by 10 percent each year. What is its value after 2 years?",
+      "options": [
+        { "id": "a", "text": "1210" },
+        { "id": "b", "text": "1200" },
+        { "id": "c", "text": "1100" },
+        { "id": "d", "text": "1331" }
+      ],
+      "correctOptionId": "a",
+      "hint": "A 10 percent increase each year means multiplying by 1.1 each year, not just adding 10 percent of the original value once.",
+      "explanation": "The value after 2 years is $1000 \\times 1.1^2 = 1000 \\times 1.21 = 1210$ dollars.",
+      "check": { "kind": "exponential_value", "initial": 1000, "factor": 1.1, "periods": 2, "expected": 1210 }
+    },
+    {
+      "id": "exg-q4",
+      "type": "mc",
+      "skill": "compare-growth-rates",
+      "difficulty": "medium",
+      "prompt": "Population A starts at 100 and doubles every year. Population B starts at 400 and grows by 50 percent every year. After how many full years does Population A first become greater than Population B?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "6" },
+        { "id": "d", "text": "3" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Compute both populations year by year until the first one becomes larger, since a faster growth factor eventually overtakes a larger starting value.",
+      "explanation": "At year 4: A is $100 \\times 2^4 = 1600$ and B is $400 \\times 1.5^4 = 2025$, so A is still smaller. At year 5: A is $100 \\times 2^5 = 3200$ and B is $400 \\times 1.5^5 = 3037.5$, so A is now larger. The answer is 5 years.",
+      "check": { "kind": "exponential_compare_first_exceed", "initial_a": 100, "factor_a": 2, "initial_b": 400, "factor_b": 1.5, "expected": 5 }
+    },
+    {
+      "id": "exg-q5",
+      "type": "mc",
+      "skill": "depreciation-word-problem",
+      "difficulty": "medium",
+      "prompt": "A car worth 20000 dollars depreciates by 15 percent each year. What is its value after 2 years?",
+      "options": [
+        { "id": "a", "text": "17000" },
+        { "id": "b", "text": "14000" },
+        { "id": "c", "text": "14450" },
+        { "id": "d", "text": "15000" }
+      ],
+      "correctOptionId": "c",
+      "hint": "A 15 percent decrease each year means multiplying by 0.85 each year.",
+      "explanation": "The value after 2 years is $20000 \\times 0.85^2 = 20000 \\times 0.7225 = 14450$ dollars.",
+      "check": { "kind": "exponential_value", "initial": 20000, "factor": 0.85, "periods": 2, "expected": 14450 }
+    },
+    {
+      "id": "exg-q6",
+      "type": "mc",
+      "skill": "solve-for-time",
+      "difficulty": "medium",
+      "prompt": "Which value of t makes $500 \\cdot 2^t = 4000$ true?",
+      "options": [
+        { "id": "a", "text": "8" },
+        { "id": "b", "text": "4" },
+        { "id": "c", "text": "2" },
+        { "id": "d", "text": "3" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Divide both sides by 500 first, then figure out what power of 2 gives that result.",
+      "explanation": "Dividing both sides by 500 gives $2^t = 8$. Since $2^3 = 8$, the value of t is 3.",
+      "check": { "kind": "exponential_solve_t", "initial": 500, "factor": 2, "target": 4000, "expected": 3 }
+    },
+    {
+      "id": "exg-q7",
+      "type": "mc",
+      "skill": "compare-growth-ratio",
+      "difficulty": "hard",
+      "prompt": "Function f is given by $f(t) = 100 \\cdot 1.2^t$ and function g is given by $g(t) = 100 \\cdot 1.5^t$. After how many whole years does $g(t)$ first become at least twice as large as $f(t)$?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "3" },
+        { "id": "c", "text": "5" },
+        { "id": "d", "text": "2" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Compare the ratio of the two growth factors raised to each power of t, since both functions share the same starting value.",
+      "explanation": "Since f and g start at the same value, the ratio $g(t)/f(t)$ equals $(1.5/1.2)^t = 1.25^t$. At $t = 3$, $1.25^3 = 1.953125$, still under 2. At $t = 4$, $1.25^4 = 2.44140625$, which is at least 2. The answer is 4 years.",
+      "check": { "kind": "exponential_ratio_first_exceed", "initial_a": 100, "factor_a": 1.2, "initial_b": 100, "factor_b": 1.5, "ratio": 2, "expected": 4 }
+    },
+    {
+      "id": "exg-q8",
+      "type": "mc",
+      "skill": "half-life-threshold",
+      "difficulty": "hard",
+      "prompt": "A sample of 960 milligrams of a substance has a half-life of 3 hours, meaning its mass is cut in half every half-life. After how many whole half-lives does the remaining amount first drop below 50 milligrams?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "6" },
+        { "id": "d", "text": "3" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Halve the mass repeatedly and check after each halving whether it has dropped below 50 milligrams yet.",
+      "explanation": "After 4 half-lives: $960 \\times 0.5^4 = 60$ milligrams, still at or above 50. After 5 half-lives: $960 \\times 0.5^5 = 30$ milligrams, which is below 50. The answer is 5 half-lives.",
+      "check": { "kind": "exponential_first_below", "initial": 960, "factor": 0.5, "threshold": 50, "expected": 5 }
+    }
+  ]
+}

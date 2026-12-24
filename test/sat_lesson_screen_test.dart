@@ -43,7 +43,31 @@ const _fakeLesson = SatLesson(
   ],
 );
 
+const _mathOptionLesson = SatLesson(
+  id: 'l2',
+  title: 'Math Option Lesson',
+  intro: 'An intro card with a worked example: \$x = 1\$.',
+  questions: [
+    SatQuestion(
+      id: 'q1',
+      prompt: 'Solve the inequality: \$-3x + 5 \\leq 20\$',
+      options: [
+        SatOption(id: 'a', text: '\$x \\geq -5\$'),
+        SatOption(id: 'b', text: '\$x \\leq -5\$'),
+        SatOption(id: 'c', text: '\$x \\geq 5\$'),
+        SatOption(id: 'd', text: '\$x \\leq 5\$'),
+      ],
+      correctOptionId: 'a',
+      hint: 'Dividing by a negative flips the sign.',
+      explanation: 'Subtract 5, then divide by -3 and flip the sign.',
+      difficulty: 'easy',
+      skill: 'inequalities',
+    ),
+  ],
+);
+
 const _key = (unitId: 'algebra', lessonId: 'l1');
+const _mathOptionKey = (unitId: 'algebra', lessonId: 'l2');
 
 class _RecordedAttempt {
   final String uid;
@@ -294,6 +318,46 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(satLessonOpenProvider), isFalse);
+    },
+  );
+
+  testWidgets(
+    'math in an answer option renders as math, not raw dollar-sign text',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentUidProvider.overrideWithValue('test-uid'),
+            satLessonProvider(
+              _mathOptionKey,
+            ).overrideWith((ref) async => _mathOptionLesson),
+            satRecordAttemptProvider.overrideWithValue((
+              String uid,
+              String lessonId, {
+              required int score,
+              required int total,
+            }) async => false),
+          ],
+          child: const MaterialApp(
+            home: SatLessonScreen(unitId: 'algebra', lessonId: 'l2'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+
+      final rawDollarTexts = tester
+          .widgetList<Text>(find.byType(Text))
+          .where((widget) => widget.data?.contains('\$') ?? false);
+      expect(
+        rawDollarTexts,
+        isEmpty,
+        reason: 'option math should render through GptMarkdown, not as a '
+            'raw "\$..." string',
+      );
+      expect(tester.takeException(), isNull);
     },
   );
 }
