@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -297,6 +298,56 @@ def check_question(question: dict) -> list[str]:
                 failures.extend(_check_exponential_ratio_first_exceed(check, matching[0]))
             elif kind == "exponential_first_below":
                 failures.extend(_check_exponential_first_below(check, matching[0]))
+            elif kind == "exponential_equation_solve":
+                failures.extend(_check_exponential_equation_solve(check, matching[0]))
+            elif kind == "ratio_rate_conversion":
+                failures.extend(_check_ratio_rate_conversion(check, matching[0]))
+            elif kind == "combined_rate_time":
+                failures.extend(_check_combined_rate_time(check, matching[0]))
+            elif kind == "percent_change":
+                failures.extend(_check_percent_change(check, matching[0]))
+            elif kind == "successive_percent":
+                failures.extend(_check_successive_percent(check, matching[0]))
+            elif kind == "successive_percent_find_original":
+                failures.extend(_check_successive_percent_find_original(check, matching[0]))
+            elif kind == "percent_of_percent":
+                failures.extend(_check_percent_of_percent(check, matching[0]))
+            elif kind == "statistic_value":
+                failures.extend(_check_statistic_value(check, matching[0]))
+            elif kind == "statistic_after_insert":
+                failures.extend(_check_statistic_after_insert(check, matching[0]))
+            elif kind == "spread_compare":
+                failures.extend(_check_spread_compare(check, matching[0]))
+            elif kind == "simple_probability":
+                failures.extend(_check_simple_probability(check, matching[0]))
+            elif kind == "two_way_table_probability":
+                failures.extend(_check_two_way_table_probability(check, matching[0]))
+            elif kind == "composite_area":
+                failures.extend(_check_composite_area(check, matching[0]))
+            elif kind == "solid_volume":
+                failures.extend(_check_solid_volume(check, matching[0]))
+            elif kind == "solid_volume_fill_time":
+                failures.extend(_check_solid_volume_fill_time(check, matching[0]))
+            elif kind == "similar_triangle_side":
+                failures.extend(_check_similar_triangle_side(check, matching[0]))
+            elif kind == "pythagorean_side":
+                failures.extend(_check_pythagorean_side(check, matching[0]))
+            elif kind == "special_right_triangle_side":
+                failures.extend(_check_special_right_triangle_side(check, matching[0]))
+            elif kind == "arc_length":
+                failures.extend(_check_arc_length(check, matching[0]))
+            elif kind == "sector_area":
+                failures.extend(_check_sector_area(check, matching[0]))
+            elif kind == "circle_equation_property":
+                failures.extend(_check_circle_equation_property(check, matching[0]))
+            elif kind == "right_triangle_trig":
+                failures.extend(_check_right_triangle_trig(check, matching[0]))
+            elif kind == "right_triangle_angle_side":
+                failures.extend(_check_right_triangle_angle_side(check, matching[0]))
+            elif kind == "trig_complementary":
+                failures.extend(_check_trig_complementary(check, matching[0]))
+            elif kind == "degrees_radians_convert":
+                failures.extend(_check_degrees_radians_convert(check, matching[0]))
             else:
                 failures.append(f"unknown check kind {kind!r}")
         except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
@@ -818,6 +869,456 @@ def _check_exponential_first_below(check: dict, correct_option: dict) -> list[st
     return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
 
 
+def _check_exponential_equation_solve(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["exponential_equation_solve check kind requires sympy"]
+    x = sympy.symbols(check["variable"])
+    lhs = sympy.sympify(check["lhs"])
+    rhs = sympy.sympify(check["rhs"])
+    log_eq = sympy.Eq(
+        sympy.expand_log(sympy.log(lhs), force=True),
+        sympy.expand_log(sympy.log(rhs), force=True),
+    )
+    solutions = sympy.solve(log_eq, x)
+    if not solutions:
+        return [f"no solution found for {check['lhs']} = {check['rhs']}"]
+    computed = float(solutions[0])
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_ratio_rate_conversion(check: dict, correct_option: dict) -> list[str]:
+    computed = float(check["rate"]) * float(check["value"]) / float(check["unit_ratio"])
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_combined_rate_time(check: dict, correct_option: dict) -> list[str]:
+    computed = float(check["total"]) / (float(check["rate_a"]) + float(check["rate_b"]))
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _percent_factor(percent: float, direction: str) -> float:
+    return 1 + percent / 100 if direction == "increase" else 1 - percent / 100
+
+
+def _check_percent_change(check: dict, correct_option: dict) -> list[str]:
+    computed = float(check["original"]) * _percent_factor(
+        float(check["percent"]), check["direction"]
+    )
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_successive_percent(check: dict, correct_option: dict) -> list[str]:
+    original = float(check["original"])
+    factor1 = _percent_factor(float(check["percent1"]), check["direction1"])
+    factor2 = _percent_factor(float(check["percent2"]), check["direction2"])
+    final = original * factor1 * factor2
+    computed = (final - original) / original * 100
+    expected = float(check["expected"])
+    if not _matches_expected(computed, expected):
+        return [f"check field expected {expected} but computed {computed}"]
+    correct_text = correct_option.get("text", "")
+    match = re.match(r"-?\d+\.?\d*", correct_text)
+    if not match:
+        return [f"correct option text {correct_text!r} does not start with a number"]
+    option_value = float(match.group())
+    if not _matches_expected(option_value, expected):
+        return [
+            f"correct option text {correct_text!r} does not match computed answer {expected}"
+        ]
+    return []
+
+
+def _check_successive_percent_find_original(check: dict, correct_option: dict) -> list[str]:
+    factor1 = _percent_factor(float(check["percent1"]), check["direction1"])
+    factor2 = _percent_factor(float(check["percent2"]), check["direction2"])
+    computed = float(check["final"]) / (factor1 * factor2)
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_percent_of_percent(check: dict, correct_option: dict) -> list[str]:
+    computed = float(check["result"]) / (float(check["p1"]) / 100 * float(check["p2"]) / 100)
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _statistic_of(values: list[float], stat: str) -> float:
+    if stat == "mean":
+        return statistics.mean(values)
+    if stat == "median":
+        return statistics.median(values)
+    if stat == "range":
+        return max(values) - min(values)
+    raise ValueError(f"unknown stat {stat!r}")
+
+
+def _check_statistic_value(check: dict, correct_option: dict) -> list[str]:
+    computed = _statistic_of(check["values"], check["stat"])
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _check_statistic_after_insert(check: dict, correct_option: dict) -> list[str]:
+    values = list(check["values"]) + [check["new_value"]]
+    computed = _statistic_of(values, check["stat"])
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _check_spread_compare(check: dict, correct_option: dict) -> list[str]:
+    std_a = statistics.pstdev(check["set_a"])
+    std_b = statistics.pstdev(check["set_b"])
+    if abs(std_a - std_b) <= 1e-9:
+        relation = "equal"
+    elif std_a < std_b:
+        relation = "a_smaller"
+    else:
+        relation = "a_larger"
+    if relation != check["expected"]:
+        return [
+            f"computed spread relation {relation!r} does not match expected {check['expected']!r}"
+        ]
+    label_a, label_b = check["label_a"], check["label_b"]
+    canonical = {
+        "a_smaller": f"{label_a} has a smaller standard deviation than {label_b}",
+        "a_larger": f"{label_a} has a larger standard deviation than {label_b}",
+        "equal": f"{label_a} and {label_b} have equal standard deviation",
+    }[relation]
+    correct_text = correct_option.get("text", "")
+    if correct_text != canonical:
+        return [
+            f"correct option text {correct_text!r} does not match expected label {canonical!r}"
+        ]
+    return []
+
+
+def _parse_fraction_text(text: str):
+    cleaned = text.replace("$", "").strip()
+    return sympy.sympify(cleaned)
+
+
+def _check_fraction_result(computed, expected_text: str, correct_option: dict) -> list[str]:
+    failures: list[str] = []
+    expected_value = sympy.sympify(expected_text)
+    if sympy.simplify(sympy.nsimplify(computed) - expected_value) != 0:
+        failures.append(f"check field expected {expected_text} but computed {computed}")
+        return failures
+    correct_text = correct_option.get("text", "")
+    try:
+        option_value = _parse_fraction_text(correct_text)
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        failures.append(f"correct option text {correct_text!r} could not be parsed: {exc}")
+        return failures
+    if sympy.simplify(option_value - expected_value) != 0:
+        failures.append(
+            f"correct option text {correct_text!r} does not match computed answer {expected_text}"
+        )
+    return failures
+
+
+def _check_simple_probability(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["simple_probability check kind requires sympy"]
+    computed = sympy.Rational(check["favorable"], check["total"])
+    return _check_fraction_result(computed, check["expected"], correct_option)
+
+
+def _check_two_way_table_probability(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["two_way_table_probability check kind requires sympy"]
+    total = check["total"]
+    a = check["a"]
+    b = check.get("b", total - a)
+    a_and_c = check["a_and_c"]
+    b_and_c = check["b_and_c"]
+    query = check["query"]
+    if query == "marginal_a":
+        computed = sympy.Rational(a, total)
+    elif query == "marginal_b":
+        computed = sympy.Rational(b, total)
+    elif query == "marginal_c":
+        computed = sympy.Rational(a_and_c + b_and_c, total)
+    elif query == "joint_a_and_c":
+        computed = sympy.Rational(a_and_c, total)
+    elif query == "conditional_c_given_a":
+        computed = sympy.Rational(a_and_c, a)
+    elif query == "conditional_a_given_c":
+        computed = sympy.Rational(a_and_c, a_and_c + b_and_c)
+    elif query == "conditional_c_given_b":
+        computed = sympy.Rational(b_and_c, b)
+    elif query == "conditional_b_given_c":
+        computed = sympy.Rational(b_and_c, a_and_c + b_and_c)
+    else:
+        return [f"unknown query {query!r}"]
+    return _check_fraction_result(computed, check["expected"], correct_option)
+
+
+def _parse_math_constant_text(text: str):
+    cleaned = text.replace("$", "").replace("\\pi", "pi").replace("\\cdot", "*")
+    cleaned = re.sub(r"\\frac\{([^}]*)\}\{([^}]*)\}", r"((\1)/(\2))", cleaned)
+    cleaned = re.sub(r"\\sqrt\{([^}]*)\}", r"sqrt(\1)", cleaned)
+    cleaned = re.sub(r"\^\{([^}]*)\}", r"**(\1)", cleaned)
+    cleaned = cleaned.replace("^", "**")
+    return parse_expr(
+        cleaned, local_dict={"pi": sympy.pi}, transformations=_MATH_PARSE_TRANSFORMATIONS
+    )
+
+
+def _check_math_constant_result(computed, expected_text: str, correct_option: dict) -> list[str]:
+    failures: list[str] = []
+    expected_value = _parse_math_constant_text(expected_text)
+    if sympy.simplify(computed - expected_value) != 0:
+        failures.append(f"check field expected {expected_text} but computed {computed}")
+        return failures
+    correct_text = correct_option.get("text", "")
+    try:
+        option_value = _parse_math_constant_text(correct_text)
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        failures.append(f"correct option text {correct_text!r} could not be parsed: {exc}")
+        return failures
+    if sympy.simplify(option_value - expected_value) != 0:
+        failures.append(
+            f"correct option text {correct_text!r} does not match computed answer {expected_text}"
+        )
+    return failures
+
+
+def _shape_area(shape: dict):
+    type_ = shape["type"]
+    if type_ == "rectangle":
+        return shape["w"] * shape["h"]
+    if type_ == "triangle":
+        return sympy.Rational(1, 2) * shape["base"] * shape["height"]
+    if type_ == "square":
+        return shape["side"] ** 2
+    if type_ == "circle":
+        return sympy.pi * shape["r"] ** 2
+    raise ValueError(f"unknown shape type {type_!r}")
+
+
+def _check_composite_area(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["composite_area check kind requires sympy"]
+    total = sympy.Integer(0)
+    for shape in check["shapes"]:
+        total += shape.get("sign", 1) * _shape_area(shape)
+    return _check_math_constant_result(total, check["expected"], correct_option)
+
+
+def _solid_volume(shape: str, params: dict):
+    if shape == "cylinder":
+        return sympy.pi * params["r"] ** 2 * params["h"]
+    if shape == "cone":
+        return sympy.Rational(1, 3) * sympy.pi * params["r"] ** 2 * params["h"]
+    if shape == "sphere":
+        return sympy.Rational(4, 3) * sympy.pi * params["r"] ** 3
+    if shape == "hemisphere":
+        return sympy.Rational(2, 3) * sympy.pi * params["r"] ** 3
+    if shape == "cylinder_with_hemisphere":
+        return _solid_volume("cylinder", params) + _solid_volume("hemisphere", params)
+    if shape == "cylinder_with_cone":
+        r = params["r"]
+        cylinder_volume = sympy.pi * r ** 2 * params["h_cyl"]
+        cone_volume = sympy.Rational(1, 3) * sympy.pi * r ** 2 * params["h_cone"]
+        return cylinder_volume + cone_volume
+    raise ValueError(f"unknown solid shape {shape!r}")
+
+
+def _check_solid_volume(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["solid_volume check kind requires sympy"]
+    total = _solid_volume(check["shape"], check)
+    return _check_math_constant_result(total, check["expected"], correct_option)
+
+
+def _check_solid_volume_fill_time(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["solid_volume_fill_time check kind requires sympy"]
+    volume = _solid_volume(check["shape"], check)
+    vol_coeff = sympy.simplify(volume / sympy.pi)
+    computed = float(vol_coeff) / float(check["rate_coeff"])
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_similar_triangle_side(check: dict, correct_option: dict) -> list[str]:
+    ratio = float(check["ratio_to"]) / float(check["ratio_from"])
+    computed = float(check["given_side"]) * ratio
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_pythagorean_side(check: dict, correct_option: dict) -> list[str]:
+    find = check["find"]
+    if find == "hypotenuse":
+        computed = math.sqrt(check["leg1"] ** 2 + check["leg2"] ** 2)
+    elif find == "leg":
+        computed = math.sqrt(check["hypotenuse"] ** 2 - check["leg"] ** 2)
+    else:
+        return [f"unknown find {find!r}"]
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _special_right_triangle_values(type_: str, given: str, value):
+    if not _HAVE_SYMPY:
+        raise RuntimeError("special_right_triangle_side check kind requires sympy")
+    value = sympy.sympify(value)
+    if type_ == "45-45-90":
+        if given == "leg":
+            leg, hyp = value, value * sympy.sqrt(2)
+        elif given == "hypotenuse":
+            hyp, leg = value, value / sympy.sqrt(2)
+        else:
+            raise ValueError(f"unknown given {given!r} for 45-45-90")
+        return {"leg": leg, "hypotenuse": hyp}
+    if type_ == "30-60-90":
+        if given == "short_leg":
+            short = value
+        elif given == "hypotenuse":
+            short = value / 2
+        elif given == "long_leg":
+            short = value / sympy.sqrt(3)
+        else:
+            raise ValueError(f"unknown given {given!r} for 30-60-90")
+        return {
+            "short_leg": short,
+            "long_leg": short * sympy.sqrt(3),
+            "hypotenuse": short * 2,
+        }
+    raise ValueError(f"unknown triangle type {type_!r}")
+
+
+def _check_special_right_triangle_side(check: dict, correct_option: dict) -> list[str]:
+    values = _special_right_triangle_values(check["type"], check["given"], check["value"])
+    computed = values[check["find"]]
+    return _check_math_constant_result(computed, check["expected"], correct_option)
+
+
+def _check_arc_length(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["arc_length check kind requires sympy"]
+    r = check["r"]
+    find = check.get("find", "arc_length")
+    if find == "arc_length":
+        angle_deg = check["angle_deg"]
+        computed = sympy.Rational(angle_deg, 360) * 2 * r * sympy.pi
+        return _check_math_constant_result(computed, check["expected"], correct_option)
+    if find == "angle":
+        arc_length_coeff = check["arc_length_coeff"]
+        computed = float(arc_length_coeff) * 180 / float(r)
+        return _check_numeric_result(computed, float(check["expected"]), correct_option)
+    return [f"unknown find {find!r}"]
+
+
+def _check_sector_area(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["sector_area check kind requires sympy"]
+    r = check["r"]
+    angle_deg = check["angle_deg"]
+    computed = sympy.Rational(angle_deg, 360) * r ** 2 * sympy.pi
+    return _check_math_constant_result(computed, check["expected"], correct_option)
+
+
+def _circle_h_k_r2(check: dict):
+    if "coeff_x" in check:
+        B, C, const = check["coeff_x"], check["coeff_y"], check["constant"]
+        h = sympy.Rational(-B, 2)
+        k = sympy.Rational(-C, 2)
+        r2 = sympy.Rational(B, 2) ** 2 + sympy.Rational(C, 2) ** 2 - const
+    else:
+        h, k, r2 = check["h"], check["k"], check["r2"]
+    return h, k, r2
+
+
+def _check_circle_equation_property(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["circle_equation_property check kind requires sympy"]
+    h, k, r2 = _circle_h_k_r2(check)
+    property_ = check["property"]
+    if property_ == "radius":
+        computed = sympy.sqrt(r2)
+        return _check_math_constant_result(computed, str(check["expected"]), correct_option)
+    if property_ == "center_x":
+        return _check_numeric_result(float(h), float(check["expected"]), correct_option)
+    if property_ == "center_y":
+        return _check_numeric_result(float(k), float(check["expected"]), correct_option)
+    if property_ == "center":
+        computed_text = f"({h}, {k})"
+        correct_text = correct_option.get("text", "").strip()
+        if correct_text != computed_text:
+            return [
+                f"correct option text {correct_text!r} does not match computed center "
+                f"{computed_text!r}"
+            ]
+        if computed_text != check["expected"]:
+            return [
+                f"check field expected {check['expected']!r} but computed {computed_text!r}"
+            ]
+        return []
+    if property_ == "area":
+        computed = sympy.pi * r2
+        return _check_math_constant_result(computed, str(check["expected"]), correct_option)
+    if property_ == "arc_length":
+        r = sympy.sqrt(r2)
+        angle_deg = check["angle_deg"]
+        computed = sympy.Rational(angle_deg, 360) * 2 * r * sympy.pi
+        return _check_math_constant_result(computed, str(check["expected"]), correct_option)
+    return [f"unknown property {property_!r}"]
+
+
+def _check_right_triangle_trig(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["right_triangle_trig check kind requires sympy"]
+    ratio = check["ratio"]
+    if ratio == "sin":
+        computed = sympy.Rational(check["opposite"], check["hypotenuse"])
+    elif ratio == "cos":
+        computed = sympy.Rational(check["adjacent"], check["hypotenuse"])
+    elif ratio == "tan":
+        computed = sympy.Rational(check["opposite"], check["adjacent"])
+    else:
+        return [f"unknown ratio {ratio!r}"]
+    return _check_fraction_result(computed, check["expected"], correct_option)
+
+
+def _check_right_triangle_angle_side(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["right_triangle_angle_side check kind requires sympy"]
+    angle = sympy.rad(check["angle_deg"])
+    hyp = check["hyp"]
+    find = check["find"]
+    if find == "opposite":
+        computed = hyp * sympy.sin(angle)
+    elif find == "adjacent":
+        computed = hyp * sympy.cos(angle)
+    else:
+        return [f"unknown find {find!r}"]
+    return _check_math_constant_result(computed, check["expected"], correct_option)
+
+
+def _check_trig_complementary(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["trig_complementary check kind requires sympy"]
+    given_value = sympy.sympify(check["given_value"])
+    given_ratio = check["given_ratio"]
+    if given_ratio in ("sin", "cos"):
+        computed = given_value
+    elif given_ratio == "tan":
+        computed = 1 / given_value
+    else:
+        return [f"unknown given_ratio {given_ratio!r}"]
+    return _check_fraction_result(computed, check["expected"], correct_option)
+
+
+def _check_degrees_radians_convert(check: dict, correct_option: dict) -> list[str]:
+    if not _HAVE_SYMPY:
+        return ["degrees_radians_convert check kind requires sympy"]
+    direction = check["direction"]
+    if direction == "to_radians":
+        value_deg = check["value_deg"]
+        computed = sympy.Rational(value_deg, 180) * sympy.pi
+        return _check_math_constant_result(computed, check["expected"], correct_option)
+    if direction == "to_degrees":
+        num, den = check["value_rad_num"], check["value_rad_den"]
+        computed = sympy.Rational(num, den) * 180
+        return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+    return [f"unknown direction {direction!r}"]
+
+
 def iter_lesson_files():
     if not ASSETS_DIR.exists():
         return
@@ -880,6 +1381,27 @@ def check_roadmap_lesson_files() -> list[str]:
     return failures
 
 
+def check_letter_pattern_duplicates() -> list[str]:
+    """Fails if any two lesson files have the identical sequence of
+    correct-answer letters across their questions, in order."""
+    failures: list[str] = []
+    patterns: dict[str, Path] = {}
+    for path in iter_lesson_files():
+        with path.open("r", encoding="utf-8") as f:
+            lesson = json.load(f)
+        pattern = "".join(
+            q.get("correctOptionId", "?") for q in lesson.get("questions", [])
+        )
+        if pattern in patterns:
+            failures.append(
+                f"{path.relative_to(REPO_ROOT)} has the same correct-letter pattern "
+                f"({pattern}) as {patterns[pattern].relative_to(REPO_ROOT)}"
+            )
+        else:
+            patterns[pattern] = path
+    return failures
+
+
 def main() -> int:
     print(f"sympy available: {_HAVE_SYMPY}")
 
@@ -916,8 +1438,16 @@ def main() -> int:
     else:
         print("\nRoadmap/content cross-check: PASS")
 
+    pattern_failures = check_letter_pattern_duplicates()
+    if pattern_failures:
+        print("\nLetter-pattern cross-check failures:")
+        for failure in pattern_failures:
+            print(f"FAIL {failure}")
+    else:
+        print("\nLetter-pattern cross-check: PASS")
+
     print(f"\n{passed}/{total} questions passed")
-    return 0 if passed == total and not roadmap_failures else 1
+    return 0 if passed == total and not roadmap_failures and not pattern_failures else 1
 
 
 if __name__ == "__main__":

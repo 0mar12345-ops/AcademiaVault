@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,6 +117,13 @@ final satRecordAttemptProvider = Provider<SatAttemptRecorder>(
 /// against the router's location can never see the lesson. This flag reads
 /// the widget tree instead, so it reflects what is actually on screen.
 final satLessonOpenProvider = StateProvider<bool>((ref) => false);
+
+/// Supplies the [Random] source [SatLessonScreen] shuffles a question's
+/// answer options with. One instance persists for the provider's lifetime,
+/// so each shuffle (triggered on lesson start or retry) keeps advancing the
+/// same sequence rather than resetting; a test overrides this with a seeded
+/// Random for a deterministic, reproducible option order.
+final satOptionShuffleRandomProvider = Provider<Random>((ref) => Random());
 
 final coachSessionsProvider = StreamProvider.autoDispose<List<CoachSession>>((
   ref,

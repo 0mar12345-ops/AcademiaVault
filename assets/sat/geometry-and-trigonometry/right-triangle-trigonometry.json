@@ -1,0 +1,143 @@
+{
+  "id": "right-triangle-trigonometry",
+  "title": "Right Triangle Trigonometry",
+  "intro": "In a right triangle, $\\sin = \\frac{\\text{opposite}}{\\text{hypotenuse}}$, $\\cos = \\frac{\\text{adjacent}}{\\text{hypotenuse}}$, and $\\tan = \\frac{\\text{opposite}}{\\text{adjacent}}$. Degrees and radians both measure angles, and 180 degrees equals $\\pi$ radians.\n\nWorked example: in a right triangle with opposite side 3 and hypotenuse 5, $\\sin = 3/5$.\n\nTip: the sine of an angle always equals the cosine of its complement, since the two acute angles in a right triangle add up to 90 degrees. For tangent, the relationship flips: the tangent of an angle equals the reciprocal of the tangent of its complement.",
+  "questions": [
+    {
+      "id": "trig-q1",
+      "type": "mc",
+      "skill": "sine-ratio",
+      "difficulty": "easy",
+      "prompt": "In a right triangle, the side opposite a given angle is 6 and the hypotenuse is 10. What is $\\sin$ of that angle?",
+      "options": [
+        { "id": "a", "text": "5/3" },
+        { "id": "b", "text": "3/4" },
+        { "id": "c", "text": "4/5" },
+        { "id": "d", "text": "3/5" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Sine is opposite over hypotenuse.",
+      "explanation": "$\\sin = \\frac{\\text{opposite}}{\\text{hypotenuse}} = \\frac{6}{10} = \\frac{3}{5}$.",
+      "check": { "kind": "right_triangle_trig", "ratio": "sin", "opposite": 6, "hypotenuse": 10, "expected": "3/5" }
+    },
+    {
+      "id": "trig-q2",
+      "type": "mc",
+      "skill": "cosine-ratio",
+      "difficulty": "easy",
+      "prompt": "In a right triangle, the side adjacent to a given angle is 8 and the hypotenuse is 17. What is $\\cos$ of that angle?",
+      "options": [
+        { "id": "a", "text": "8/17" },
+        { "id": "b", "text": "15/17" },
+        { "id": "c", "text": "17/8" },
+        { "id": "d", "text": "8/15" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Cosine is adjacent over hypotenuse.",
+      "explanation": "$\\cos = \\frac{\\text{adjacent}}{\\text{hypotenuse}} = \\frac{8}{17}$.",
+      "check": { "kind": "right_triangle_trig", "ratio": "cos", "adjacent": 8, "hypotenuse": 17, "expected": "8/17" }
+    },
+    {
+      "id": "trig-q3",
+      "type": "mc",
+      "skill": "tangent-ratio",
+      "difficulty": "easy",
+      "prompt": "In a right triangle, the side opposite a given angle is 9 and the side adjacent is 12. What is $\\tan$ of that angle?",
+      "options": [
+        { "id": "a", "text": "4/3" },
+        { "id": "b", "text": "3/5" },
+        { "id": "c", "text": "3/4" },
+        { "id": "d", "text": "4/5" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Tangent is opposite over adjacent, not over the hypotenuse.",
+      "explanation": "$\\tan = \\frac{\\text{opposite}}{\\text{adjacent}} = \\frac{9}{12} = \\frac{3}{4}$.",
+      "check": { "kind": "right_triangle_trig", "ratio": "tan", "opposite": 9, "adjacent": 12, "expected": "3/4" }
+    },
+    {
+      "id": "trig-q4",
+      "type": "mc",
+      "skill": "complementary-angle-identity",
+      "difficulty": "medium",
+      "prompt": "In a right triangle, the sine of angle x is 3/5. What is the cosine of its complement, 90 degrees minus x?",
+      "options": [
+        { "id": "a", "text": "4/5" },
+        { "id": "b", "text": "3/5" },
+        { "id": "c", "text": "5/3" },
+        { "id": "d", "text": "2/5" }
+      ],
+      "correctOptionId": "b",
+      "hint": "The sine of an angle always equals the cosine of its complement.",
+      "explanation": "Since $\\sin(x) = \\cos(90 - x)$, the answer is the same value, 3/5.",
+      "check": { "kind": "trig_complementary", "given_ratio": "sin", "given_value": "3/5", "expected": "3/5" }
+    },
+    {
+      "id": "trig-q5",
+      "type": "mc",
+      "skill": "degrees-to-radians",
+      "difficulty": "medium",
+      "prompt": "What is 150 degrees in radians, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$150\\pi$" },
+        { "id": "b", "text": "$\\frac{6\\pi}{5}$" },
+        { "id": "c", "text": "$\\frac{5\\pi}{3}$" },
+        { "id": "d", "text": "$\\frac{5\\pi}{6}$" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Multiply the degree measure by $\\pi/180$, then simplify the fraction.",
+      "explanation": "$150 \\times \\frac{\\pi}{180} = \\frac{150\\pi}{180} = \\frac{5\\pi}{6}$.",
+      "check": { "kind": "degrees_radians_convert", "direction": "to_radians", "value_deg": 150, "expected": "5*pi/6" }
+    },
+    {
+      "id": "trig-q6",
+      "type": "mc",
+      "skill": "radians-to-degrees",
+      "difficulty": "medium",
+      "prompt": "What is $\\frac{2\\pi}{3}$ radians in degrees?",
+      "options": [
+        { "id": "a", "text": "120" },
+        { "id": "b", "text": "60" },
+        { "id": "c", "text": "240" },
+        { "id": "d", "text": "90" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Multiply the coefficient of $\\pi$ by 180 degrees.",
+      "explanation": "$\\frac{2\\pi}{3} \\times \\frac{180}{\\pi} = \\frac{2}{3} \\times 180 = 120$ degrees.",
+      "check": { "kind": "degrees_radians_convert", "direction": "to_degrees", "value_rad_num": 2, "value_rad_den": 3, "expected": 120 }
+    },
+    {
+      "id": "trig-q7",
+      "type": "mc",
+      "skill": "trig-word-problem",
+      "difficulty": "hard",
+      "prompt": "A ladder leans against a wall, making a 60 degree angle with the ground. If the ladder is 14 feet long, how high up the wall does it reach, in feet?",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "$7\\sqrt{2}$" },
+        { "id": "c", "text": "$7\\sqrt{3}$" },
+        { "id": "d", "text": "14" }
+      ],
+      "correctOptionId": "c",
+      "hint": "The height up the wall is opposite the 60 degree angle, and the ladder is the hypotenuse, so use sine.",
+      "explanation": "The height is $14\\sin(60^\\circ) = 14 \\times \\frac{\\sqrt{3}}{2} = 7\\sqrt{3}$ feet.",
+      "check": { "kind": "right_triangle_angle_side", "angle_deg": 60, "hyp": 14, "find": "opposite", "expected": "7*sqrt(3)" }
+    },
+    {
+      "id": "trig-q8",
+      "type": "mc",
+      "skill": "complementary-tangent-identity",
+      "difficulty": "hard",
+      "prompt": "In a right triangle, one acute angle measures x degrees and $\\tan(x) = \\frac{5}{12}$. What is $\\tan(90 - x)$?",
+      "options": [
+        { "id": "a", "text": "5/12" },
+        { "id": "b", "text": "12/5" },
+        { "id": "c", "text": "13/12" },
+        { "id": "d", "text": "5/13" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Unlike sine and cosine, tangent of a complementary angle is the reciprocal, not the same value.",
+      "explanation": "Since $\\tan(90-x) = 1/\\tan(x)$, the answer is the reciprocal of $5/12$, which is $12/5$.",
+      "check": { "kind": "trig_complementary", "given_ratio": "tan", "given_value": "5/12", "expected": "12/5" }
+    }
+  ]
+}

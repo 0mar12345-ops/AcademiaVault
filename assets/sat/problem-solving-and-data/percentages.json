@@ -1,0 +1,167 @@
+{
+  "id": "percentages",
+  "title": "Percentages",
+  "intro": "A percent increase or decrease multiplies the original value by a factor: increasing by $p$ percent multiplies by $1 + p/100$, and decreasing by $p$ percent multiplies by $1 - p/100$.\n\nWorked example: a 50 dollar item increases in price by 20%. The new price is $50 \\times 1.20 = 60$ dollars.\n\nTip: when a value changes by one percent and then by another, apply the two factors one after another rather than adding the percents together, since percent changes compound instead of combining directly.",
+  "questions": [
+    {
+      "id": "pct-q1",
+      "type": "mc",
+      "skill": "percent-increase",
+      "difficulty": "easy",
+      "prompt": "A shirt originally costs 40 dollars. After a 25% increase, what is the new price, in dollars?",
+      "options": [
+        { "id": "a", "text": "10" },
+        { "id": "b", "text": "50" },
+        { "id": "c", "text": "65" },
+        { "id": "d", "text": "41" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Multiply the original price by 1 plus the percent increase, written as a decimal.",
+      "explanation": "A 25% increase multiplies the price by $1.25$, so the new price is $40 \\times 1.25 = 50$ dollars.",
+      "check": { "kind": "percent_change", "original": 40, "percent": 25, "direction": "increase", "expected": 50 }
+    },
+    {
+      "id": "pct-q2",
+      "type": "mc",
+      "skill": "percent-decrease",
+      "difficulty": "easy",
+      "prompt": "An 80 dollar jacket is on sale for 15% off. What is the sale price, in dollars?",
+      "options": [
+        { "id": "a", "text": "92" },
+        { "id": "b", "text": "12" },
+        { "id": "c", "text": "65" },
+        { "id": "d", "text": "68" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Multiply the original price by 1 minus the percent decrease, written as a decimal.",
+      "explanation": "A 15% decrease multiplies the price by $0.85$, so the sale price is $80 \\times 0.85 = 68$ dollars.",
+      "check": { "kind": "percent_change", "original": 80, "percent": 15, "direction": "decrease", "expected": 68 }
+    },
+    {
+      "id": "pct-q3",
+      "type": "mc",
+      "skill": "percent-of-a-number",
+      "difficulty": "easy",
+      "prompt": "What is 30% of 150?",
+      "options": [
+        { "id": "a", "text": "45" },
+        { "id": "b", "text": "180" },
+        { "id": "c", "text": "120" },
+        { "id": "d", "text": "500" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Write 30% as the decimal 0.30, then multiply.",
+      "explanation": "$150 \\times 0.30 = 45$.",
+      "check": { "kind": "numeric_expression", "expression": "150*0.30", "expected": 45 }
+    },
+    {
+      "id": "pct-q4",
+      "type": "mc",
+      "skill": "successive-percent-change",
+      "difficulty": "medium",
+      "prompt": "A stock price increases by 20% one year, then decreases by 20% the next year. What is the overall percent change from the original price?",
+      "options": [
+        { "id": "a", "text": "0% change" },
+        { "id": "b", "text": "-40% change" },
+        { "id": "c", "text": "-4% change" },
+        { "id": "d", "text": "4% change" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Apply the two percent factors one after another rather than adding the percents, since a percent increase and an equal percent decrease do not cancel out.",
+      "explanation": "The combined factor is $1.20 \\times 0.80 = 0.96$, which is a 4% decrease from the original price, so the overall change is -4%.",
+      "check": {
+        "kind": "successive_percent",
+        "original": 100,
+        "percent1": 20,
+        "direction1": "increase",
+        "percent2": 20,
+        "direction2": "decrease",
+        "expected": -4
+      }
+    },
+    {
+      "id": "pct-q5",
+      "type": "mc",
+      "skill": "successive-percent-increase",
+      "difficulty": "medium",
+      "prompt": "A population grows 10% one year and 10% the next year. What is the total percent increase over the two years?",
+      "options": [
+        { "id": "a", "text": "20% increase" },
+        { "id": "b", "text": "21% increase" },
+        { "id": "c", "text": "22% increase" },
+        { "id": "d", "text": "11% increase" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Multiply the two yearly growth factors together rather than adding the percents.",
+      "explanation": "The combined factor is $1.10 \\times 1.10 = 1.21$, which is a 21% increase over the two years.",
+      "check": {
+        "kind": "successive_percent",
+        "original": 100,
+        "percent1": 10,
+        "direction1": "increase",
+        "percent2": 10,
+        "direction2": "increase",
+        "expected": 21
+      }
+    },
+    {
+      "id": "pct-q6",
+      "type": "mc",
+      "skill": "percent-of-a-percent",
+      "difficulty": "medium",
+      "prompt": "40% of 25% of a number is 20. What is the number?",
+      "options": [
+        { "id": "a", "text": "800" },
+        { "id": "b", "text": "50" },
+        { "id": "c", "text": "2" },
+        { "id": "d", "text": "200" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Multiply the two percents together as decimals first, then divide the result into the known amount.",
+      "explanation": "40% of 25% is $0.40 \\times 0.25 = 0.10$ of the number, so the number is $20 / 0.10 = 200$.",
+      "check": { "kind": "percent_of_percent", "p1": 40, "p2": 25, "result": 20, "expected": 200 }
+    },
+    {
+      "id": "pct-q7",
+      "type": "mc",
+      "skill": "find-original-after-successive-percent",
+      "difficulty": "hard",
+      "prompt": "After a 20% discount followed by a 5% sales tax, a jacket's final price is 100.80 dollars. What was the original price, in dollars?",
+      "options": [
+        { "id": "a", "text": "120" },
+        { "id": "b", "text": "126" },
+        { "id": "c", "text": "96" },
+        { "id": "d", "text": "100.8" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Combine the discount factor and the tax factor into one overall factor, then divide the final price by that factor.",
+      "explanation": "The combined factor is $0.80 \\times 1.05 = 0.84$, so the original price is $100.80 / 0.84 = 120$ dollars.",
+      "check": {
+        "kind": "successive_percent_find_original",
+        "percent1": 20,
+        "direction1": "decrease",
+        "percent2": 5,
+        "direction2": "increase",
+        "final": 100.8,
+        "expected": 120
+      }
+    },
+    {
+      "id": "pct-q8",
+      "type": "mc",
+      "skill": "percent-of-a-percent-reverse",
+      "difficulty": "hard",
+      "prompt": "A charity's donations are 60% from individuals, and 30% of individual donations come from recurring donors. If recurring donors gave 5,400 dollars, what was the total amount of donations?",
+      "options": [
+        { "id": "a", "text": "9000" },
+        { "id": "b", "text": "18000" },
+        { "id": "c", "text": "30000" },
+        { "id": "d", "text": "972" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Multiply the two percents together as decimals first, then divide the result into the known recurring-donor amount.",
+      "explanation": "Recurring donors are $0.60 \\times 0.30 = 0.18$ of total donations, so total donations are $5400 / 0.18 = 30000$ dollars.",
+      "check": { "kind": "percent_of_percent", "p1": 60, "p2": 30, "result": 5400, "expected": 30000 }
+    }
+  ]
+}

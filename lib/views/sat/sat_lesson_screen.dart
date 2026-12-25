@@ -43,6 +43,21 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
   bool _resultsRecorded = false;
   bool _xpAwarded = false;
 
+  // Each question's answer options in their shuffled, on-screen order for
+  // this attempt. Built fresh on Start and on Retry (see _shuffleOptions),
+  // then held stable for the rest of the attempt, including across Check
+  // and Continue, so the letter badges never move under the student while
+  // they are looking at a question.
+  List<List<SatOption>>? _optionOrder;
+
+  List<List<SatOption>> _shuffleOptions(SatLesson lesson) {
+    final random = ref.read(satOptionShuffleRandomProvider);
+    return [
+      for (final question in lesson.questions)
+        List<SatOption>.of(question.options)..shuffle(random),
+    ];
+  }
+
   void _selectOption(String optionId) {
     if (_checked) return;
     setState(() => _selectedOptionId = optionId);
@@ -92,6 +107,7 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
   }
 
   void _retry(SatLesson lesson) {
+    final optionOrder = _shuffleOptions(lesson);
     setState(() {
       _index = 0;
       _selectedOptionId = null;
@@ -101,6 +117,7 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
       _finished = false;
       _resultsRecorded = false;
       _xpAwarded = false;
+      _optionOrder = optionOrder;
     });
   }
 
@@ -251,7 +268,13 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
             width: double.infinity,
             child: ClickableCursor(
               child: GestureDetector(
-                onTap: () => setState(() => _started = true),
+                onTap: () {
+                  final optionOrder = _shuffleOptions(lesson);
+                  setState(() {
+                    _started = true;
+                    _optionOrder = optionOrder;
+                  });
+                },
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
@@ -278,6 +301,7 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
 
   Widget _buildQuestion(SatLesson lesson) {
     final question = lesson.questions[_index];
+    final options = _optionOrder![_index];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       child: Column(
@@ -302,14 +326,14 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          for (var i = 0; i < question.options.length; i++)
+          for (var i = 0; i < options.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _SatOptionCard(
                 letter: String.fromCharCode('A'.codeUnitAt(0) + i),
-                option: question.options[i],
-                state: _optionVisualState(question, question.options[i].id),
-                onTap: () => _selectOption(question.options[i].id),
+                option: options[i],
+                state: _optionVisualState(question, options[i].id),
+                onTap: () => _selectOption(options[i].id),
               ),
             ),
           const SizedBox(height: 4),

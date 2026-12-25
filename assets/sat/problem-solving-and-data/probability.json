@@ -1,0 +1,188 @@
+{
+  "id": "probability",
+  "title": "Probability",
+  "intro": "The probability of an event is the number of favorable outcomes divided by the total number of possible outcomes. When a problem describes a table of two categories, like whether people play a sport and whether they take an art class, you can still find any probability by counting the right group out of the right total.\n\nWorked example: a bag has 4 red and 6 blue marbles. The probability of drawing red is $\\frac{4}{10} = \\frac{2}{5}$.\n\nTip: a conditional probability like \"given that a student plays a sport\" restricts the total to only that group, not the whole population, so the denominator changes.",
+  "questions": [
+    {
+      "id": "prob-q1",
+      "type": "mc",
+      "skill": "simple-probability",
+      "difficulty": "easy",
+      "prompt": "A bag contains 5 red marbles, 3 blue marbles, and 2 green marbles. If one marble is drawn at random, what is the probability that it is blue?",
+      "options": [
+        { "id": "a", "text": "1/2" },
+        { "id": "b", "text": "1/5" },
+        { "id": "c", "text": "3/10" },
+        { "id": "d", "text": "7/10" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Divide the number of blue marbles by the total number of marbles.",
+      "explanation": "There are 3 blue marbles out of $5+3+2=10$ total, so the probability is $3/10$.",
+      "check": { "kind": "simple_probability", "favorable": 3, "total": 10, "expected": "3/10" }
+    },
+    {
+      "id": "prob-q2",
+      "type": "mc",
+      "skill": "simple-probability-complement",
+      "difficulty": "easy",
+      "prompt": "A standard six-sided die is rolled once. What is the probability that the result is NOT a 4?",
+      "options": [
+        { "id": "a", "text": "5/6" },
+        { "id": "b", "text": "1/6" },
+        { "id": "c", "text": "2/3" },
+        { "id": "d", "text": "1/2" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Count every outcome except the one you want to exclude.",
+      "explanation": "There are 5 outcomes that are not a 4, out of 6 total, so the probability is $5/6$.",
+      "check": { "kind": "simple_probability", "favorable": 5, "total": 6, "expected": "5/6" }
+    },
+    {
+      "id": "prob-q3",
+      "type": "mc",
+      "skill": "simple-probability-reduce",
+      "difficulty": "easy",
+      "prompt": "A jar has 4 yellow candies and 6 purple candies. One candy is picked at random. What is the probability that it is yellow?",
+      "options": [
+        { "id": "a", "text": "3/5" },
+        { "id": "b", "text": "2/5" },
+        { "id": "c", "text": "1/2" },
+        { "id": "d", "text": "1/10" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Divide the number of yellow candies by the total, then reduce the fraction.",
+      "explanation": "There are 4 yellow out of $4+6=10$ total, so the probability is $4/10$, which reduces to $2/5$.",
+      "check": { "kind": "simple_probability", "favorable": 4, "total": 10, "expected": "2/5" }
+    },
+    {
+      "id": "prob-q4",
+      "type": "mc",
+      "skill": "two-way-table-marginal",
+      "difficulty": "medium",
+      "prompt": "At a school, 200 students were surveyed. Of the 120 students who play a sport, 40 also take an art class. Of the 80 students who do not play a sport, 30 take an art class. What is the probability that a randomly selected student plays a sport?",
+      "options": [
+        { "id": "a", "text": "2/5" },
+        { "id": "b", "text": "1/3" },
+        { "id": "c", "text": "1/5" },
+        { "id": "d", "text": "3/5" }
+      ],
+      "correctOptionId": "d",
+      "hint": "This question only asks about the sport column total, not about art class at all.",
+      "explanation": "Of the 200 students surveyed, 120 play a sport, so the probability is $120/200 = 3/5$.",
+      "check": {
+        "kind": "two_way_table_probability",
+        "total": 200,
+        "a": 120,
+        "b": 80,
+        "a_and_c": 40,
+        "b_and_c": 30,
+        "query": "marginal_a",
+        "expected": "3/5"
+      }
+    },
+    {
+      "id": "prob-q5",
+      "type": "mc",
+      "skill": "two-way-table-marginal-other-category",
+      "difficulty": "medium",
+      "prompt": "At the same school of 200 students, 40 of the 120 students who play a sport also take an art class, and 30 of the 80 students who do not play a sport take an art class. What is the probability that a randomly selected student takes an art class?",
+      "options": [
+        { "id": "a", "text": "3/5" },
+        { "id": "b", "text": "3/8" },
+        { "id": "c", "text": "7/20" },
+        { "id": "d", "text": "1/5" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Add up every student who takes an art class, whether or not they play a sport, before dividing by the total.",
+      "explanation": "The total number who take art class is $40 + 30 = 70$, out of 200 students, so the probability is $70/200 = 7/20$.",
+      "check": {
+        "kind": "two_way_table_probability",
+        "total": 200,
+        "a": 120,
+        "b": 80,
+        "a_and_c": 40,
+        "b_and_c": 30,
+        "query": "marginal_c",
+        "expected": "7/20"
+      }
+    },
+    {
+      "id": "prob-q6",
+      "type": "mc",
+      "skill": "two-way-table-joint",
+      "difficulty": "medium",
+      "prompt": "At the same school of 200 students, 40 of the 120 students who play a sport also take an art class, and 30 of the 80 students who do not play a sport take an art class. What is the probability that a randomly selected student plays a sport AND takes an art class?",
+      "options": [
+        { "id": "a", "text": "1/5" },
+        { "id": "b", "text": "1/3" },
+        { "id": "c", "text": "7/20" },
+        { "id": "d", "text": "3/5" }
+      ],
+      "correctOptionId": "a",
+      "hint": "This asks about the single group of students who are in both categories at once, out of everyone surveyed.",
+      "explanation": "The group that plays a sport and takes art class is 40 students, out of 200 total, so the probability is $40/200 = 1/5$.",
+      "check": {
+        "kind": "two_way_table_probability",
+        "total": 200,
+        "a": 120,
+        "b": 80,
+        "a_and_c": 40,
+        "b_and_c": 30,
+        "query": "joint_a_and_c",
+        "expected": "1/5"
+      }
+    },
+    {
+      "id": "prob-q7",
+      "type": "mc",
+      "skill": "conditional-probability",
+      "difficulty": "hard",
+      "prompt": "At the same school of 200 students, 40 of the 120 students who play a sport also take an art class, and 30 of the 80 students who do not play a sport take an art class. Given that a randomly selected student plays a sport, what is the probability that the student also takes an art class?",
+      "options": [
+        { "id": "a", "text": "4/7" },
+        { "id": "b", "text": "1/3" },
+        { "id": "c", "text": "1/5" },
+        { "id": "d", "text": "3/5" }
+      ],
+      "correctOptionId": "b",
+      "hint": "The word \"given\" means the denominator is only the group of students who play a sport, not all 200 students.",
+      "explanation": "Of the 120 students who play a sport, 40 also take art class, so the conditional probability is $40/120 = 1/3$.",
+      "check": {
+        "kind": "two_way_table_probability",
+        "total": 200,
+        "a": 120,
+        "b": 80,
+        "a_and_c": 40,
+        "b_and_c": 30,
+        "query": "conditional_c_given_a",
+        "expected": "1/3"
+      }
+    },
+    {
+      "id": "prob-q8",
+      "type": "mc",
+      "skill": "conditional-probability-reversed",
+      "difficulty": "hard",
+      "prompt": "At the same school of 200 students, 40 of the 120 students who play a sport also take an art class, and 30 of the 80 students who do not play a sport take an art class. Given that a randomly selected student takes an art class, what is the probability that the student does NOT play a sport?",
+      "options": [
+        { "id": "a", "text": "4/7" },
+        { "id": "b", "text": "3/8" },
+        { "id": "c", "text": "1/5" },
+        { "id": "d", "text": "3/7" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Since the condition is now about taking art class, the denominator is the total number of art class students, not the total number of non-sport students.",
+      "explanation": "There are $40+30=70$ students who take art class, and 30 of them do not play a sport, so the conditional probability is $30/70 = 3/7$.",
+      "check": {
+        "kind": "two_way_table_probability",
+        "total": 200,
+        "a": 120,
+        "b": 80,
+        "a_and_c": 40,
+        "b_and_c": 30,
+        "query": "conditional_b_given_c",
+        "expected": "3/7"
+      }
+    }
+  ]
+}

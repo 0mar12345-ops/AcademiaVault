@@ -1,0 +1,143 @@
+{
+  "id": "triangles-and-pythagoras",
+  "title": "Triangles and the Pythagorean Theorem",
+  "intro": "In a right triangle with legs $a$ and $b$ and hypotenuse $c$, the Pythagorean theorem states $a^2 + b^2 = c^2$. In similar triangles, corresponding sides share the same ratio.\n\nWorked example: a right triangle has legs 6 and 8. The hypotenuse is $\\sqrt{6^2 + 8^2} = \\sqrt{100} = 10$.\n\nTip: in a 45-45-90 triangle, the hypotenuse is $\\sqrt{2}$ times a leg. In a 30-60-90 triangle, the longer leg is $\\sqrt{3}$ times the shorter leg, and the hypotenuse is twice the shorter leg.",
+  "questions": [
+    {
+      "id": "tri-q1",
+      "type": "mc",
+      "skill": "pythagorean-hypotenuse",
+      "difficulty": "easy",
+      "prompt": "A right triangle has legs of length 9 and 12. What is the length of the hypotenuse?",
+      "options": [
+        { "id": "a", "text": "21" },
+        { "id": "b", "text": "13" },
+        { "id": "c", "text": "15" },
+        { "id": "d", "text": "10.5" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Apply the Pythagorean theorem, squaring both legs, adding the results, then taking the square root.",
+      "explanation": "The hypotenuse is $\\sqrt{9^2 + 12^2} = \\sqrt{81 + 144} = \\sqrt{225} = 15$.",
+      "check": { "kind": "pythagorean_side", "find": "hypotenuse", "leg1": 9, "leg2": 12, "expected": 15 }
+    },
+    {
+      "id": "tri-q2",
+      "type": "mc",
+      "skill": "pythagorean-leg",
+      "difficulty": "easy",
+      "prompt": "A right triangle has a hypotenuse of length 13 and one leg of length 5. What is the length of the other leg?",
+      "options": [
+        { "id": "a", "text": "8" },
+        { "id": "b", "text": "12" },
+        { "id": "c", "text": "18" },
+        { "id": "d", "text": "144" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Apply the Pythagorean theorem, but subtract the known leg squared from the hypotenuse squared before taking the square root.",
+      "explanation": "The other leg is $\\sqrt{13^2 - 5^2} = \\sqrt{169 - 25} = \\sqrt{144} = 12$.",
+      "check": { "kind": "pythagorean_side", "find": "leg", "hypotenuse": 13, "leg": 5, "expected": 12 }
+    },
+    {
+      "id": "tri-q3",
+      "type": "mc",
+      "skill": "similar-triangle-proportion",
+      "difficulty": "easy",
+      "prompt": "Triangle ABC is similar to triangle DEF. Side AB = 4, side DE = 10, and side BC = 6. What is the length of side EF?",
+      "options": [
+        { "id": "a", "text": "2.4" },
+        { "id": "b", "text": "12" },
+        { "id": "c", "text": "16" },
+        { "id": "d", "text": "15" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Find the scale factor between the two triangles using the pair of sides you know both lengths for, then apply it to BC.",
+      "explanation": "The scale factor from triangle ABC to triangle DEF is $10/4 = 2.5$, so $EF = 6 \\times 2.5 = 15$.",
+      "check": { "kind": "similar_triangle_side", "ratio_from": 4, "ratio_to": 10, "given_side": 6, "expected": 15 }
+    },
+    {
+      "id": "tri-q4",
+      "type": "mc",
+      "skill": "similar-triangle-algebra",
+      "difficulty": "medium",
+      "prompt": "Triangle PQR is similar to triangle STU, so $\\frac{PQ}{ST} = \\frac{QR}{TU}$. If PQ = 8, ST = 12, QR = x + 2, and TU = 18, what is the value of x?",
+      "options": [
+        { "id": "a", "text": "10" },
+        { "id": "b", "text": "8" },
+        { "id": "c", "text": "16" },
+        { "id": "d", "text": "12" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Set up the proportion as an equation and cross multiply before solving for x.",
+      "explanation": "Cross multiplying $\\frac{8}{12} = \\frac{x+2}{18}$ gives $12(x+2) = 8(18)$, so $12x + 24 = 144$, and $x = 10$.",
+      "check": { "kind": "solve", "equation": "8/12 = (x+2)/18", "variable": "x", "expected": 10 }
+    },
+    {
+      "id": "tri-q5",
+      "type": "mc",
+      "skill": "45-45-90-hypotenuse",
+      "difficulty": "medium",
+      "prompt": "A 45-45-90 right triangle has a leg of length 7. What is the length of the hypotenuse?",
+      "options": [
+        { "id": "a", "text": "14" },
+        { "id": "b", "text": "$7\\sqrt{3}$" },
+        { "id": "c", "text": "$7\\sqrt{2}$" },
+        { "id": "d", "text": "$3.5\\sqrt{2}$" }
+      ],
+      "correctOptionId": "c",
+      "hint": "In a 45-45-90 triangle, the hypotenuse is the leg length multiplied by $\\sqrt{2}$.",
+      "explanation": "The hypotenuse is $7\\sqrt{2}$.",
+      "check": { "kind": "special_right_triangle_side", "type": "45-45-90", "given": "leg", "value": 7, "find": "hypotenuse", "expected": "7*sqrt(2)" }
+    },
+    {
+      "id": "tri-q6",
+      "type": "mc",
+      "skill": "30-60-90-long-leg",
+      "difficulty": "medium",
+      "prompt": "A 30-60-90 right triangle has a shorter leg equal to 5. What is the length of the longer leg?",
+      "options": [
+        { "id": "a", "text": "10" },
+        { "id": "b", "text": "$5\\sqrt{3}$" },
+        { "id": "c", "text": "$5\\sqrt{2}$" },
+        { "id": "d", "text": "$2.5\\sqrt{3}$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "In a 30-60-90 triangle, the longer leg is the shorter leg multiplied by $\\sqrt{3}$.",
+      "explanation": "The longer leg is $5\\sqrt{3}$.",
+      "check": { "kind": "special_right_triangle_side", "type": "30-60-90", "given": "short_leg", "value": 5, "find": "long_leg", "expected": "5*sqrt(3)" }
+    },
+    {
+      "id": "tri-q7",
+      "type": "mc",
+      "skill": "scaled-pythagorean-triple",
+      "difficulty": "hard",
+      "prompt": "A 5-12-13 right triangle is scaled up so that its longest side becomes 39. What is the length of the shortest side of the scaled triangle?",
+      "options": [
+        { "id": "a", "text": "45" },
+        { "id": "b", "text": "36" },
+        { "id": "c", "text": "13" },
+        { "id": "d", "text": "15" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Find the scale factor by comparing the original and new longest side, then apply it to the shortest side.",
+      "explanation": "The scale factor is $39/13 = 3$, so the shortest side becomes $5 \\times 3 = 15$.",
+      "check": { "kind": "similar_triangle_side", "ratio_from": 13, "ratio_to": 39, "given_side": 5, "expected": 15 }
+    },
+    {
+      "id": "tri-q8",
+      "type": "mc",
+      "skill": "30-60-90-from-hypotenuse",
+      "difficulty": "hard",
+      "prompt": "A 30-60-90 right triangle has a hypotenuse of length 16. What is the length of the longer leg?",
+      "options": [
+        { "id": "a", "text": "$8\\sqrt{3}$" },
+        { "id": "b", "text": "8" },
+        { "id": "c", "text": "$8\\sqrt{2}$" },
+        { "id": "d", "text": "$16\\sqrt{3}$" }
+      ],
+      "correctOptionId": "a",
+      "hint": "First find the shorter leg, which is half the hypotenuse, then multiply by $\\sqrt{3}$ to find the longer leg.",
+      "explanation": "The shorter leg is $16/2 = 8$, so the longer leg is $8\\sqrt{3}$.",
+      "check": { "kind": "special_right_triangle_side", "type": "30-60-90", "given": "hypotenuse", "value": 16, "find": "long_leg", "expected": "8*sqrt(3)" }
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "id": "statistics",
+  "title": "Statistics",
+  "intro": "The mean is the sum of all values divided by how many values there are. The median is the middle value when the data is sorted. The range is the largest value minus the smallest value.\n\nWorked example: for the data set 2, 5, 5, 8, the mean is $(2+5+5+8)/4 = 5$, the median is $(5+5)/2 = 5$, and the range is $8-2=6$.\n\nTip: adding a value far from the rest of the data changes the mean a lot, but it changes the median only a little, since the median only cares about position, not distance.",
+  "questions": [
+    {
+      "id": "stat-q1",
+      "type": "mc",
+      "skill": "mean",
+      "difficulty": "easy",
+      "prompt": "What is the mean of 4, 7, 9, 12, 18?",
+      "options": [
+        { "id": "a", "text": "9" },
+        { "id": "b", "text": "10" },
+        { "id": "c", "text": "14" },
+        { "id": "d", "text": "50" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Add all the values together, then divide by how many values there are.",
+      "explanation": "The sum is $4+7+9+12+18=50$, and there are 5 values, so the mean is $50/5=10$.",
+      "check": { "kind": "statistic_value", "values": [4, 7, 9, 12, 18], "stat": "mean", "expected": 10 }
+    },
+    {
+      "id": "stat-q2",
+      "type": "mc",
+      "skill": "median",
+      "difficulty": "easy",
+      "prompt": "What is the median of 3, 8, 5, 20, 11?",
+      "options": [
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "9.4" },
+        { "id": "c", "text": "17" },
+        { "id": "d", "text": "8" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Sort the values from least to greatest first, then find the middle one.",
+      "explanation": "Sorted, the values are 3, 5, 8, 11, 20, and the middle value is 8.",
+      "check": { "kind": "statistic_value", "values": [3, 8, 5, 20, 11], "stat": "median", "expected": 8 }
+    },
+    {
+      "id": "stat-q3",
+      "type": "mc",
+      "skill": "range",
+      "difficulty": "easy",
+      "prompt": "What is the range of 22, 9, 15, 30, 17?",
+      "options": [
+        { "id": "a", "text": "18.6" },
+        { "id": "b", "text": "17" },
+        { "id": "c", "text": "21" },
+        { "id": "d", "text": "30" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Subtract the smallest value from the largest value.",
+      "explanation": "The largest value is 30 and the smallest is 9, so the range is $30-9=21$.",
+      "check": { "kind": "statistic_value", "values": [22, 9, 15, 30, 17], "stat": "range", "expected": 21 }
+    },
+    {
+      "id": "stat-q4",
+      "type": "mc",
+      "skill": "mean-after-insert",
+      "difficulty": "medium",
+      "prompt": "A data set of 6, 8, 10, 12 has a mean of 9. If the value 20 is added to the data set, what is the new mean?",
+      "options": [
+        { "id": "a", "text": "11.2" },
+        { "id": "b", "text": "14" },
+        { "id": "c", "text": "14.5" },
+        { "id": "d", "text": "9" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Add the new value to the sum of the data set, then divide by the new, larger number of values.",
+      "explanation": "The new sum is $6+8+10+12+20=56$, and there are now 5 values, so the new mean is $56/5=11.2$.",
+      "check": { "kind": "statistic_after_insert", "values": [6, 8, 10, 12], "new_value": 20, "stat": "mean", "expected": 11.2 }
+    },
+    {
+      "id": "stat-q5",
+      "type": "mc",
+      "skill": "median-after-insert",
+      "difficulty": "medium",
+      "prompt": "A data set of 2, 4, 6, 8 has a median of 5. If the value 100 is added to the data set, what is the new median?",
+      "options": [
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "6" },
+        { "id": "c", "text": "54" },
+        { "id": "d", "text": "100" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Sort the new, larger data set, then find the middle value.",
+      "explanation": "Sorted, the new data set is 2, 4, 6, 8, 100, and the middle value is 6.",
+      "check": { "kind": "statistic_after_insert", "values": [2, 4, 6, 8], "new_value": 100, "stat": "median", "expected": 6 }
+    },
+    {
+      "id": "stat-q6",
+      "type": "mc",
+      "skill": "range-after-insert",
+      "difficulty": "medium",
+      "prompt": "A data set of 10, 15, 20, 25 has a range of 15. If the value 5 is added to the data set, what is the new range?",
+      "options": [
+        { "id": "a", "text": "5" },
+        { "id": "b", "text": "15" },
+        { "id": "c", "text": "10" },
+        { "id": "d", "text": "20" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Find the new largest and smallest values in the data set, including the one you just added.",
+      "explanation": "The new smallest value is 5 and the largest is still 25, so the new range is $25-5=20$.",
+      "check": { "kind": "statistic_after_insert", "values": [10, 15, 20, 25], "new_value": 5, "stat": "range", "expected": 20 }
+    },
+    {
+      "id": "stat-q7",
+      "type": "mc",
+      "skill": "compare-standard-deviation",
+      "difficulty": "hard",
+      "prompt": "Data set A is 10, 10, 10, 10 and data set B is 2, 8, 12, 18. Without calculating either standard deviation exactly, which statement is true?",
+      "options": [
+        { "id": "a", "text": "A and B have equal standard deviation" },
+        { "id": "b", "text": "A has a larger standard deviation than B" },
+        { "id": "c", "text": "A has a smaller standard deviation than B" },
+        { "id": "d", "text": "It cannot be determined without more information" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Standard deviation measures how spread out the values are from the mean. One of these data sets has no spread at all.",
+      "explanation": "Every value in A equals the mean, so A has a standard deviation of 0. B's values are spread out around its mean, so A has a smaller standard deviation than B.",
+      "check": {
+        "kind": "spread_compare",
+        "set_a": [10, 10, 10, 10],
+        "set_b": [2, 8, 12, 18],
+        "label_a": "A",
+        "label_b": "B",
+        "expected": "a_smaller"
+      }
+    },
+    {
+      "id": "stat-q8",
+      "type": "mc",
+      "skill": "compare-standard-deviation-equal-mean",
+      "difficulty": "hard",
+      "prompt": "Data set C is 50, 52, 48, 50 and data set D is 20, 80, 10, 90. Both data sets have the same mean. Which statement is true?",
+      "options": [
+        { "id": "a", "text": "C has a smaller standard deviation than D" },
+        { "id": "b", "text": "C and D have equal standard deviation" },
+        { "id": "c", "text": "The means being equal means the standard deviations must be equal too" },
+        { "id": "d", "text": "C has a larger standard deviation than D" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Two data sets can share the same mean while having very different amounts of spread around it. Look at how far each set's values are from 50.",
+      "explanation": "C's values stay close to 50, while D's values are spread much farther from 50, so C has a smaller standard deviation than D even though the means are equal.",
+      "check": {
+        "kind": "spread_compare",
+        "set_a": [50, 52, 48, 50],
+        "set_b": [20, 80, 10, 90],
+        "label_a": "C",
+        "label_b": "D",
+        "expected": "a_smaller"
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "ratios-rates-and-units",
+  "title": "Ratios, Rates, and Units",
+  "intro": "A rate compares two quantities with different units, like miles per hour or pages per minute. To convert a rate to a different amount of time or quantity, set up a proportion between the known rate and the new amount.\n\nWorked example: a copier prints 10 pages every 4 minutes. To find how many pages it prints in 20 minutes, set up a proportion: $\\frac{10}{4} = \\frac{x}{20}$, which gives $x = 50$.\n\nTip: when converting between units, make sure the units you are converting from actually cancel out, leaving only the units you want in the final answer.",
+  "questions": [
+    {
+      "id": "rru-q1",
+      "type": "mc",
+      "skill": "unit-conversion",
+      "difficulty": "easy",
+      "prompt": "A car travels at 60 miles per hour. How many miles does it travel in 45 minutes?",
+      "options": [
+        { "id": "a", "text": "80" },
+        { "id": "b", "text": "45" },
+        { "id": "c", "text": "2700" },
+        { "id": "d", "text": "15" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Convert 45 minutes to a fraction of an hour before multiplying by the rate.",
+      "explanation": "45 minutes is $45/60$ of an hour, so the distance is $60 \\times 45/60 = 45$ miles.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 60, "value": 45, "unit_ratio": 60, "expected": 45 }
+    },
+    {
+      "id": "rru-q2",
+      "type": "mc",
+      "skill": "rate-scaling",
+      "difficulty": "easy",
+      "prompt": "A printer prints 8 pages every 3 minutes. At this rate, how many pages does it print in 36 minutes?",
+      "options": [
+        { "id": "a", "text": "288" },
+        { "id": "b", "text": "12" },
+        { "id": "c", "text": "96" },
+        { "id": "d", "text": "44" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Find how many 3-minute intervals are in 36 minutes, then multiply by the pages printed in each interval.",
+      "explanation": "There are $36/3 = 12$ intervals of 3 minutes in 36 minutes, so the printer prints $8 \\times 12 = 96$ pages.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 8, "value": 36, "unit_ratio": 3, "expected": 96 }
+    },
+    {
+      "id": "rru-q3",
+      "type": "mc",
+      "skill": "proportion",
+      "difficulty": "easy",
+      "prompt": "If 5 notebooks cost 12 dollars, how much do 15 notebooks cost, in dollars?",
+      "options": [
+        { "id": "a", "text": "36" },
+        { "id": "b", "text": "180" },
+        { "id": "c", "text": "4" },
+        { "id": "d", "text": "22" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Set up a proportion between the cost and the number of notebooks.",
+      "explanation": "The cost per notebook is $12/5$, so 15 notebooks cost $\\frac{12}{5} \\times 15 = 36$ dollars.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 12, "value": 15, "unit_ratio": 5, "expected": 36 }
+    },
+    {
+      "id": "rru-q4",
+      "type": "mc",
+      "skill": "proportion-equation",
+      "difficulty": "medium",
+      "prompt": "Solve for x: $\\frac{x}{8} = \\frac{15}{20}$",
+      "options": [
+        { "id": "a", "text": "10" },
+        { "id": "b", "text": "24" },
+        { "id": "c", "text": "12" },
+        { "id": "d", "text": "6" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Cross multiply, then divide both sides by the coefficient of x.",
+      "explanation": "Cross multiplying gives $20x = 8 \\times 15 = 120$, so $x = 120/20 = 6$.",
+      "check": { "kind": "solve", "equation": "x/8 = 15/20", "variable": "x", "expected": 6 }
+    },
+    {
+      "id": "rru-q5",
+      "type": "mc",
+      "skill": "rate-scaling-large",
+      "difficulty": "medium",
+      "prompt": "A factory produces 150 units every 2 hours. At this rate, how many units does it produce in 24 hours?",
+      "options": [
+        { "id": "a", "text": "75" },
+        { "id": "b", "text": "1800" },
+        { "id": "c", "text": "900" },
+        { "id": "d", "text": "3600" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Find how many 2-hour intervals are in 24 hours, then multiply by the units produced in each interval.",
+      "explanation": "There are $24/2 = 12$ intervals of 2 hours in 24 hours, so the factory produces $150 \\times 12 = 1800$ units.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 150, "value": 24, "unit_ratio": 2, "expected": 1800 }
+    },
+    {
+      "id": "rru-q6",
+      "type": "mc",
+      "skill": "unit-conversion-rate",
+      "difficulty": "medium",
+      "prompt": "A runner's pace is 1 kilometer every 5 minutes. What is this pace in kilometers per hour?",
+      "options": [
+        { "id": "a", "text": "300" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "12" },
+        { "id": "d", "text": "0.08" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Find how many 5-minute intervals are in 60 minutes, then multiply by the distance covered in each interval.",
+      "explanation": "There are $60/5 = 12$ intervals of 5 minutes in one hour, so the pace is $1 \\times 12 = 12$ kilometers per hour.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 1, "value": 60, "unit_ratio": 5, "expected": 12 }
+    },
+    {
+      "id": "rru-q7",
+      "type": "mc",
+      "skill": "combined-work-rate",
+      "difficulty": "hard",
+      "prompt": "Pump A fills a tank at 12 liters per minute and Pump B fills it at 18 liters per minute. Working together, how many minutes do the two pumps take to fill a 450-liter tank?",
+      "options": [
+        { "id": "a", "text": "15" },
+        { "id": "b", "text": "37.5" },
+        { "id": "c", "text": "25" },
+        { "id": "d", "text": "62.5" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Add the two pumps' rates together before dividing the total volume by the combined rate.",
+      "explanation": "Working together, the pumps fill at $12 + 18 = 30$ liters per minute, so filling 450 liters takes $450/30 = 15$ minutes.",
+      "check": { "kind": "combined_rate_time", "rate_a": 12, "rate_b": 18, "total": 450, "expected": 15 }
+    },
+    {
+      "id": "rru-q8",
+      "type": "mc",
+      "skill": "proportion-scaling",
+      "difficulty": "hard",
+      "prompt": "A recipe that serves 10 people uses 3 cups of flour and 4 cups of sugar. If the recipe is scaled to serve 25 people, how many cups of flour are needed?",
+      "options": [
+        { "id": "a", "text": "5.5" },
+        { "id": "b", "text": "1.2" },
+        { "id": "c", "text": "10" },
+        { "id": "d", "text": "7.5" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Find the scale factor between the original and new number of people, then apply it to the amount of flour.",
+      "explanation": "The scale factor is $25/10 = 2.5$, so the recipe needs $3 \\times 2.5 = 7.5$ cups of flour.",
+      "check": { "kind": "ratio_rate_conversion", "rate": 3, "value": 25, "unit_ratio": 10, "expected": 7.5 }
+    }
+  ]
+}

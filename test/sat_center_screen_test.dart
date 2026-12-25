@@ -52,6 +52,42 @@ const _twoUnitRoadmap = SatRoadmap(
   ],
 );
 
+// Four units, one lesson each: proves the roadmap screen renders every
+// unit banner when the full subject lineup (Algebra, Advanced Math,
+// Problem Solving and Data, Geometry and Trigonometry) is present.
+const _fourUnitRoadmap = SatRoadmap(
+  units: [
+    SatRoadmapUnit(
+      id: 'algebra',
+      title: 'Algebra',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'alg1', title: 'Algebra 1', summary: 'Summary.'),
+      ],
+    ),
+    SatRoadmapUnit(
+      id: 'advanced-math',
+      title: 'Advanced Math',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'adv1', title: 'Advanced 1', summary: 'Summary.'),
+      ],
+    ),
+    SatRoadmapUnit(
+      id: 'problem-solving-and-data',
+      title: 'Problem Solving and Data Analysis',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'psd1', title: 'Data 1', summary: 'Summary.'),
+      ],
+    ),
+    SatRoadmapUnit(
+      id: 'geometry-and-trigonometry',
+      title: 'Geometry and Trigonometry',
+      lessons: [
+        SatRoadmapLessonSummary(id: 'geo1', title: 'Geometry 1', summary: 'Summary.'),
+      ],
+    ),
+  ],
+);
+
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required List<SatProgress> progress,
@@ -285,6 +321,20 @@ void main() {
       );
     },
   );
+
+  testWidgets('all four units show on the roadmap', (tester) async {
+    await _pumpScreen(
+      tester,
+      progress: const [],
+      roadmap: _fourUnitRoadmap,
+    );
+
+    expect(find.text('Algebra'), findsOneWidget);
+    expect(find.text('Advanced Math'), findsOneWidget);
+    expect(find.text('Problem Solving and Data Analysis'), findsOneWidget);
+    expect(find.text('Geometry and Trigonometry'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('roadmap content is capped at 800px wide on a wide screen', (
     tester,

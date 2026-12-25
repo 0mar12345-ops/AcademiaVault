@@ -132,7 +132,7 @@
         { "id": "a", "text": "Zero real solutions" },
         { "id": "b", "text": "One real solution" },
         { "id": "c", "text": "Two real solutions" },
-        { "id": "d", "text": "Cannot be determined" }
+        { "id": "d", "text": "Infinitely many real solutions" }
       ],
       "correctOptionId": "a",
       "hint": "Compute the discriminant, $b^2 - 4ac$, and check its sign.",

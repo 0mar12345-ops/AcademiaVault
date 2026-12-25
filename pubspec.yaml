@@ -61,3 +61,5 @@ flutter:
     - assets/sat/
     - assets/sat/algebra/
     - assets/sat/advanced-math/
+    - assets/sat/problem-solving-and-data/
+    - assets/sat/geometry-and-trigonometry/

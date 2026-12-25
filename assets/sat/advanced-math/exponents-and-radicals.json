@@ -108,36 +108,36 @@
     {
       "id": "exp-q7",
       "type": "mc",
-      "skill": "negative-exponent-identity",
+      "skill": "exponential-equation-common-base",
       "difficulty": "hard",
-      "prompt": "For positive values of x, which expression is equivalent to $x^{-3} \\cdot x^{5}$?",
+      "prompt": "What value of x satisfies $4^{x+1} = 8^x$?",
       "options": [
-        { "id": "a", "text": "$x^{-2}$" },
-        { "id": "b", "text": "$x^{8}$" },
-        { "id": "c", "text": "$x^{2}$" },
-        { "id": "d", "text": "$x^{-8}$" }
+        { "id": "a", "text": "1" },
+        { "id": "b", "text": "0.5" },
+        { "id": "c", "text": "2" },
+        { "id": "d", "text": "-2" }
       ],
       "correctOptionId": "c",
-      "hint": "Add the exponents, keeping their signs, just like with any product of powers.",
-      "explanation": "Add the exponents: $-3 + 5 = 2$, so $x^{-3} \\cdot x^5 = x^2$.",
-      "check": { "kind": "equivalent_expression", "expression": "x**(-3) * x**(5)", "variable": "x" }
+      "hint": "Rewrite both sides as powers of 2, then set the exponents equal to each other.",
+      "explanation": "Since $4 = 2^2$ and $8 = 2^3$, the equation becomes $2^{2(x+1)} = 2^{3x}$. Setting the exponents equal gives $2x + 2 = 3x$, so $x = 2$.",
+      "check": { "kind": "exponential_equation_solve", "lhs": "4**(x+1)", "rhs": "8**x", "variable": "x", "expected": 2 }
     },
     {
       "id": "exp-q8",
       "type": "mc",
-      "skill": "rational-exponent-substitution",
+      "skill": "combined-fractional-negative-exponents",
       "difficulty": "hard",
-      "prompt": "For positive values of x, what is the value of $x^{2/3}$ when $x = 8$?",
+      "prompt": "For positive values of x, which expression is equivalent to $\\frac{x^{-1/2}}{x^{-2}}$?",
       "options": [
-        { "id": "a", "text": "64" },
-        { "id": "b", "text": "2" },
-        { "id": "c", "text": "16" },
-        { "id": "d", "text": "4" }
+        { "id": "a", "text": "$x^{-3/2}$" },
+        { "id": "b", "text": "$x^{-5/2}$" },
+        { "id": "c", "text": "$x^{5/2}$" },
+        { "id": "d", "text": "$x^{3/2}$" }
       ],
       "correctOptionId": "d",
-      "hint": "Take the cube root of 8 first, then square the result.",
-      "explanation": "The cube root of 8 is 2, since $2^3 = 8$. Then square that result: $2^2 = 4$.",
-      "check": { "kind": "expression_at_value", "expression": "x**(2/3)", "variable": "x", "value": 8, "expected": 4 }
+      "hint": "Dividing powers subtracts the exponents: subtract the bottom exponent from the top one, watching the signs carefully.",
+      "explanation": "Subtract the exponents: $-1/2 - (-2) = -1/2 + 2 = 3/2$, so the expression simplifies to $x^{3/2}$.",
+      "check": { "kind": "equivalent_expression", "expression": "x**(-1/2) / x**(-2)", "variable": "x" }
     }
   ]
 }

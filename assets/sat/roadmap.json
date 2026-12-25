@@ -51,6 +51,58 @@
           "summary": "Evaluate functions, compose them, and find zeros of polynomials using the factor theorem."
         }
       ]
+    },
+    {
+      "id": "problem-solving-and-data",
+      "title": "Problem Solving and Data Analysis",
+      "lessons": [
+        {
+          "id": "ratios-rates-and-units",
+          "title": "Ratios, Rates, and Units",
+          "summary": "Convert rates and units, and solve proportions involving ratios."
+        },
+        {
+          "id": "percentages",
+          "title": "Percentages",
+          "summary": "Work with percent increase, percent decrease, successive percents, and percents of percents."
+        },
+        {
+          "id": "statistics",
+          "title": "Statistics",
+          "summary": "Find the mean, median, and range of a data set, see how adding a value changes them, and compare spread between data sets."
+        },
+        {
+          "id": "probability",
+          "title": "Probability",
+          "summary": "Find simple, two-way table, and conditional probabilities."
+        }
+      ]
+    },
+    {
+      "id": "geometry-and-trigonometry",
+      "title": "Geometry and Trigonometry",
+      "lessons": [
+        {
+          "id": "area-and-volume",
+          "title": "Area and Volume",
+          "summary": "Find the area and volume of composite shapes, cylinders, cones, and spheres."
+        },
+        {
+          "id": "triangles-and-pythagoras",
+          "title": "Triangles and the Pythagorean Theorem",
+          "summary": "Use the Pythagorean theorem, similar triangles, and special right triangles."
+        },
+        {
+          "id": "circles",
+          "title": "Circles",
+          "summary": "Find arc length and sector area, and work with the equation of a circle, including completing the square."
+        },
+        {
+          "id": "right-triangle-trigonometry",
+          "title": "Right Triangle Trigonometry",
+          "summary": "Use sine, cosine, and tangent, complementary angle relationships, and convert between degrees and radians."
+        }
+      ]
     }
   ]
 }

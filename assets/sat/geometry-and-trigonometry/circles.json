@@ -1,0 +1,143 @@
+{
+  "id": "circles",
+  "title": "Circles",
+  "intro": "A circle's arc length and sector area are fractions of the full circumference and area, based on the central angle out of 360 degrees. The standard equation of a circle with center $(h, k)$ and radius $r$ is $(x-h)^2 + (y-k)^2 = r^2$.\n\nWorked example: a circle with radius 4 has an arc with a 90 degree central angle. The arc length is $\\frac{90}{360} \\times 2\\pi(4) = 2\\pi$.\n\nTip: if a circle's equation is written in expanded form, like $x^2 + y^2 + Bx + Cy + D = 0$, complete the square on the x terms and the y terms separately to rewrite it in standard form before reading off the center and radius.",
+  "questions": [
+    {
+      "id": "cir-q1",
+      "type": "mc",
+      "skill": "arc-length",
+      "difficulty": "easy",
+      "prompt": "A circle has radius 6. What is the length of an arc with a central angle of 60 degrees, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$12\\pi$" },
+        { "id": "b", "text": "$6\\pi$" },
+        { "id": "c", "text": "$2\\pi$" },
+        { "id": "d", "text": "$4\\pi$" }
+      ],
+      "correctOptionId": "c",
+      "hint": "The arc length is the fraction of the full circumference given by the central angle out of 360 degrees.",
+      "explanation": "The full circumference is $2\\pi(6) = 12\\pi$, and the arc is $\\frac{60}{360} = \\frac{1}{6}$ of that, so the arc length is $2\\pi$.",
+      "check": { "kind": "arc_length", "find": "arc_length", "r": 6, "angle_deg": 60, "expected": "2*pi" }
+    },
+    {
+      "id": "cir-q2",
+      "type": "mc",
+      "skill": "sector-area",
+      "difficulty": "easy",
+      "prompt": "A circle has radius 9. What is the area of a sector with a central angle of 40 degrees, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$4.5\\pi$" },
+        { "id": "b", "text": "$81\\pi$" },
+        { "id": "c", "text": "$18\\pi$" },
+        { "id": "d", "text": "$9\\pi$" }
+      ],
+      "correctOptionId": "d",
+      "hint": "The sector area is the fraction of the full circle's area given by the central angle out of 360 degrees.",
+      "explanation": "The full area is $\\pi(9)^2 = 81\\pi$, and the sector is $\\frac{40}{360} = \\frac{1}{9}$ of that, so the sector area is $9\\pi$.",
+      "check": { "kind": "sector_area", "r": 9, "angle_deg": 40, "expected": "9*pi" }
+    },
+    {
+      "id": "cir-q3",
+      "type": "mc",
+      "skill": "circle-equation-radius",
+      "difficulty": "easy",
+      "prompt": "What is the radius of the circle given by $(x - 3)^2 + (y + 4)^2 = 25$?",
+      "options": [
+        { "id": "a", "text": "25" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "3" },
+        { "id": "d", "text": "-4" }
+      ],
+      "correctOptionId": "b",
+      "hint": "In the standard equation of a circle, the number on the right side is the radius squared, not the radius itself.",
+      "explanation": "Since $r^2 = 25$, the radius is $r = 5$.",
+      "check": { "kind": "circle_equation_property", "h": 3, "k": -4, "r2": 25, "property": "radius", "expected": 5 }
+    },
+    {
+      "id": "cir-q4",
+      "type": "mc",
+      "skill": "circle-equation-center",
+      "difficulty": "medium",
+      "prompt": "What is the center of the circle given by $(x + 2)^2 + (y - 7)^2 = 36$?",
+      "options": [
+        { "id": "a", "text": "(-2, 7)" },
+        { "id": "b", "text": "(-2, -7)" },
+        { "id": "c", "text": "(7, -2)" },
+        { "id": "d", "text": "(2, 7)" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Rewrite each binomial as $(x - h)$ and $(y - k)$, paying close attention to the sign in front of h and k.",
+      "explanation": "Since $(x+2)^2 = (x-(-2))^2$ and $(y-7)^2 = (y-7)^2$, the center is $(-2, 7)$.",
+      "check": { "kind": "circle_equation_property", "h": -2, "k": 7, "r2": 36, "property": "center", "expected": "(-2, 7)" }
+    },
+    {
+      "id": "cir-q5",
+      "type": "mc",
+      "skill": "complete-the-square-radius",
+      "difficulty": "medium",
+      "prompt": "A circle is given by $x^2 + y^2 - 6x + 4y - 3 = 0$. What is the radius of the circle?",
+      "options": [
+        { "id": "a", "text": "16" },
+        { "id": "b", "text": "3" },
+        { "id": "c", "text": "4" },
+        { "id": "d", "text": "-2" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Complete the square separately on the x terms and the y terms to rewrite the equation in standard form.",
+      "explanation": "Completing the square gives $(x-3)^2 + (y+2)^2 = 9 + 4 + 3 = 16$, so $r^2 = 16$ and $r = 4$.",
+      "check": { "kind": "circle_equation_property", "coeff_x": -6, "coeff_y": 4, "constant": -3, "property": "radius", "expected": 4 }
+    },
+    {
+      "id": "cir-q6",
+      "type": "mc",
+      "skill": "arc-length-find-angle",
+      "difficulty": "medium",
+      "prompt": "A circle has radius 10. An arc on the circle has length $5\\pi$. What is the measure of the central angle, in degrees?",
+      "options": [
+        { "id": "a", "text": "36" },
+        { "id": "b", "text": "180" },
+        { "id": "c", "text": "45" },
+        { "id": "d", "text": "90" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Set the arc length formula equal to the given length and solve for the angle.",
+      "explanation": "Since $\\frac{\\theta}{360}(2\\pi)(10) = 5\\pi$, dividing both sides by $20\\pi$ gives $\\theta/360 = 1/4$, so $\\theta = 90$ degrees.",
+      "check": { "kind": "arc_length", "find": "angle", "r": 10, "arc_length_coeff": 5, "expected": 90 }
+    },
+    {
+      "id": "cir-q7",
+      "type": "mc",
+      "skill": "complete-the-square-area",
+      "difficulty": "hard",
+      "prompt": "A circle is given by $x^2 + y^2 + 8x - 2y + 8 = 0$. What is the area of the circle, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$3\\pi$" },
+        { "id": "b", "text": "$9\\pi$" },
+        { "id": "c", "text": "$25\\pi$" },
+        { "id": "d", "text": "$16\\pi$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Complete the square to find $r^2$ first, then use the area formula $\\pi r^2$.",
+      "explanation": "Completing the square gives $(x+4)^2 + (y-1)^2 = 16 + 1 - 8 = 9$, so $r^2 = 9$ and the area is $9\\pi$.",
+      "check": { "kind": "circle_equation_property", "coeff_x": 8, "coeff_y": -2, "constant": 8, "property": "area", "expected": "9*pi" }
+    },
+    {
+      "id": "cir-q8",
+      "type": "mc",
+      "skill": "complete-the-square-arc-length",
+      "difficulty": "hard",
+      "prompt": "A circle is given by $x^2 + y^2 - 4x - 6y - 12 = 0$. What is the length of an arc that corresponds to a 72 degree central angle on this circle, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$2\\pi$" },
+        { "id": "b", "text": "$4\\pi$" },
+        { "id": "c", "text": "$1\\pi$" },
+        { "id": "d", "text": "$10\\pi$" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Complete the square to find the radius first, then use the arc length formula with the 72 degree angle.",
+      "explanation": "Completing the square gives $(x-2)^2 + (y-3)^2 = 4 + 9 + 12 = 25$, so $r = 5$. The arc length is $\\frac{72}{360}(2\\pi)(5) = 2\\pi$.",
+      "check": { "kind": "circle_equation_property", "coeff_x": -4, "coeff_y": -6, "constant": -12, "property": "arc_length", "angle_deg": 72, "expected": "2*pi" }
+    }
+  ]
+}

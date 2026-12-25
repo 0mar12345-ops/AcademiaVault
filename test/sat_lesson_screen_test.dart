@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,8 +68,32 @@ const _mathOptionLesson = SatLesson(
   ],
 );
 
+const _shuffleLesson = SatLesson(
+  id: 'l3',
+  title: 'Shuffle Lesson',
+  intro: 'An intro card for shuffle testing.',
+  questions: [
+    SatQuestion(
+      id: 'q1',
+      prompt: 'Which option is correct?',
+      options: [
+        SatOption(id: 'a', text: '10'),
+        SatOption(id: 'b', text: '20'),
+        SatOption(id: 'c', text: '30'),
+        SatOption(id: 'd', text: '40'),
+      ],
+      correctOptionId: 'b',
+      hint: 'It is the second value in the file.',
+      explanation: 'The correct option is 20.',
+      difficulty: 'easy',
+      skill: 'shuffle-test',
+    ),
+  ],
+);
+
 const _key = (unitId: 'algebra', lessonId: 'l1');
 const _mathOptionKey = (unitId: 'algebra', lessonId: 'l2');
+const _shuffleKey = (unitId: 'algebra', lessonId: 'l3');
 
 class _RecordedAttempt {
   final String uid;
@@ -88,6 +114,9 @@ Future<void> _pumpScreen(
   required bool xpAwarded,
   required List<_RecordedAttempt> recorded,
   Size size = const Size(400, 900),
+  SatLesson lesson = _fakeLesson,
+  ({String unitId, String lessonId}) key = _key,
+  Random? random,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -98,7 +127,7 @@ Future<void> _pumpScreen(
     ProviderScope(
       overrides: [
         currentUidProvider.overrideWithValue('test-uid'),
-        satLessonProvider(_key).overrideWith((ref) async => _fakeLesson),
+        satLessonProvider(key).overrideWith((ref) async => lesson),
         satRecordAttemptProvider.overrideWithValue((
           String uid,
           String lessonId, {
@@ -115,13 +144,24 @@ Future<void> _pumpScreen(
           );
           return xpAwarded;
         }),
+        if (random != null) satOptionShuffleRandomProvider.overrideWithValue(random),
       ],
-      child: const MaterialApp(
-        home: SatLessonScreen(unitId: 'algebra', lessonId: 'l1'),
+      child: MaterialApp(
+        home: SatLessonScreen(unitId: key.unitId, lessonId: key.lessonId),
       ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// The order in which [texts] currently appear on screen, top to bottom,
+/// read from their rendered position rather than from the model, so it
+/// reflects whatever shuffle [SatLessonScreen] applied.
+List<String> _displayedOrder(WidgetTester tester, List<String> texts) {
+  final entries =
+      texts.map((t) => MapEntry(t, tester.getTopLeft(find.text(t)).dy)).toList()
+        ..sort((a, b) => a.value.compareTo(b.value));
+  return entries.map((e) => e.key).toList();
 }
 
 Future<void> _answer(
@@ -360,4 +400,108 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  const optionTexts = ['10', '20', '30', '40'];
+
+  testWidgets(
+    'with a fixed seed the displayed option order differs from file order',
+    (tester) async {
+      final recorded = <_RecordedAttempt>[];
+      await _pumpScreen(
+        tester,
+        xpAwarded: false,
+        recorded: recorded,
+        lesson: _shuffleLesson,
+        key: _shuffleKey,
+        random: Random(42),
+      );
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+
+      final displayed = _displayedOrder(tester, optionTexts);
+      expect(displayed, isNot(orderedEquals(optionTexts)));
+    },
+  );
+
+  testWidgets(
+    'the displayed option matching the correct id is marked correct',
+    (tester) async {
+      final recorded = <_RecordedAttempt>[];
+      await _pumpScreen(
+        tester,
+        xpAwarded: false,
+        recorded: recorded,
+        lesson: _shuffleLesson,
+        key: _shuffleKey,
+        random: Random(42),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      // '20' is option id b, the lesson's correctOptionId, regardless of
+      // where the shuffle placed it on screen.
+      await tester.tap(find.text('20'));
+      await tester.pump();
+      await tester.tap(find.text('Check'));
+      await tester.pump();
+      expect(find.text('Correct'), findsOneWidget);
+      expect(find.text('Not quite'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a displayed option whose text is not the correct answer is marked wrong',
+    (tester) async {
+      final recorded = <_RecordedAttempt>[];
+      await _pumpScreen(
+        tester,
+        xpAwarded: false,
+        recorded: recorded,
+        lesson: _shuffleLesson,
+        key: _shuffleKey,
+        random: Random(42),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.tap(find.text('10'));
+      await tester.pump();
+      await tester.tap(find.text('Check'));
+      await tester.pump();
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(find.text('Correct'), findsNothing);
+    },
+  );
+
+  testWidgets('Retry produces a fresh shuffle of the options', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(
+      tester,
+      xpAwarded: false,
+      recorded: recorded,
+      lesson: _shuffleLesson,
+      key: _shuffleKey,
+      random: Random(42),
+    );
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    final firstOrder = _displayedOrder(tester, optionTexts);
+
+    await tester.tap(find.text('20'));
+    await tester.pump();
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lesson complete'), findsOneWidget);
+
+    await tester.tap(find.text('Retry lesson'));
+    await tester.pump();
+
+    final secondOrder = _displayedOrder(tester, optionTexts);
+    expect(secondOrder, isNot(orderedEquals(firstOrder)));
+  });
 }

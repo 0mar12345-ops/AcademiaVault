@@ -1,0 +1,157 @@
+{
+  "id": "area-and-volume",
+  "title": "Area and Volume",
+  "intro": "A composite shape's area or volume is the sum of the areas or volumes of its simpler pieces, added or subtracted depending on whether a piece is included or cut out. Common solid formulas are: cylinder $V = \\pi r^2 h$, cone $V = \\frac{1}{3}\\pi r^2 h$, and sphere $V = \\frac{4}{3}\\pi r^3$.\n\nWorked example: a figure made of a 4 by 5 rectangle with a 3-by-4 right triangle attached has total area $4 \\times 5 + \\frac{1}{2}(3)(4) = 20 + 6 = 26$.\n\nTip: when a shape is cut out of another shape, like a hole drilled through a block, subtract the smaller piece's area or volume instead of adding it.",
+  "questions": [
+    {
+      "id": "av-q1",
+      "type": "mc",
+      "skill": "composite-area",
+      "difficulty": "easy",
+      "prompt": "A figure is made of a 10 by 6 rectangle with a right triangle attached to one side, with base 6 and height 4. What is the total area of the figure?",
+      "options": [
+        { "id": "a", "text": "84" },
+        { "id": "b", "text": "66" },
+        { "id": "c", "text": "72" },
+        { "id": "d", "text": "48" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Find the area of the rectangle and the triangle separately, then add them together.",
+      "explanation": "The rectangle's area is $10 \\times 6 = 60$ and the triangle's area is $\\frac{1}{2}(6)(4) = 12$, so the total area is $60 + 12 = 72$.",
+      "check": {
+        "kind": "composite_area",
+        "shapes": [
+          { "type": "rectangle", "w": 10, "h": 6 },
+          { "type": "triangle", "base": 6, "height": 4 }
+        ],
+        "expected": "72"
+      }
+    },
+    {
+      "id": "av-q2",
+      "type": "mc",
+      "skill": "cylinder-volume",
+      "difficulty": "easy",
+      "prompt": "A cylinder has radius 3 and height 10. What is its volume, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$30\\pi$" },
+        { "id": "b", "text": "$90\\pi$" },
+        { "id": "c", "text": "$360\\pi$" },
+        { "id": "d", "text": "$60\\pi$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "The volume of a cylinder is $\\pi r^2 h$. Remember to square the radius before multiplying.",
+      "explanation": "The volume is $\\pi (3)^2 (10) = 90\\pi$.",
+      "check": { "kind": "solid_volume", "shape": "cylinder", "r": 3, "h": 10, "expected": "90*pi" }
+    },
+    {
+      "id": "av-q3",
+      "type": "mc",
+      "skill": "cone-volume",
+      "difficulty": "easy",
+      "prompt": "A cone has radius 6 and height 9. What is its volume, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$108\\pi$" },
+        { "id": "b", "text": "$18\\pi$" },
+        { "id": "c", "text": "$324\\pi$" },
+        { "id": "d", "text": "$36\\pi$" }
+      ],
+      "correctOptionId": "a",
+      "hint": "The volume of a cone is one third of $\\pi r^2 h$. Do not forget the factor of one third.",
+      "explanation": "The volume is $\\frac{1}{3}\\pi (6)^2 (9) = \\frac{1}{3}\\pi (324) = 108\\pi$.",
+      "check": { "kind": "solid_volume", "shape": "cone", "r": 6, "h": 9, "expected": "108*pi" }
+    },
+    {
+      "id": "av-q4",
+      "type": "mc",
+      "skill": "sphere-volume",
+      "difficulty": "medium",
+      "prompt": "A sphere has radius 3. What is its volume, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$27\\pi$" },
+        { "id": "b", "text": "$12\\pi$" },
+        { "id": "c", "text": "$288\\pi$" },
+        { "id": "d", "text": "$36\\pi$" }
+      ],
+      "correctOptionId": "d",
+      "hint": "The volume of a sphere is $\\frac{4}{3}\\pi r^3$. Remember to cube the radius.",
+      "explanation": "The volume is $\\frac{4}{3}\\pi (3)^3 = \\frac{4}{3}\\pi (27) = 36\\pi$.",
+      "check": { "kind": "solid_volume", "shape": "sphere", "r": 3, "expected": "36*pi" }
+    },
+    {
+      "id": "av-q5",
+      "type": "mc",
+      "skill": "composite-volume-cylinder-hemisphere",
+      "difficulty": "medium",
+      "prompt": "A storage tank is a cylinder with radius 3 and height 14, topped with a hemisphere of the same radius. What is the total volume of the tank, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$126\\pi$" },
+        { "id": "b", "text": "$162\\pi$" },
+        { "id": "c", "text": "$144\\pi$" },
+        { "id": "d", "text": "$18\\pi$" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Find the cylinder's volume and the hemisphere's volume separately, then add them. A hemisphere is half of a full sphere's volume.",
+      "explanation": "The cylinder's volume is $\\pi (3)^2 (14) = 126\\pi$ and the hemisphere's volume is $\\frac{2}{3}\\pi (3)^3 = 18\\pi$, so the total is $126\\pi + 18\\pi = 144\\pi$.",
+      "check": { "kind": "solid_volume", "shape": "cylinder_with_hemisphere", "r": 3, "h": 14, "expected": "144*pi" }
+    },
+    {
+      "id": "av-q6",
+      "type": "mc",
+      "skill": "composite-area-subtract",
+      "difficulty": "medium",
+      "prompt": "A square plate has side length 10. A circular hole of radius 2 is cut out of its center. What is the area of the remaining plate, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$100 + 4\\pi$" },
+        { "id": "b", "text": "$100 - 4\\pi$" },
+        { "id": "c", "text": "$96\\pi$" },
+        { "id": "d", "text": "$100 - 2\\pi$" }
+      ],
+      "correctOptionId": "b",
+      "hint": "Find the square's area and the circle's area separately, then subtract the circle's area since it is cut out.",
+      "explanation": "The square's area is $10^2 = 100$ and the circle's area is $\\pi (2)^2 = 4\\pi$, so the remaining area is $100 - 4\\pi$.",
+      "check": {
+        "kind": "composite_area",
+        "shapes": [
+          { "type": "square", "side": 10 },
+          { "type": "circle", "r": 2, "sign": -1 }
+        ],
+        "expected": "100 - 4*pi"
+      }
+    },
+    {
+      "id": "av-q7",
+      "type": "mc",
+      "skill": "volume-fill-rate",
+      "difficulty": "hard",
+      "prompt": "A cylindrical tank with radius 5 and height 12 is filled with water at a rate of $25\\pi$ cubic units per minute. How many minutes does it take to fill the tank completely?",
+      "options": [
+        { "id": "a", "text": "12" },
+        { "id": "b", "text": "48" },
+        { "id": "c", "text": "2.4" },
+        { "id": "d", "text": "24" }
+      ],
+      "correctOptionId": "a",
+      "hint": "Find the tank's total volume first, then divide by the fill rate.",
+      "explanation": "The tank's volume is $\\pi (5)^2 (12) = 300\\pi$, so filling it at $25\\pi$ cubic units per minute takes $300\\pi / 25\\pi = 12$ minutes.",
+      "check": { "kind": "solid_volume_fill_time", "shape": "cylinder", "r": 5, "h": 12, "rate_coeff": 25, "expected": 12 }
+    },
+    {
+      "id": "av-q8",
+      "type": "mc",
+      "skill": "composite-volume-cylinder-cone",
+      "difficulty": "hard",
+      "prompt": "A silo is a cylinder with radius 4 and height 15, topped with a cone of the same radius and a height of 3. What is the total volume of the silo, in terms of $\\pi$?",
+      "options": [
+        { "id": "a", "text": "$240\\pi$" },
+        { "id": "b", "text": "$288\\pi$" },
+        { "id": "c", "text": "$304\\pi$" },
+        { "id": "d", "text": "$256\\pi$" }
+      ],
+      "correctOptionId": "d",
+      "hint": "Find the cylinder's volume and the cone's volume separately, remembering the factor of one third for the cone, then add them.",
+      "explanation": "The cylinder's volume is $\\pi (4)^2 (15) = 240\\pi$ and the cone's volume is $\\frac{1}{3}\\pi (4)^2 (3) = 16\\pi$, so the total is $240\\pi + 16\\pi = 256\\pi$.",
+      "check": { "kind": "solid_volume", "shape": "cylinder_with_cone", "r": 4, "h_cyl": 15, "h_cone": 3, "expected": "256*pi" }
+    }
+  ]
+}

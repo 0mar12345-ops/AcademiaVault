@@ -11,11 +11,11 @@
       "prompt": "If $f(x) = 2x^2 - 3x + 1$, what is $f(3)$?",
       "options": [
         { "id": "a", "text": "9" },
-        { "id": "b", "text": "19" },
+        { "id": "b", "text": "10" },
         { "id": "c", "text": "4" },
-        { "id": "d", "text": "10" }
+        { "id": "d", "text": "19" }
       ],
-      "correctOptionId": "d",
+      "correctOptionId": "b",
       "hint": "Substitute 3 for every x in the expression, then simplify using the order of operations.",
       "explanation": "Substitute x = 3: $f(3) = 2(3)^2 - 3(3) + 1 = 18 - 9 + 1 = 10$.",
       "check": { "kind": "expression_at_value", "expression": "2*x**2 - 3*x + 1", "variable": "x", "value": 3, "expected": 10 }
@@ -45,11 +45,11 @@
       "prompt": "What is the greater zero of $f(x) = (x - 3)(x + 5)$?",
       "options": [
         { "id": "a", "text": "-5" },
-        { "id": "b", "text": "3" },
+        { "id": "b", "text": "-3" },
         { "id": "c", "text": "5" },
-        { "id": "d", "text": "-3" }
+        { "id": "d", "text": "3" }
       ],
-      "correctOptionId": "b",
+      "correctOptionId": "d",
       "hint": "The zeros of a factored function are the values that make each factor equal to zero.",
       "explanation": "Setting each factor to zero gives $x = 3$ and $x = -5$. The greater of the two is 3.",
       "check": { "kind": "polynomial_select_root", "expression": "(x-3)*(x+5)", "variable": "x", "select": "greater", "expected": 3 }
@@ -79,11 +79,11 @@
       "prompt": "Using the same functions, $f(x) = x + 3$ and $g(x) = x^2$, what is $g(f(2))$?",
       "options": [
         { "id": "a", "text": "7" },
-        { "id": "b", "text": "11" },
+        { "id": "b", "text": "25" },
         { "id": "c", "text": "13" },
-        { "id": "d", "text": "25" }
+        { "id": "d", "text": "11" }
       ],
-      "correctOptionId": "d",
+      "correctOptionId": "b",
       "hint": "This time evaluate f first, then plug that result into g. The order of composition matters.",
       "explanation": "First find $f(2) = 2 + 3 = 5$. Then find $g(5) = 5^2 = 25$.",
       "check": { "kind": "function_composition", "outer_expression": "x**2", "inner_expression": "x + 3", "variable": "x", "value": 2, "expected": 25 }
@@ -113,11 +113,11 @@
       "prompt": "What is the smallest zero of $f(x) = (x - 1)(x + 4)(x - 6)$?",
       "options": [
         { "id": "a", "text": "1" },
-        { "id": "b", "text": "-4" },
+        { "id": "b", "text": "-6" },
         { "id": "c", "text": "6" },
-        { "id": "d", "text": "-6" }
+        { "id": "d", "text": "-4" }
       ],
-      "correctOptionId": "b",
+      "correctOptionId": "d",
       "hint": "Set each factor equal to zero to find all three zeros, then compare them.",
       "explanation": "Setting each factor to zero gives $x = 1$, $x = -4$, and $x = 6$. The smallest of the three is -4.",
       "check": { "kind": "polynomial_select_root", "expression": "(x-1)*(x+4)*(x-6)", "variable": "x", "select": "smaller", "expected": -4 }
