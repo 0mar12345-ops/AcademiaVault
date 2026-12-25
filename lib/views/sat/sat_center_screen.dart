@@ -261,8 +261,9 @@ class _SatCenterScreenState extends ConsumerState<SatCenterScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Short, focused SAT Math lessons with instant feedback. '
-              'Work through each one at your own pace.',
+              'SAT Math practice with short lessons and instant feedback. '
+              'Questions are original and generally easier than the real '
+              'exam, so use them to build skills, not to predict a score.',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,

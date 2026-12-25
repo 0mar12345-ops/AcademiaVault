@@ -171,6 +171,8 @@ void main() {
 
       expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
 
+      await tester.ensureVisible(find.byIcon(Icons.lock_outline_rounded));
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.lock_outline_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 750));
@@ -224,6 +226,8 @@ void main() {
       expect(find.byIcon(Icons.auto_stories_outlined), findsWidgets);
       expect(find.text('Lesson C'), findsOneWidget);
 
+      await tester.ensureVisible(find.bySemanticsLabel('Lesson C. Open.'));
+      await tester.pump();
       await tester.tap(find.bySemanticsLabel('Lesson C. Open.'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
