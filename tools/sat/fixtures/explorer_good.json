@@ -1,0 +1,28 @@
+{
+  "id": "fx-explorer-good",
+  "prompt": "If $m = 2$ and $b = 3$ in $y = mx + b$, what is y when x = 4?",
+  "options": [
+    { "id": "a", "text": "9" },
+    { "id": "b", "text": "10" },
+    { "id": "c", "text": "11" },
+    { "id": "d", "text": "12" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Substitute the given values into the equation.",
+  "explanation": "2 times 4 plus 3 is 11.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "explorer": {
+    "sliders": [
+      { "name": "m", "min": -3, "max": 3, "step": 0.5, "start": 1 },
+      { "name": "b", "min": -5, "max": 5, "step": 1, "start": 0 }
+    ],
+    "figure": {
+      "alt": "A line graph of y = m*x + b, adjustable with sliders for m and b.",
+      "xRange": [-5, 5],
+      "yRange": [-5, 5],
+      "curves": [{ "expr": "m*x+b" }]
+    }
+  },
+  "check": { "kind": "solve", "equation": "2*4+3 = y", "variable": "y", "expected": 11 }
+}

@@ -68,7 +68,8 @@ void main() {
           expect(idsInLesson.add(id), isTrue, reason: 'duplicate id $id within $relativePath');
           expect(seenQuestionIds.add(id), isTrue, reason: 'duplicate id $id across lesson files');
 
-          expect(question['type'], 'mc');
+          final type = (question['type'] as String?) ?? 'mc';
+          expect(['mc', 'numeric'].contains(type), isTrue, reason: '$id has unknown type $type');
           expect((question['skill'] as String?)?.isNotEmpty, isTrue, reason: id);
           expect((question['difficulty'] as String?)?.isNotEmpty, isTrue, reason: id);
 
@@ -87,23 +88,34 @@ void main() {
           expect(_hasBalancedDollars(explanation), isTrue, reason: '$id explanation: $explanation');
           expect(_hasDash(explanation), isFalse, reason: '$id explanation: $explanation');
 
-          final options = (question['options'] as List).cast<Map<String, dynamic>>();
-          expect(options.length, 4, reason: '$id must have exactly 4 options');
+          if (type == 'numeric') {
+            expect(question['answer'], isA<num>(), reason: '$id numeric answer must be a number');
+            final alsoAccept = question['alsoAccept'];
+            if (alsoAccept != null) {
+              expect(alsoAccept, isA<List>(), reason: '$id alsoAccept must be a list');
+              for (final v in alsoAccept as List) {
+                expect(v, isA<num>(), reason: '$id alsoAccept must hold only numbers');
+              }
+            }
+          } else {
+            final options = (question['options'] as List).cast<Map<String, dynamic>>();
+            expect(options.length, 4, reason: '$id must have exactly 4 options');
 
-          final optionIds = options.map((o) => o['id'] as String).toSet();
-          expect(optionIds.length, 4, reason: '$id option ids must be unique');
+            final optionIds = options.map((o) => o['id'] as String).toSet();
+            expect(optionIds.length, 4, reason: '$id option ids must be unique');
 
-          final optionTexts = options.map((o) => o['text'] as String).toList();
-          expect(optionTexts.toSet().length, optionTexts.length,
-              reason: '$id has two identical options');
-          for (final text in optionTexts) {
-            expect(_hasBalancedDollars(text), isTrue, reason: '$id option: $text');
-            expect(_hasDash(text), isFalse, reason: '$id option: $text');
+            final optionTexts = options.map((o) => o['text'] as String).toList();
+            expect(optionTexts.toSet().length, optionTexts.length,
+                reason: '$id has two identical options');
+            for (final text in optionTexts) {
+              expect(_hasBalancedDollars(text), isTrue, reason: '$id option: $text');
+              expect(_hasDash(text), isFalse, reason: '$id option: $text');
+            }
+
+            final correctOptionId = question['correctOptionId'] as String;
+            expect(optionIds.contains(correctOptionId), isTrue,
+                reason: '$id correctOptionId must match one option');
           }
-
-          final correctOptionId = question['correctOptionId'] as String;
-          expect(optionIds.contains(correctOptionId), isTrue,
-              reason: '$id correctOptionId must match one option');
 
           expect(question['check'], isNotNull, reason: '$id is missing a check field');
         }

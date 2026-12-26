@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -9,7 +10,9 @@ import '../../core/theme.dart';
 import '../../models/sat_models.dart';
 import '../../providers/providers.dart';
 import '../../services/gamification_service.dart';
+import '../../utils/sat_numeric_answer.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/sat_figure.dart';
 import 'sat_trademark_notice.dart';
 
 enum _OptionVisualState { neutral, selected, correct, incorrect, dimmed }
@@ -37,11 +40,13 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
   int _index = 0;
   String? _selectedOptionId;
   bool _checked = false;
+  bool _answeredCorrectly = false;
   bool _hintRevealed = false;
   int _score = 0;
   bool _finished = false;
   bool _resultsRecorded = false;
   bool _xpAwarded = false;
+  final TextEditingController _numericController = TextEditingController();
 
   // Each question's answer options in their shuffled, on-screen order for
   // this attempt. Built fresh on Start and on Retry (see _shuffleOptions),
@@ -64,11 +69,27 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
   }
 
   void _check(SatQuestion question) {
-    if (_checked || _selectedOptionId == null) return;
-    setState(() {
-      _checked = true;
-      if (_selectedOptionId == question.correctOptionId) _score++;
-    });
+    if (_checked) return;
+    if (question.isNumeric) {
+      final raw = _numericController.text;
+      if (raw.trim().isEmpty) return;
+      setState(() {
+        _checked = true;
+        _answeredCorrectly = isCorrectNumericAnswer(
+          raw,
+          question.numericAnswer!,
+          alsoAccept: question.alsoAccept,
+        );
+        if (_answeredCorrectly) _score++;
+      });
+    } else {
+      if (_selectedOptionId == null) return;
+      setState(() {
+        _checked = true;
+        _answeredCorrectly = _selectedOptionId == question.correctOptionId;
+        if (_answeredCorrectly) _score++;
+      });
+    }
   }
 
   void _continue(SatLesson lesson) {
@@ -79,7 +100,9 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
         _index++;
         _selectedOptionId = null;
         _checked = false;
+        _answeredCorrectly = false;
         _hintRevealed = false;
+        _numericController.clear();
       });
     }
   }
@@ -112,12 +135,14 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
       _index = 0;
       _selectedOptionId = null;
       _checked = false;
+      _answeredCorrectly = false;
       _hintRevealed = false;
       _score = 0;
       _finished = false;
       _resultsRecorded = false;
       _xpAwarded = false;
       _optionOrder = optionOrder;
+      _numericController.clear();
     });
   }
 
@@ -156,6 +181,7 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
     Future.microtask(() {
       if (_lessonOpenNotifier.mounted) _lessonOpenNotifier.state = false;
     });
+    _numericController.dispose();
     super.dispose();
   }
 
@@ -263,6 +289,14 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
               ),
             ),
           ),
+          if (lesson.figure != null) ...[
+            const SizedBox(height: 20),
+            SatFigureView(figure: lesson.figure!),
+          ],
+          if (lesson.explorer != null) ...[
+            const SizedBox(height: 20),
+            SatExplorerView(explorer: lesson.explorer!),
+          ],
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -301,7 +335,9 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
 
   Widget _buildQuestion(SatLesson lesson) {
     final question = lesson.questions[_index];
-    final options = _optionOrder![_index];
+    final canCheck = question.isNumeric
+        ? _numericController.text.trim().isNotEmpty
+        : _selectedOptionId != null;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       child: Column(
@@ -325,17 +361,34 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
               ),
             ),
           ),
+          if (question.figure != null) ...[
+            const SizedBox(height: 16),
+            SatFigureView(figure: question.figure!),
+          ],
           const SizedBox(height: 16),
-          for (var i = 0; i < options.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _SatOptionCard(
-                letter: String.fromCharCode('A'.codeUnitAt(0) + i),
-                option: options[i],
-                state: _optionVisualState(question, options[i].id),
-                onTap: () => _selectOption(options[i].id),
+          if (question.isNumeric)
+            _NumericAnswerBox(
+              controller: _numericController,
+              enabled: !_checked,
+              onChanged: () => setState(() {}),
+              onSubmitted: () => _check(question),
+            )
+          else
+            for (var i = 0; i < _optionOrder![_index].length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SatOptionCard(
+                  letter: String.fromCharCode(
+                    'A'.codeUnitAt(0) + i,
+                  ),
+                  option: _optionOrder![_index][i],
+                  state: _optionVisualState(
+                    question,
+                    _optionOrder![_index][i].id,
+                  ),
+                  onTap: () => _selectOption(_optionOrder![_index][i].id),
+                ),
               ),
-            ),
           const SizedBox(height: 4),
           if (!_checked) ...[
             Row(
@@ -359,7 +412,7 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
                 const Spacer(),
                 _PrimaryButton(
                   label: 'Check',
-                  enabled: _selectedOptionId != null,
+                  enabled: canCheck,
                   onTap: () => _check(question),
                 ),
               ],
@@ -374,9 +427,13 @@ class _SatLessonScreenState extends ConsumerState<SatLessonScreen> {
               const SizedBox(height: 12),
             ],
             _SatFeedbackPanel(
-              correct: _selectedOptionId == question.correctOptionId,
+              correct: _answeredCorrectly,
               explanation: question.explanation,
             ),
+            if (question.explorer != null) ...[
+              const SizedBox(height: 16),
+              SatExplorerView(explorer: question.explorer!),
+            ],
             const SizedBox(height: 16),
             Align(
               alignment: Alignment.centerRight,
@@ -559,6 +616,66 @@ class _SegmentedProgressBar extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+// ─── Numeric answer box ─────────────────────────────────────────────────────
+
+class _NumericAnswerBox extends StatelessWidget {
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback onChanged;
+  final VoidCallback onSubmitted;
+
+  const _NumericAnswerBox({
+    required this.controller,
+    required this.enabled,
+    required this.onChanged,
+    required this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      enabled: enabled,
+      onChanged: (_) => onChanged(),
+      onSubmitted: (_) => onSubmitted(),
+      textInputAction: TextInputAction.done,
+      // A standard numeric keypad (TextInputType.numberWithOptions) has no
+      // "/" key on most platforms, and a typed answer can be a fraction
+      // like "3/5". The full keyboard guarantees both "-" and "/" are
+      // reachable; inputFormatters still restricts what can actually be
+      // typed to the characters a numeric answer can use.
+      keyboardType: TextInputType.text,
+      autocorrect: false,
+      enableSuggestions: false,
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9./\-\s]'))],
+      style: TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+      ),
+      decoration: InputDecoration(
+        hintText: 'Type your answer, e.g. 3/5 or -1.5',
+        hintStyle: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w500),
+        filled: true,
+        fillColor: AppColors.surfaceElevated,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
+        ),
+      ),
     );
   }
 }

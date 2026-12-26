@@ -1,143 +1,206 @@
 {
   "id": "linear-equations-two-variables",
   "title": "Linear Equations in Two Variables",
-  "intro": "A linear equation in two variables, often written as $y = mx + b$, describes a straight line. The number m is the slope, how much y changes for each unit of x, and b is the y-intercept, the value of y when x = 0.\n\nWorked example: find the slope of the line through the points $(1, 2)$ and $(4, 11)$. Slope is change in y over change in x: $(11 - 2) / (4 - 1) = 9 / 3 = 3$.\n\nTip: lines that are parallel share the same slope. Lines that are perpendicular have slopes that are negative reciprocals of each other, for example 2 and -1/2.",
+  "intro": "A linear equation in two variables, often written as $y = mx + b$, describes a straight line. The number m is the slope, how much y changes for each unit of x, and b is the y-intercept, the value of y when x = 0.\n\nWorked example: find the slope of the line through the points $(1, 2)$ and $(4, 11)$. Slope is change in y over change in x: $(11 - 2) / (4 - 1) = 9 / 3 = 3$.\n\nTip: lines that are parallel share the same slope. Lines that are perpendicular have slopes that are negative reciprocals of each other, for example 2 and -1/2.\n\nUse the slider tool below to see how changing m and b changes the line.",
+  "explorer": {
+    "sliders": [
+      { "name": "m", "min": -5, "max": 5, "step": 0.5, "start": 1 },
+      { "name": "b", "min": -10, "max": 10, "step": 1, "start": 0 }
+    ],
+    "figure": {
+      "alt": "A line graph of y = m*x + b, adjustable with sliders for the slope m and the y-intercept b.",
+      "xRange": [-10, 10],
+      "yRange": [-10, 10],
+      "curves": [{ "expr": "m*x+b" }]
+    }
+  },
   "questions": [
     {
       "id": "letv-q1",
       "type": "mc",
-      "skill": "slope-from-equation",
-      "difficulty": "easy",
-      "prompt": "What is the slope of the line $y = 4x - 7$?",
+      "skill": "evaluate-line-from-graph",
+      "difficulty": "hard",
+      "prompt": "The graph shows a line. What is the value of y when x = 7?",
       "options": [
-        { "id": "a", "text": "-7" },
-        { "id": "b", "text": "4" },
-        { "id": "c", "text": "-4" },
-        { "id": "d", "text": "7" }
+        { "id": "a", "text": "19" },
+        { "id": "b", "text": "21" },
+        { "id": "c", "text": "23" },
+        { "id": "d", "text": "26" }
       ],
-      "correctOptionId": "b",
-      "hint": "In $y = mx + b$, the coefficient of x is the slope.",
-      "explanation": "The equation is already in $y = mx + b$ form, where m is the slope. Here m = 4, so the slope is 4.",
-      "check": { "kind": "line_property", "expression": "4*x - 7", "variable": "x", "property": "slope", "expected": 4 }
+      "correctOptionId": "a",
+      "hint": "No equation is given, and x = 7 is beyond the grid. Read two clean points the line passes through off the grid lines, find the slope and y-intercept, then substitute x = 7.",
+      "explanation": "Reading the grid, the line passes through (0, -2) and (1, 1), so its slope is 3 and its y-intercept is -2: $y = 3x - 2$. At x = 7: $y = 3(7) - 2 = 19$. (21 comes from forgetting the intercept, 23 from a sign error on the intercept, and 26 from using the wrong slope.)",
+      "figure": {
+        "kind": "graph",
+        "alt": "A line graph on a grid, sloping upward, with no equation or coordinates labelled.",
+        "xRange": [-5, 5],
+        "yRange": [-20, 20],
+        "curves": [{ "expr": "3*x-2" }]
+      },
+      "check": { "kind": "figure_curve_value", "curve": 0, "x": 7, "expected": 19 }
     },
     {
       "id": "letv-q2",
       "type": "mc",
-      "skill": "y-intercept-from-equation",
-      "difficulty": "easy",
-      "prompt": "What is the y-intercept of the line $y = -3x + 5$?",
+      "skill": "y-intercept-from-graph",
+      "difficulty": "medium",
+      "prompt": "What is the y-intercept of the line shown in the graph?",
       "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "-3" },
-        { "id": "c", "text": "-5" },
-        { "id": "d", "text": "3" }
+        { "id": "a", "text": "6" },
+        { "id": "b", "text": "-2" },
+        { "id": "c", "text": "4" },
+        { "id": "d", "text": "0" }
       ],
       "correctOptionId": "a",
-      "hint": "In $y = mx + b$, b is the value of y when x = 0.",
-      "explanation": "The equation is in $y = mx + b$ form, where b is the y-intercept. Here b = 5, so the y-intercept is 5.",
-      "check": { "kind": "line_property", "expression": "-3*x + 5", "variable": "x", "property": "intercept", "expected": 5 }
+      "hint": "No equation is given. Read where the line crosses the y-axis directly off the grid.",
+      "explanation": "The line is $y = -2x + 6$. At x = 0: $y = -2(0) + 6 = 6$.",
+      "figure": {
+        "kind": "graph",
+        "alt": "A line graph on a grid, sloping downward, with no equation or coordinates labelled.",
+        "xRange": [-5, 5],
+        "yRange": [-10, 16],
+        "curves": [{ "expr": "-2*x+6" }]
+      },
+      "check": { "kind": "figure_curve_value", "curve": 0, "x": 0, "expected": 6 }
     },
     {
       "id": "letv-q3",
       "type": "mc",
-      "skill": "value-of-x-given-y",
-      "difficulty": "easy",
-      "prompt": "For the line $y = -2x + 9$, what is the value of x when $y = -3$?",
+      "skill": "slope-between-graphed-points",
+      "difficulty": "medium",
+      "prompt": "The graph shows a line passing through points A and B. What is the slope of the line?",
       "options": [
-        { "id": "a", "text": "-3" },
-        { "id": "b", "text": "-6" },
-        { "id": "c", "text": "6" },
-        { "id": "d", "text": "3" }
+        { "id": "a", "text": "0.5" },
+        { "id": "b", "text": "2" },
+        { "id": "c", "text": "-2" },
+        { "id": "d", "text": "6" }
       ],
-      "correctOptionId": "c",
-      "hint": "Substitute the given y value into the equation, then solve for x.",
-      "explanation": "Substitute y = -3: $-2x + 9 = -3$. Subtract 9 from both sides: $-2x = -12$. Divide by -2: $x = 6$.",
-      "check": { "kind": "solve", "equation": "-2*x + 9 = -3", "variable": "x", "expected": 6 }
+      "correctOptionId": "b",
+      "hint": "Find the change in y over the change in x between the two labelled points.",
+      "explanation": "Slope $= (9 - 3) / (4 - 1) = 6 / 3 = 2$.",
+      "figure": {
+        "kind": "graph",
+        "alt": "A line graph with points A at (1, 3) and B at (4, 9) marked on the line.",
+        "xRange": [-2, 6],
+        "yRange": [-2, 14],
+        "curves": [{ "expr": "2*x+1" }],
+        "points": [
+          { "x": 1, "y": 3, "label": "A", "onCurve": 0 },
+          { "x": 4, "y": 9, "label": "B", "onCurve": 0 }
+        ]
+      },
+      "check": { "kind": "slope_through_points", "p1": [1, 3], "p2": [4, 9], "expected": 2 }
     },
     {
       "id": "letv-q4",
       "type": "mc",
-      "skill": "rate-word-problem",
-      "difficulty": "medium",
-      "prompt": "A gym charges a one-time registration fee of 20 dollars plus 15 dollars per month. What is the total cost after 6 months?",
+      "skill": "parallel-line-new-intercept",
+      "difficulty": "hard",
+      "prompt": "Line $\\ell_1$ is shown in the graph. Line $\\ell_2$ is parallel to $\\ell_1$ and passes through the point (3, 4). What is the y-intercept of $\\ell_2$?",
       "options": [
-        { "id": "a", "text": "90" },
-        { "id": "b", "text": "135" },
-        { "id": "c", "text": "95" },
-        { "id": "d", "text": "110" }
+        { "id": "a", "text": "-2" },
+        { "id": "b", "text": "13" },
+        { "id": "c", "text": "-9" },
+        { "id": "d", "text": "-5" }
       ],
       "correctOptionId": "d",
-      "hint": "Write the cost as $y = mx + b$, where m is the monthly rate, b is the one-time fee, and x is the number of months.",
-      "explanation": "The cost is $y = 15m + 20$ dollars after m months. At m = 6: $y = 15(6) + 20 = 90 + 20 = 110$ dollars.",
-      "check": { "kind": "expression", "equation": "m = 6", "variable": "m", "expression": "15*m + 20", "expected": 110 }
+      "hint": "Parallel lines share the same slope. Read the slope from the graph, then use the given point to solve for the new y-intercept.",
+      "explanation": "The graphed line is $y = 3x - 2$, so its slope is 3. Since $\\ell_2$ is parallel, it also has slope 3. Using (3, 4): $4 = 3(3) + b$, so $b = 4 - 9 = -5$.",
+      "figure": {
+        "kind": "graph",
+        "alt": "A single line graphed on a grid, labelled as line 1, with no equation given.",
+        "xRange": [-5, 5],
+        "yRange": [-20, 20],
+        "curves": [{ "expr": "3*x-2", "label": "Line 1" }]
+      },
+      "check": {
+        "kind": "parallel_line",
+        "expression": "3*x-2",
+        "variable": "x",
+        "point": [3, 4],
+        "property": "intercept",
+        "expected": -5
+      }
     },
     {
       "id": "letv-q5",
       "type": "mc",
-      "skill": "slope-through-two-points",
-      "difficulty": "medium",
-      "prompt": "What is the slope of the line through the points $(2, 3)$ and $(6, 11)$?",
+      "skill": "perpendicular-slope-from-graphed-points",
+      "difficulty": "hard",
+      "prompt": "The graph shows a line passing through points T and U. What is the slope of a line perpendicular to it?",
       "options": [
-        { "id": "a", "text": "2" },
-        { "id": "b", "text": "0.5" },
-        { "id": "c", "text": "-2" },
-        { "id": "d", "text": "4" }
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "0.25" },
+        { "id": "c", "text": "-0.25" },
+        { "id": "d", "text": "-4" }
       ],
-      "correctOptionId": "a",
-      "hint": "Slope is the change in y divided by the change in x between the two points.",
-      "explanation": "Slope = $(11 - 3) / (6 - 2) = 8 / 4 = 2$.",
-      "check": { "kind": "slope_through_points", "p1": [2, 3], "p2": [6, 11], "expected": 2 }
+      "correctOptionId": "c",
+      "hint": "Find the slope of the graphed line first, then take the negative reciprocal.",
+      "explanation": "The slope through T and U is $(11 - 3) / (2 - 0) = 8 / 2 = 4$. A perpendicular slope is the negative reciprocal of 4, which is $-0.25$.",
+      "figure": {
+        "kind": "graph",
+        "alt": "A line graph with points T at (0, 3) and U at (2, 11) marked on the line.",
+        "xRange": [-2, 4],
+        "yRange": [-2, 20],
+        "curves": [{ "expr": "4*x+3" }],
+        "points": [
+          { "x": 0, "y": 3, "label": "T", "onCurve": 0 },
+          { "x": 2, "y": 11, "label": "U", "onCurve": 0 }
+        ]
+      },
+      "check": { "kind": "perpendicular_slope_through_points", "p1": [0, 3], "p2": [2, 11], "expected": -0.25 }
     },
     {
       "id": "letv-q6",
-      "type": "mc",
-      "skill": "y-intercept-through-two-points",
+      "type": "numeric",
+      "skill": "equal-cost-two-rates",
       "difficulty": "medium",
-      "prompt": "What is the y-intercept of the line through the points $(1, 5)$ and $(3, 9)$?",
-      "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "3" },
-        { "id": "c", "text": "7" },
-        { "id": "d", "text": "1" }
-      ],
-      "correctOptionId": "b",
-      "hint": "Find the slope first, then use one point to solve for the y-intercept in $y = mx + b$.",
-      "explanation": "Slope = $(9 - 5) / (3 - 1) = 4 / 2 = 2$. Using the point (1, 5): $5 = 2(1) + b$, so $b = 3$.",
-      "check": { "kind": "line_through_points", "p1": [1, 5], "p2": [3, 9], "property": "intercept", "expected": 3 }
+      "prompt": "Ride-share company A charges a base fee of 4 dollars plus 2.5 dollars per mile. Company B charges a base fee of 10 dollars plus 1.5 dollars per mile. At how many miles do the two companies charge the same total cost?",
+      "answer": 6,
+      "hint": "Write each company's total cost as an expression in miles, then set the two expressions equal and solve.",
+      "explanation": "Set the two costs equal: $4 + 2.5m = 10 + 1.5m$. Subtracting $1.5m$ and 4 from both sides gives $m = 10 - 4 = 6$ miles.",
+      "check": {
+        "kind": "solve",
+        "equation": "4 + 2.5*m = 10 + 1.5*m",
+        "variable": "m",
+        "expected": 6
+      }
     },
     {
       "id": "letv-q7",
-      "type": "mc",
-      "skill": "parallel-lines",
-      "difficulty": "hard",
-      "prompt": "Line $\\ell_1$ is $y = 3x - 4$. Line $\\ell_2$ is parallel to $\\ell_1$ and passes through $(2, 5)$. What is the y-intercept of $\\ell_2$?",
-      "options": [
-        { "id": "a", "text": "1" },
-        { "id": "b", "text": "11" },
-        { "id": "c", "text": "-1" },
-        { "id": "d", "text": "-7" }
-      ],
-      "correctOptionId": "c",
-      "hint": "Parallel lines share the same slope. Use the given point to solve for the new y-intercept.",
-      "explanation": "Since $\\ell_2$ is parallel to $\\ell_1$, its slope is also 3. Using the point (2, 5): $5 = 3(2) + b$, so $b = 5 - 6 = -1$.",
-      "check": { "kind": "parallel_line", "expression": "3*x - 4", "variable": "x", "point": [2, 5], "property": "intercept", "expected": -1 }
+      "type": "numeric",
+      "skill": "parallel-line-x-intercept",
+      "difficulty": "very hard",
+      "prompt": "Line $\\ell_1$ has equation $y = -4x + 9$. Line $\\ell_2$ is parallel to $\\ell_1$ and passes through the point $(3, -2)$. What is the x-intercept of $\\ell_2$?",
+      "answer": 2.5,
+      "hint": "Parallel lines share a slope. Use the given point to find $\\ell_2$'s y-intercept, then find where it crosses the x-axis.",
+      "explanation": "Since $\\ell_2$ is parallel to $\\ell_1$, its slope is also $-4$. Using (3, -2): $-2 = -4(3) + b$, so $b = -2 + 12 = 10$. The line is $y = -4x + 10$. Setting $y = 0$: $0 = -4x + 10$, so $x = 2.5$.",
+      "check": {
+        "kind": "parallel_line",
+        "expression": "-4*x+9",
+        "variable": "x",
+        "point": [3, -2],
+        "property": "x_intercept",
+        "expected": 2.5
+      }
     },
     {
       "id": "letv-q8",
-      "type": "mc",
-      "skill": "perpendicular-lines",
-      "difficulty": "hard",
-      "prompt": "A line passes through $(0, 2)$ and $(4, 10)$. What is the slope of a line perpendicular to it?",
-      "options": [
-        { "id": "a", "text": "2" },
-        { "id": "b", "text": "-2" },
-        { "id": "c", "text": "0.5" },
-        { "id": "d", "text": "-0.5" }
-      ],
-      "correctOptionId": "d",
-      "hint": "Find the slope of the given line first, then take the negative reciprocal for a perpendicular line.",
-      "explanation": "The slope through (0, 2) and (4, 10) is $(10 - 2) / (4 - 0) = 8 / 4 = 2$. A perpendicular slope is the negative reciprocal of 2, which is $-1/2$.",
-      "check": { "kind": "perpendicular_slope_through_points", "p1": [0, 2], "p2": [4, 10], "expected": -0.5 }
+      "type": "numeric",
+      "skill": "perpendicular-through-two-points-new-intercept",
+      "difficulty": "very hard",
+      "prompt": "A line passes through the points $(-1, 4)$ and $(3, -4)$. A second line is perpendicular to it and passes through the point $(2, 3)$. What is the y-intercept of the second line?",
+      "answer": 2,
+      "hint": "Find the first line's slope, take its negative reciprocal for the perpendicular slope, then use the given point to solve for the new y-intercept.",
+      "explanation": "The first line's slope is $(-4 - 4) / (3 - (-1)) = -8 / 4 = -2$. The perpendicular slope is $1/2$. Using (2, 3): $3 = 0.5(2) + b$, so $b = 3 - 1 = 2$.",
+      "check": {
+        "kind": "perpendicular_line_through_points",
+        "p1": [-1, 4],
+        "p2": [3, -4],
+        "point": [2, 3],
+        "property": "intercept",
+        "expected": 2
+      }
     }
   ]
 }

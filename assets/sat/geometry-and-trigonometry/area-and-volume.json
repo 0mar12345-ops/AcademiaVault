@@ -1,157 +1,246 @@
 {
   "id": "area-and-volume",
   "title": "Area and Volume",
-  "intro": "A composite shape's area or volume is the sum of the areas or volumes of its simpler pieces, added or subtracted depending on whether a piece is included or cut out. Common solid formulas are: cylinder $V = \\pi r^2 h$, cone $V = \\frac{1}{3}\\pi r^2 h$, and sphere $V = \\frac{4}{3}\\pi r^3$.\n\nWorked example: a figure made of a 4 by 5 rectangle with a 3-by-4 right triangle attached has total area $4 \\times 5 + \\frac{1}{2}(3)(4) = 20 + 6 = 26$.\n\nTip: when a shape is cut out of another shape, like a hole drilled through a block, subtract the smaller piece's area or volume instead of adding it.",
+  "intro": "A composite shape's area or volume is the sum of the areas or volumes of its simpler pieces, added or subtracted depending on whether a piece is included or cut out. Common solid formulas are: cylinder $V = \\pi r^2 h$, cone $V = \\frac{1}{3}\\pi r^2 h$, and sphere $V = \\frac{4}{3}\\pi r^3$. The distance between two points $(x_1, y_1)$ and $(x_2, y_2)$ is $\\sqrt{(x_2-x_1)^2 + (y_2-y_1)^2}$.\n\nWorked example: a figure made of a 4 by 5 rectangle with a 3-by-4 right triangle attached has total area $4 \\times 5 + \\frac{1}{2}(3)(4) = 20 + 6 = 26$.\n\nTip: when a shape is cut out of another shape, like a hole drilled through a block, subtract the smaller piece's area or volume instead of adding it.",
   "questions": [
     {
       "id": "av-q1",
       "type": "mc",
-      "skill": "composite-area",
-      "difficulty": "easy",
-      "prompt": "A figure is made of a 10 by 6 rectangle with a right triangle attached to one side, with base 6 and height 4. What is the total area of the figure?",
+      "skill": "hypotenuse-from-coordinates",
+      "difficulty": "medium",
+      "prompt": "In the right triangle shown, what is the length of side AC?",
       "options": [
-        { "id": "a", "text": "84" },
-        { "id": "b", "text": "66" },
-        { "id": "c", "text": "72" },
+        { "id": "a", "text": "14" },
+        { "id": "b", "text": "100" },
+        { "id": "c", "text": "10" },
         { "id": "d", "text": "48" }
       ],
       "correctOptionId": "c",
-      "hint": "Find the area of the rectangle and the triangle separately, then add them together.",
-      "explanation": "The rectangle's area is $10 \\times 6 = 60$ and the triangle's area is $\\frac{1}{2}(6)(4) = 12$, so the total area is $60 + 12 = 72$.",
-      "check": {
-        "kind": "composite_area",
-        "shapes": [
-          { "type": "rectangle", "w": 10, "h": 6 },
-          { "type": "triangle", "base": 6, "height": 4 }
+      "hint": "Use the Pythagorean theorem with the two given leg lengths.",
+      "explanation": "AB = 6 and BC = 8, so $AC = \\sqrt{6^2 + 8^2} = \\sqrt{100} = 10$.",
+      "figure": {
+        "kind": "geometry",
+        "alt": "A right triangle with vertices A at (0, 0), B at (6, 0), and C at (6, 8), right-angled at B.",
+        "points": [
+          { "label": "A", "x": 0, "y": 0 },
+          { "label": "B", "x": 6, "y": 0 },
+          { "label": "C", "x": 6, "y": 8 }
         ],
-        "expected": "72"
-      }
+        "polygons": [{ "points": ["A", "B", "C"] }],
+        "sideLabels": [
+          { "from": "A", "to": "B", "text": "6" },
+          { "from": "B", "to": "C", "text": "8" }
+        ],
+        "rightAngleMarks": [{ "at": "B" }]
+      },
+      "check": { "kind": "figure_geometry_length", "from": "A", "to": "C", "expected": 10 }
     },
     {
       "id": "av-q2",
       "type": "mc",
-      "skill": "cylinder-volume",
-      "difficulty": "easy",
-      "prompt": "A cylinder has radius 3 and height 10. What is its volume, in terms of $\\pi$?",
+      "skill": "similar-triangles-side",
+      "difficulty": "hard",
+      "prompt": "In the figure, segment DE is drawn parallel to BC. AD = 4, AB = 12, and DE = 5. What is the length of BC?",
       "options": [
-        { "id": "a", "text": "$30\\pi$" },
-        { "id": "b", "text": "$90\\pi$" },
-        { "id": "c", "text": "$360\\pi$" },
-        { "id": "d", "text": "$60\\pi$" }
+        { "id": "a", "text": "15" },
+        { "id": "b", "text": "10" },
+        { "id": "c", "text": "9" },
+        { "id": "d", "text": "20" }
       ],
-      "correctOptionId": "b",
-      "hint": "The volume of a cylinder is $\\pi r^2 h$. Remember to square the radius before multiplying.",
-      "explanation": "The volume is $\\pi (3)^2 (10) = 90\\pi$.",
-      "check": { "kind": "solid_volume", "shape": "cylinder", "r": 3, "h": 10, "expected": "90*pi" }
+      "correctOptionId": "a",
+      "hint": "Since DE is parallel to BC, triangle ADE is similar to triangle ABC. Set up a proportion using AD, AB, and DE to solve for BC.",
+      "explanation": "Triangle ADE ~ triangle ABC with ratio $AD/AB = 4/12 = 1/3$. Since $DE/BC$ must equal that same ratio, $BC = 5 \\times 3 = 15$.",
+      "figure": {
+        "kind": "geometry",
+        "alt": "A right triangle with vertices A, B, C. Points D on AB and E on AC, with segment DE parallel to BC. AD and DE are labelled; AB, DB, AE, EC, and BC are not labelled.",
+        "points": [
+          { "label": "A", "x": 0, "y": 0 },
+          { "label": "B", "x": 12, "y": 0 },
+          { "label": "C", "x": 0, "y": 9 },
+          { "label": "D", "x": 4, "y": 0 },
+          { "label": "E", "x": 0, "y": 3 }
+        ],
+        "polygons": [
+          { "points": ["A", "B", "C"] },
+          { "points": ["A", "D", "E"] }
+        ],
+        "sideLabels": [
+          { "from": "A", "to": "D", "text": "4" },
+          { "from": "D", "to": "E", "text": "5" }
+        ],
+        "rightAngleMarks": [{ "at": "A" }]
+      },
+      "check": {
+        "kind": "similar_triangle_side",
+        "ratio_to": 12,
+        "ratio_from": 4,
+        "given_side": 5,
+        "expected": 15
+      }
     },
     {
       "id": "av-q3",
       "type": "mc",
-      "skill": "cone-volume",
-      "difficulty": "easy",
-      "prompt": "A cone has radius 6 and height 9. What is its volume, in terms of $\\pi$?",
+      "skill": "composite-area-from-coordinates",
+      "difficulty": "hard",
+      "prompt": "The figure shows a rectangle with a triangle attached to its top side. What is the total area of the figure?",
       "options": [
-        { "id": "a", "text": "$108\\pi$" },
-        { "id": "b", "text": "$18\\pi$" },
-        { "id": "c", "text": "$324\\pi$" },
-        { "id": "d", "text": "$36\\pi$" }
+        { "id": "a", "text": "60" },
+        { "id": "b", "text": "20" },
+        { "id": "c", "text": "80" },
+        { "id": "d", "text": "85" }
       ],
-      "correctOptionId": "a",
-      "hint": "The volume of a cone is one third of $\\pi r^2 h$. Do not forget the factor of one third.",
-      "explanation": "The volume is $\\frac{1}{3}\\pi (6)^2 (9) = \\frac{1}{3}\\pi (324) = 108\\pi$.",
-      "check": { "kind": "solid_volume", "shape": "cone", "r": 6, "h": 9, "expected": "108*pi" }
+      "correctOptionId": "c",
+      "hint": "Find the rectangle's area and the triangle's area separately using the coordinates shown, then add them.",
+      "explanation": "The rectangle is 10 by 6, so its area is 60. The triangle has base 10 (from D to C) and height 4 (from the rectangle's top at y = 6 up to E at y = 10), so its area is $\\frac{1}{2}(10)(4) = 20$. The total area is $60 + 20 = 80$.",
+      "figure": {
+        "kind": "geometry",
+        "alt": "A rectangle with vertices A, B, C, D and a triangle with apex E attached to the rectangle's top side. The rectangle's width and height and the triangle's height are labelled.",
+        "points": [
+          { "label": "A", "x": 0, "y": 0 },
+          { "label": "B", "x": 10, "y": 0 },
+          { "label": "C", "x": 10, "y": 6 },
+          { "label": "D", "x": 0, "y": 6 },
+          { "label": "E", "x": 5, "y": 10 },
+          { "label": "F", "x": 5, "y": 6 }
+        ],
+        "polygons": [
+          { "points": ["A", "B", "C", "D"] },
+          { "points": ["D", "F", "E"] },
+          { "points": ["F", "C", "E"] }
+        ],
+        "sideLabels": [
+          { "from": "A", "to": "B", "text": "10" },
+          { "from": "B", "to": "C", "text": "6" },
+          { "from": "F", "to": "E", "text": "4" }
+        ],
+        "rightAngleMarks": [{ "at": "A" }, { "at": "F" }]
+      },
+      "check": {
+        "kind": "composite_area",
+        "shapes": [
+          { "type": "rectangle", "w": 10, "h": 6 },
+          { "type": "triangle", "base": 10, "height": 4 }
+        ],
+        "expected": "80"
+      }
     },
     {
       "id": "av-q4",
       "type": "mc",
-      "skill": "sphere-volume",
-      "difficulty": "medium",
-      "prompt": "A sphere has radius 3. What is its volume, in terms of $\\pi$?",
+      "skill": "composite-area-subtract-circle",
+      "difficulty": "hard",
+      "prompt": "A square plate has a circular hole cut out of its center, as shown. What is the area of the remaining plate, in terms of $\\pi$?",
       "options": [
-        { "id": "a", "text": "$27\\pi$" },
-        { "id": "b", "text": "$12\\pi$" },
-        { "id": "c", "text": "$288\\pi$" },
-        { "id": "d", "text": "$36\\pi$" }
+        { "id": "a", "text": "$100 + 9\\pi$" },
+        { "id": "b", "text": "$100 - 36\\pi$" },
+        { "id": "c", "text": "$91\\pi$" },
+        { "id": "d", "text": "$100 - 9\\pi$" }
       ],
       "correctOptionId": "d",
-      "hint": "The volume of a sphere is $\\frac{4}{3}\\pi r^3$. Remember to cube the radius.",
-      "explanation": "The volume is $\\frac{4}{3}\\pi (3)^3 = \\frac{4}{3}\\pi (27) = 36\\pi$.",
-      "check": { "kind": "solid_volume", "shape": "sphere", "r": 3, "expected": "36*pi" }
-    },
-    {
-      "id": "av-q5",
-      "type": "mc",
-      "skill": "composite-volume-cylinder-hemisphere",
-      "difficulty": "medium",
-      "prompt": "A storage tank is a cylinder with radius 3 and height 14, topped with a hemisphere of the same radius. What is the total volume of the tank, in terms of $\\pi$?",
-      "options": [
-        { "id": "a", "text": "$126\\pi$" },
-        { "id": "b", "text": "$162\\pi$" },
-        { "id": "c", "text": "$144\\pi$" },
-        { "id": "d", "text": "$18\\pi$" }
-      ],
-      "correctOptionId": "c",
-      "hint": "Find the cylinder's volume and the hemisphere's volume separately, then add them. A hemisphere is half of a full sphere's volume.",
-      "explanation": "The cylinder's volume is $\\pi (3)^2 (14) = 126\\pi$ and the hemisphere's volume is $\\frac{2}{3}\\pi (3)^3 = 18\\pi$, so the total is $126\\pi + 18\\pi = 144\\pi$.",
-      "check": { "kind": "solid_volume", "shape": "cylinder_with_hemisphere", "r": 3, "h": 14, "expected": "144*pi" }
-    },
-    {
-      "id": "av-q6",
-      "type": "mc",
-      "skill": "composite-area-subtract",
-      "difficulty": "medium",
-      "prompt": "A square plate has side length 10. A circular hole of radius 2 is cut out of its center. What is the area of the remaining plate, in terms of $\\pi$?",
-      "options": [
-        { "id": "a", "text": "$100 + 4\\pi$" },
-        { "id": "b", "text": "$100 - 4\\pi$" },
-        { "id": "c", "text": "$96\\pi$" },
-        { "id": "d", "text": "$100 - 2\\pi$" }
-      ],
-      "correctOptionId": "b",
-      "hint": "Find the square's area and the circle's area separately, then subtract the circle's area since it is cut out.",
-      "explanation": "The square's area is $10^2 = 100$ and the circle's area is $\\pi (2)^2 = 4\\pi$, so the remaining area is $100 - 4\\pi$.",
+      "hint": "Find the square's area and the circle's area separately, then subtract the circle's area since it is cut out. Use the circle's radius, not its diameter.",
+      "explanation": "The square's area is $10^2 = 100$. The circle has radius 3 (shown from its center O to its edge), so its area is $\\pi (3)^2 = 9\\pi$. The remaining area is $100 - 9\\pi$.",
+      "figure": {
+        "kind": "geometry",
+        "alt": "A square with vertices A, B, C, D, one side labelled, and a circle of radius 3 centered at O in the middle of the square.",
+        "points": [
+          { "label": "A", "x": 0, "y": 0 },
+          { "label": "B", "x": 10, "y": 0 },
+          { "label": "C", "x": 10, "y": 10 },
+          { "label": "D", "x": 0, "y": 10 },
+          { "label": "O", "x": 5, "y": 5 }
+        ],
+        "polygons": [{ "points": ["A", "B", "C", "D"] }],
+        "circles": [{ "center": "O", "radius": 3 }],
+        "sideLabels": [{ "from": "A", "to": "B", "text": "10" }],
+        "rightAngleMarks": [{ "at": "A" }]
+      },
       "check": {
         "kind": "composite_area",
         "shapes": [
           { "type": "square", "side": 10 },
-          { "type": "circle", "r": 2, "sign": -1 }
+          { "type": "circle", "r": 3, "sign": -1 }
         ],
-        "expected": "100 - 4*pi"
+        "expected": "100 - 9*pi"
+      }
+    },
+    {
+      "id": "av-q5",
+      "type": "mc",
+      "skill": "perimeter-from-coordinates",
+      "difficulty": "hard",
+      "prompt": "What is the perimeter of the triangle shown?",
+      "options": [
+        { "id": "a", "text": "27" },
+        { "id": "b", "text": "30" },
+        { "id": "c", "text": "42" },
+        { "id": "d", "text": "36" }
+      ],
+      "correctOptionId": "c",
+      "hint": "Use the distance formula to find each of the two slanted sides, then add all three side lengths together.",
+      "explanation": "AB = 14 (along the x-axis). $AC = \\sqrt{5^2 + 12^2} = 13$ and $BC = \\sqrt{9^2 + 12^2} = 15$. The perimeter is $14 + 13 + 15 = 42$.",
+      "figure": {
+        "kind": "geometry",
+        "alt": "A triangle with vertices A at (0, 0), B at (14, 0), and C at (5, 12), with coordinates shown next to each point.",
+        "points": [
+          { "label": "A", "x": 0, "y": 0 },
+          { "label": "B", "x": 14, "y": 0 },
+          { "label": "C", "x": 5, "y": 12 }
+        ],
+        "polygons": [{ "points": ["A", "B", "C"] }],
+        "showCoordinates": true
+      },
+      "check": { "kind": "figure_geometry_length", "path": ["A", "B", "C", "A"], "expected": 42 }
+    },
+    {
+      "id": "av-q6",
+      "type": "numeric",
+      "skill": "composite-volume-fill-time",
+      "difficulty": "hard",
+      "prompt": "A silo is a cylinder with radius 4 and height 15, topped with a cone of the same radius and a height of 3. Water fills the silo at a rate of $8\\pi$ cubic units per minute. How many minutes does it take to fill the entire silo?",
+      "answer": 32,
+      "hint": "Find the silo's total volume first, then divide by the fill rate.",
+      "explanation": "The cylinder's volume is $\\pi (4)^2 (15) = 240\\pi$ and the cone's volume is $\\frac{1}{3}\\pi (4)^2 (3) = 16\\pi$, so the total volume is $256\\pi$. Filling at $8\\pi$ per minute takes $256\\pi / 8\\pi = 32$ minutes.",
+      "check": {
+        "kind": "solid_volume_fill_time",
+        "shape": "cylinder_with_cone",
+        "r": 4,
+        "h_cyl": 15,
+        "h_cone": 3,
+        "rate_coeff": 8,
+        "expected": 32
       }
     },
     {
       "id": "av-q7",
-      "type": "mc",
-      "skill": "volume-fill-rate",
-      "difficulty": "hard",
-      "prompt": "A cylindrical tank with radius 5 and height 12 is filled with water at a rate of $25\\pi$ cubic units per minute. How many minutes does it take to fill the tank completely?",
-      "options": [
-        { "id": "a", "text": "12" },
-        { "id": "b", "text": "48" },
-        { "id": "c", "text": "2.4" },
-        { "id": "d", "text": "24" }
-      ],
-      "correctOptionId": "a",
-      "hint": "Find the tank's total volume first, then divide by the fill rate.",
-      "explanation": "The tank's volume is $\\pi (5)^2 (12) = 300\\pi$, so filling it at $25\\pi$ cubic units per minute takes $300\\pi / 25\\pi = 12$ minutes.",
-      "check": { "kind": "solid_volume_fill_time", "shape": "cylinder", "r": 5, "h": 12, "rate_coeff": 25, "expected": 12 }
+      "type": "numeric",
+      "skill": "sphere-to-cylinder-bottle-count",
+      "difficulty": "very hard",
+      "prompt": "A spherical tank with radius 6 is completely full of water. The water is drained into identical cylindrical bottles, each with radius 3 and height 8, with no water wasted. How many bottles does it take to hold all of the water?",
+      "answer": 4,
+      "hint": "Find the sphere's volume and one bottle's volume, both in terms of pi, then divide to find how many bottles are needed.",
+      "explanation": "The sphere's volume is $\\frac{4}{3}\\pi (6)^3 = 288\\pi$. One bottle's volume is $\\pi (3)^2 (8) = 72\\pi$. The number of bottles needed is $288\\pi / 72\\pi = 4$.",
+      "check": { "kind": "solid_volume_fill_time", "shape": "sphere", "r": 6, "rate_coeff": 72, "expected": 4 }
     },
     {
       "id": "av-q8",
-      "type": "mc",
-      "skill": "composite-volume-cylinder-cone",
-      "difficulty": "hard",
-      "prompt": "A silo is a cylinder with radius 4 and height 15, topped with a cone of the same radius and a height of 3. What is the total volume of the silo, in terms of $\\pi$?",
-      "options": [
-        { "id": "a", "text": "$240\\pi$" },
-        { "id": "b", "text": "$288\\pi$" },
-        { "id": "c", "text": "$304\\pi$" },
-        { "id": "d", "text": "$256\\pi$" }
-      ],
-      "correctOptionId": "d",
-      "hint": "Find the cylinder's volume and the cone's volume separately, remembering the factor of one third for the cone, then add them.",
-      "explanation": "The cylinder's volume is $\\pi (4)^2 (15) = 240\\pi$ and the cone's volume is $\\frac{1}{3}\\pi (4)^2 (3) = 16\\pi$, so the total is $240\\pi + 16\\pi = 256\\pi$.",
-      "check": { "kind": "solid_volume", "shape": "cylinder_with_cone", "r": 4, "h_cyl": 15, "h_cone": 3, "expected": "256*pi" }
+      "type": "numeric",
+      "skill": "percent-volume-transfer-solve-height",
+      "difficulty": "very hard",
+      "prompt": "A cylindrical tank with radius 5 and height 20 is completely full of water. 20 percent of the water is pumped into an empty cone-shaped container with radius 5, exactly filling it. What is the height of the cone?",
+      "answer": 12,
+      "hint": "Find 20 percent of the cylinder's volume, then set that equal to the cone's volume and solve for its height.",
+      "explanation": "The cylinder's volume is $\\pi (5)^2 (20) = 500\\pi$, and 20 percent of that is $100\\pi$. Setting the cone's volume equal to this: $\\frac{1}{3}\\pi (5)^2 h = 100\\pi$, so $h = \\frac{300}{25} = 12$.",
+      "check": {
+        "kind": "percent_volume_transfer",
+        "from_shape": "cylinder",
+        "from_params": { "r": 5, "h": 20 },
+        "percent": 20,
+        "to_shape": "cone",
+        "to_params": { "r": 5 },
+        "solve_for": "h",
+        "expected": 12
+      }
     }
   ]
 }

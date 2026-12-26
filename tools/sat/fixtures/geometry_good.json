@@ -1,0 +1,27 @@
+{
+  "id": "fx-geometry-good",
+  "prompt": "In the right triangle shown, what is the length of side AC?",
+  "options": [
+    { "id": "a", "text": "3" },
+    { "id": "b", "text": "4" },
+    { "id": "c", "text": "5" },
+    { "id": "d", "text": "7" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Use the Pythagorean theorem.",
+  "explanation": "AB = 4 and BC = 3, so AC = 5.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "geometry",
+    "alt": "A right triangle with vertices A, B, and C, right-angled at B.",
+    "points": [
+      { "label": "A", "x": 0, "y": 0 },
+      { "label": "B", "x": 4, "y": 0 },
+      { "label": "C", "x": 4, "y": 3 }
+    ],
+    "polygons": [{ "points": ["A", "B", "C"] }],
+    "rightAngleMarks": [{ "at": "B" }]
+  },
+  "check": { "kind": "figure_geometry_length", "from": "A", "to": "C", "expected": 5 }
+}

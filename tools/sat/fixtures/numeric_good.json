@@ -1,0 +1,11 @@
+{
+  "id": "fx-numeric-good",
+  "type": "numeric",
+  "prompt": "Solve for x: $4x = 18$.",
+  "answer": 4.5,
+  "hint": "Divide both sides by 4.",
+  "explanation": "Dividing both sides by 4 gives x = 4.5.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "check": { "kind": "solve", "equation": "4*x = 18", "variable": "x", "expected": 4.5 }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "fx-geometry-consistency-good",
+  "prompt": "The figure shows a rectangle. What is its area?",
+  "options": [
+    { "id": "a", "text": "12" },
+    { "id": "b", "text": "20" },
+    { "id": "c", "text": "24" },
+    { "id": "d", "text": "30" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Multiply the width by the height.",
+  "explanation": "The rectangle is 6 by 4, so its area is 24.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "geometry",
+    "alt": "A rectangle with vertices A, B, C, D.",
+    "points": [
+      { "label": "A", "x": 0, "y": 0 },
+      { "label": "B", "x": 6, "y": 0 },
+      { "label": "C", "x": 6, "y": 4 },
+      { "label": "D", "x": 0, "y": 4 }
+    ],
+    "polygons": [{ "points": ["A", "B", "C", "D"] }],
+    "sideLabels": [
+      { "from": "A", "to": "B", "text": "6" },
+      { "from": "B", "to": "C", "text": "4" }
+    ]
+  },
+  "check": {
+    "kind": "composite_area",
+    "shapes": [{ "type": "rectangle", "w": 6, "h": 4 }],
+    "expected": "24"
+  }
+}

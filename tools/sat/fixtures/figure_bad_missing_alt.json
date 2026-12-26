@@ -1,0 +1,21 @@
+{
+  "id": "fx-figure-bad-missing-alt",
+  "prompt": "What is the greatest value shown on the bar chart?",
+  "options": [
+    { "id": "a", "text": "3" },
+    { "id": "b", "text": "7" },
+    { "id": "c", "text": "5" },
+    { "id": "d", "text": "9" }
+  ],
+  "correctOptionId": "d",
+  "hint": "Compare the bar heights.",
+  "explanation": "D is the tallest bar, at 9.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "bars",
+    "labels": ["A", "B", "C", "D"],
+    "values": [3, 7, 5, 9]
+  },
+  "check": { "kind": "figure_bar_value", "query": "max", "expected": 9 }
+}

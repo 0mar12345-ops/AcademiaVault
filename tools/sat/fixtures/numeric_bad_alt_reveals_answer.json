@@ -1,0 +1,17 @@
+{
+  "id": "fx-numeric-bad-alt-reveals-answer",
+  "type": "numeric",
+  "prompt": "The table shows 4 values. What is their mean?",
+  "answer": 5,
+  "hint": "Add all the values and divide by how many there are.",
+  "explanation": "The sum is 2+4+6+8=20, and there are 4 values, so the mean is 5.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "table",
+    "alt": "A table of 4 values with a mean of 5.",
+    "headers": ["Item", "Value"],
+    "rows": [["A", "2"], ["B", "4"], ["C", "6"], ["D", "8"]]
+  },
+  "check": { "kind": "statistic_value", "values": [2, 4, 6, 8], "stat": "mean", "expected": 5 }
+}

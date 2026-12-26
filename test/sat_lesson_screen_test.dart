@@ -7,6 +7,8 @@ import 'package:milestone_os/models/sat_models.dart';
 import 'package:milestone_os/providers/providers.dart';
 import 'package:milestone_os/views/sat/sat_lesson_screen.dart';
 
+import 'sat_engine_fixture.dart';
+
 const _fakeLesson = SatLesson(
   id: 'l1',
   title: 'Fake Lesson',
@@ -91,9 +93,17 @@ const _shuffleLesson = SatLesson(
   ],
 );
 
+const _numericLesson = SatLesson(
+  id: 'l4',
+  title: 'Numeric Lesson',
+  intro: 'An intro card for numeric-answer testing.',
+  questions: [satFixtureNumericQuestion],
+);
+
 const _key = (unitId: 'algebra', lessonId: 'l1');
 const _mathOptionKey = (unitId: 'algebra', lessonId: 'l2');
 const _shuffleKey = (unitId: 'algebra', lessonId: 'l3');
+const _numericKey = (unitId: 'algebra', lessonId: 'l4');
 
 class _RecordedAttempt {
   final String uid;
@@ -503,5 +513,55 @@ void main() {
 
     final secondOrder = _displayedOrder(tester, optionTexts);
     expect(secondOrder, isNot(orderedEquals(firstOrder)));
+  });
+
+  testWidgets('a correctly typed numeric answer is marked correct', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(
+      tester,
+      xpAwarded: false,
+      recorded: recorded,
+      lesson: _numericLesson,
+      key: _numericKey,
+    );
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), '9/2');
+    await tester.pump();
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+
+    expect(find.text('Correct'), findsOneWidget);
+    expect(find.text('Not quite'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an incorrectly typed numeric answer is marked wrong', (
+    tester,
+  ) async {
+    final recorded = <_RecordedAttempt>[];
+    await _pumpScreen(
+      tester,
+      xpAwarded: false,
+      recorded: recorded,
+      lesson: _numericLesson,
+      key: _numericKey,
+    );
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), '5');
+    await tester.pump();
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+
+    expect(find.text('Not quite'), findsOneWidget);
+    expect(find.text('Correct'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

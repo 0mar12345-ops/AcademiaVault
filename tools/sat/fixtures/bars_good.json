@@ -1,0 +1,22 @@
+{
+  "id": "fx-bars-good",
+  "prompt": "The bar chart shows four category totals. What is the difference between category D and category A?",
+  "options": [
+    { "id": "a", "text": "3" },
+    { "id": "b", "text": "6" },
+    { "id": "c", "text": "9" },
+    { "id": "d", "text": "12" }
+  ],
+  "correctOptionId": "b",
+  "hint": "Subtract category A's value from category D's value.",
+  "explanation": "D is 9 and A is 3, so the difference is 6.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "bars",
+    "alt": "A bar chart of four category values.",
+    "labels": ["A", "B", "C", "D"],
+    "values": [3, 7, 5, 9]
+  },
+  "check": { "kind": "figure_bar_value", "query": "difference", "bar": "D", "bar2": "A", "expected": 6 }
+}

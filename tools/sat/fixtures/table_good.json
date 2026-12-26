@@ -1,0 +1,22 @@
+{
+  "id": "fx-table-good",
+  "prompt": "The table shows values of y for different x. What is y when x = 2?",
+  "options": [
+    { "id": "a", "text": "2" },
+    { "id": "b", "text": "4" },
+    { "id": "c", "text": "6" },
+    { "id": "d", "text": "8" }
+  ],
+  "correctOptionId": "b",
+  "hint": "Read the row where x is 2.",
+  "explanation": "The table shows y = 4 when x = 2.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "table",
+    "alt": "A table of x and y values.",
+    "headers": ["x", "y"],
+    "rows": [["1", "2"], ["2", "4"], ["3", "6"]]
+  },
+  "check": { "kind": "figure_table_lookup", "row": 1, "column": 1, "expected": 4 }
+}

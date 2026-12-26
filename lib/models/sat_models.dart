@@ -17,6 +17,10 @@
 /// always written by this app itself.
 library;
 
+import 'sat_figure_models.dart' show SatFigure, SatExplorer;
+
+export 'sat_figure_models.dart';
+
 /// Thrown when a file under assets/sat does not match the expected shape.
 class SatContentException implements Exception {
   final String message;
@@ -159,28 +163,92 @@ class SatOption {
 
 class SatQuestion {
   final String id;
+  // "mc" (the default, every pre-existing lesson) or "numeric". A numeric
+  // question has no options/correctOptionId; it is graded against
+  // [numericAnswer] (and optionally [alsoAccept]) via
+  // lib/utils/sat_numeric_answer.dart instead.
+  final String type;
   final String prompt;
   final List<SatOption> options;
-  final String correctOptionId;
+  final String? correctOptionId;
+  final double? numericAnswer;
+  final List<double> alsoAccept;
   final String hint;
   final String explanation;
   final String difficulty;
   final String skill;
+  // Optional figure/explorer shown with this question. A figure renders
+  // above the prompt; an explorer (ungraded) renders in the explanation
+  // area, after Check.
+  final SatFigure? figure;
+  final SatExplorer? explorer;
 
   const SatQuestion({
     required this.id,
+    this.type = 'mc',
     required this.prompt,
-    required this.options,
-    required this.correctOptionId,
+    this.options = const [],
+    this.correctOptionId,
+    this.numericAnswer,
+    this.alsoAccept = const [],
     required this.hint,
     required this.explanation,
     required this.difficulty,
     required this.skill,
+    this.figure,
+    this.explorer,
   });
+
+  bool get isNumeric => type == 'numeric';
 
   factory SatQuestion.fromJson(Map<String, dynamic> json) {
     final id = _nonEmptyString(json, 'id', 'question');
     final context = 'question "$id"';
+    final type = (json['type'] as String?) ?? 'mc';
+    if (type != 'mc' && type != 'numeric') {
+      throw SatContentException('$context: unknown question type "$type"');
+    }
+
+    final figureJson = json['figure'];
+    final figure = figureJson != null
+        ? SatFigure.fromJson(figureJson as Map<String, dynamic>, context)
+        : null;
+    final explorerJson = json['explorer'];
+    final explorer = explorerJson != null
+        ? SatExplorer.fromJson(explorerJson as Map<String, dynamic>, context)
+        : null;
+
+    if (type == 'numeric') {
+      final answer = json['answer'];
+      if (answer is! num) {
+        throw SatContentException(
+          '$context: numeric question requires a numeric "answer"',
+        );
+      }
+      final alsoAcceptRaw = json['alsoAccept'];
+      final alsoAccept = <double>[];
+      if (alsoAcceptRaw != null) {
+        if (alsoAcceptRaw is! List || alsoAcceptRaw.any((v) => v is! num)) {
+          throw SatContentException(
+            '$context: "alsoAccept" must be a list of numbers',
+          );
+        }
+        alsoAccept.addAll(alsoAcceptRaw.map((v) => (v as num).toDouble()));
+      }
+      return SatQuestion(
+        id: id,
+        type: type,
+        prompt: _nonEmptyString(json, 'prompt', context),
+        numericAnswer: answer.toDouble(),
+        alsoAccept: alsoAccept,
+        hint: _nonEmptyString(json, 'hint', context),
+        explanation: _nonEmptyString(json, 'explanation', context),
+        difficulty: _nonEmptyString(json, 'difficulty', context),
+        skill: _nonEmptyString(json, 'skill', context),
+        figure: figure,
+        explorer: explorer,
+      );
+    }
 
     final rawOptions = _mapList(json, 'options', context);
     if (rawOptions.length != 4) {
@@ -207,6 +275,7 @@ class SatQuestion {
 
     return SatQuestion(
       id: id,
+      type: type,
       prompt: _nonEmptyString(json, 'prompt', context),
       options: options,
       correctOptionId: correctOptionId,
@@ -214,6 +283,8 @@ class SatQuestion {
       explanation: _nonEmptyString(json, 'explanation', context),
       difficulty: _nonEmptyString(json, 'difficulty', context),
       skill: _nonEmptyString(json, 'skill', context),
+      figure: figure,
+      explorer: explorer,
     );
   }
 }
@@ -223,12 +294,18 @@ class SatLesson {
   final String title;
   final String intro;
   final List<SatQuestion> questions;
+  // Optional figure/explorer shown on the intro screen, above the Start
+  // button.
+  final SatFigure? figure;
+  final SatExplorer? explorer;
 
   const SatLesson({
     required this.id,
     required this.title,
     required this.intro,
     required this.questions,
+    this.figure,
+    this.explorer,
   });
 
   factory SatLesson.fromJson(Map<String, dynamic> json) {
@@ -241,11 +318,21 @@ class SatLesson {
     if (questionIds.length != questions.length) {
       throw SatContentException('lesson "$id": question ids are not unique');
     }
+    final figureJson = json['figure'];
+    final figure = figureJson != null
+        ? SatFigure.fromJson(figureJson as Map<String, dynamic>, 'lesson "$id"')
+        : null;
+    final explorerJson = json['explorer'];
+    final explorer = explorerJson != null
+        ? SatExplorer.fromJson(explorerJson as Map<String, dynamic>, 'lesson "$id"')
+        : null;
     return SatLesson(
       id: id,
       title: _nonEmptyString(json, 'title', context),
       intro: _nonEmptyString(json, 'intro', context),
       questions: questions,
+      figure: figure,
+      explorer: explorer,
     );
   }
 }

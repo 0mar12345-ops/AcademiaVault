@@ -1,0 +1,23 @@
+{
+  "id": "fx-graph-bad-alt-reveals-equation",
+  "prompt": "The graph shows a line. What is the value of y when x = 4?",
+  "options": [
+    { "id": "a", "text": "14" },
+    { "id": "b", "text": "5" },
+    { "id": "c", "text": "10" },
+    { "id": "d", "text": "8" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Read the line's slope and intercept from the grid, then substitute x = 4.",
+  "explanation": "The line is y = 3x - 2. At x = 4: y = 3(4) - 2 = 10.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "graph",
+    "alt": "A line graph of y = 3x minus 2.",
+    "xRange": [-5, 5],
+    "yRange": [-20, 20],
+    "curves": [{ "expr": "3*x-2" }]
+  },
+  "check": { "kind": "figure_curve_value", "curve": 0, "x": 4, "expected": 10 }
+}

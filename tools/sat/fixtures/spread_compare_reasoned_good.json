@@ -1,0 +1,29 @@
+{
+  "id": "fx-spread-compare-reasoned-good",
+  "prompt": "Two machines, A and B, each recorded 4 values with the same mean. Which has more consistent values, and why?",
+  "options": [
+    { "id": "a", "text": "Machine A, because its values stay close to the mean while Machine B's vary widely." },
+    { "id": "b", "text": "Machine B, because its highest value is greater than Machine A's highest value." },
+    { "id": "c", "text": "They are equally consistent, since they have the same mean." },
+    { "id": "d", "text": "It cannot be determined without calculating the exact standard deviation." }
+  ],
+  "correctOptionId": "a",
+  "hint": "Having the same mean does not mean the same spread.",
+  "explanation": "Machine A's values are tightly clustered; Machine B's are much more spread out.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "table",
+    "alt": "A table of values recorded by two machines over 4 days.",
+    "headers": ["Day", "Machine A", "Machine B"],
+    "rows": [["1", "18", "5"], ["2", "19", "15"], ["3", "21", "25"], ["4", "22", "35"]]
+  },
+  "check": {
+    "kind": "spread_compare_reasoned",
+    "set_a": [18, 19, 21, 22],
+    "set_b": [5, 15, 25, 35],
+    "label_a": "Machine A",
+    "label_b": "Machine B",
+    "expected": "a_smaller"
+  }
+}

@@ -197,26 +197,354 @@ def student_facing_texts(question: dict) -> list[str]:
     return texts
 
 
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_min_max_pair(value) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) == 2
+        and all(_is_number(v) for v in value)
+        and value[0] < value[1]
+    )
+
+
+def _eval_curve_expr(
+    expr: str, x_value: float, extra_vars: dict[str, float] | None = None
+) -> float:
+    """Independently evaluates a figure curve's expr string at a given x
+    (and, for an explorer's slider variables, their current values) using
+    sympy, rejecting any symbol other than "x" and the given extra_vars so
+    a figure can never reference an unexpected name."""
+    if not _HAVE_SYMPY:
+        raise RuntimeError("curve evaluation requires sympy")
+    extra_vars = extra_vars or {}
+    allowed = {"x"} | set(extra_vars)
+    parsed = sympy.sympify(expr)
+    free_names = {str(s) for s in parsed.free_symbols}
+    if not free_names <= allowed:
+        raise ValueError(f"uses unexpected symbol(s) {sorted(free_names - allowed)!r}")
+    subs = {sympy.Symbol("x"): x_value}
+    for name, value in extra_vars.items():
+        subs[sympy.Symbol(name)] = value
+    return float(parsed.subs(subs))
+
+
+def _check_graph_schema(
+    figure: dict, context: str, extra_vars: dict[str, float] | None = None
+) -> list[str]:
+    failures: list[str] = []
+    for name in ("xRange", "yRange"):
+        if not _is_min_max_pair(figure.get(name)):
+            failures.append(f"{context}: \"{name}\" must be a [min, max] pair with min < max")
+
+    curves = figure.get("curves", [])
+    if not isinstance(curves, list):
+        failures.append(f"{context}: \"curves\" must be a list")
+        curves = []
+    parsed_exprs: list[str | None] = []
+    for i, curve in enumerate(curves):
+        expr = curve.get("expr") if isinstance(curve, dict) else None
+        if not isinstance(expr, str) or not expr.strip():
+            failures.append(f"{context}: curve {i} is missing a non-empty \"expr\"")
+            parsed_exprs.append(None)
+            continue
+        try:
+            _eval_curve_expr(expr, 0.0, extra_vars)
+        except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+            failures.append(f"{context}: curve {i} expr {expr!r} could not be evaluated: {exc}")
+            parsed_exprs.append(None)
+        else:
+            parsed_exprs.append(expr)
+        domain = curve.get("domain") if isinstance(curve, dict) else None
+        if domain is not None and not _is_min_max_pair(domain):
+            failures.append(f"{context}: curve {i} \"domain\" must be a [min, max] pair with min < max")
+
+    points = figure.get("points", [])
+    if isinstance(points, list):
+        for i, point in enumerate(points):
+            if not isinstance(point, dict) or not _is_number(point.get("x")) or not _is_number(
+                point.get("y")
+            ):
+                failures.append(f"{context}: point {i} must have numeric \"x\" and \"y\"")
+                continue
+            on_curve = point.get("onCurve")
+            if on_curve is None:
+                continue
+            if not isinstance(on_curve, int) or on_curve < 0 or on_curve >= len(curves):
+                failures.append(f"{context}: point {i} \"onCurve\" index out of range")
+            elif parsed_exprs[on_curve] is not None:
+                try:
+                    computed_y = _eval_curve_expr(
+                        parsed_exprs[on_curve], float(point["x"]), extra_vars
+                    )
+                except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+                    failures.append(f"{context}: point {i} could not be checked against its curve: {exc}")
+                else:
+                    if not _matches_expected(computed_y, float(point["y"])):
+                        failures.append(
+                            f"{context}: point {i} claims onCurve {on_curve} but the curve "
+                            f"evaluates to {computed_y} at x={point['x']}, not {point['y']}"
+                        )
+    else:
+        failures.append(f"{context}: \"points\" must be a list")
+
+    shade = figure.get("shade")
+    if shade is not None:
+        if not isinstance(shade, dict):
+            failures.append(f"{context}: \"shade\" must be an object")
+        else:
+            if shade.get("side") not in ("above", "below"):
+                failures.append(f"{context}: shade \"side\" must be \"above\" or \"below\"")
+            curve_idx = shade.get("curve")
+            if not isinstance(curve_idx, int) or curve_idx < 0 or curve_idx >= len(curves):
+                failures.append(f"{context}: shade \"curve\" index out of range")
+            for key in ("from", "to"):
+                if not _is_number(shade.get(key)):
+                    failures.append(f"{context}: shade \"{key}\" must be a number")
+    return failures
+
+
+def _check_table_schema(figure: dict, context: str) -> list[str]:
+    failures: list[str] = []
+    headers = figure.get("headers")
+    if not (isinstance(headers, list) and headers and all(isinstance(h, str) for h in headers)):
+        failures.append(f"{context}: table \"headers\" must be a non-empty list of strings")
+        return failures
+    rows = figure.get("rows")
+    if not (isinstance(rows, list) and rows):
+        failures.append(f"{context}: table \"rows\" must be a non-empty list")
+        return failures
+    for i, row in enumerate(rows):
+        if not isinstance(row, list) or len(row) != len(headers):
+            failures.append(f"{context}: row {i} must have {len(headers)} cells")
+    return failures
+
+
+def _check_scatter_schema(figure: dict, context: str) -> list[str]:
+    failures: list[str] = []
+    for name in ("xRange", "yRange"):
+        if not _is_min_max_pair(figure.get(name)):
+            failures.append(f"{context}: \"{name}\" must be a [min, max] pair with min < max")
+    points = figure.get("points")
+    if not (isinstance(points, list) and points):
+        failures.append(f"{context}: scatter \"points\" must be a non-empty list")
+    else:
+        for i, p in enumerate(points):
+            if not isinstance(p, dict) or not _is_number(p.get("x")) or not _is_number(p.get("y")):
+                failures.append(f"{context}: point {i} must have numeric \"x\" and \"y\"")
+    trend = figure.get("trendLine")
+    if trend is not None:
+        expr = trend.get("expr") if isinstance(trend, dict) else None
+        if not isinstance(expr, str) or not expr.strip():
+            failures.append(f"{context}: trendLine is missing a non-empty \"expr\"")
+        else:
+            try:
+                _eval_curve_expr(expr, 0.0)
+            except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+                failures.append(f"{context}: trendLine expr {expr!r} could not be evaluated: {exc}")
+    return failures
+
+
+def _check_bars_schema(figure: dict, context: str) -> list[str]:
+    failures: list[str] = []
+    labels = figure.get("labels")
+    if not (isinstance(labels, list) and labels and all(isinstance(l, str) for l in labels)):
+        failures.append(f"{context}: bars \"labels\" must be a non-empty list of strings")
+        return failures
+    values = figure.get("values")
+    if not (
+        isinstance(values, list)
+        and len(values) == len(labels)
+        and all(_is_number(v) for v in values)
+    ):
+        failures.append(f"{context}: bars \"values\" must be numbers matching \"labels\" in length")
+    y_range = figure.get("yRange")
+    if y_range is not None and not _is_min_max_pair(y_range):
+        failures.append(f"{context}: \"yRange\" must be a [min, max] pair with min < max")
+    return failures
+
+
+def _check_geometry_schema(figure: dict, context: str) -> list[str]:
+    failures: list[str] = []
+    raw_points = figure.get("points")
+    if not (isinstance(raw_points, list) and raw_points):
+        failures.append(f"{context}: geometry \"points\" must be a non-empty list")
+        return failures
+
+    labels: set[str] = set()
+    for p in raw_points:
+        if not isinstance(p, dict):
+            failures.append(f"{context}: a geometry point must be an object")
+            continue
+        label = p.get("label")
+        if not isinstance(label, str) or not label:
+            failures.append(f"{context}: a geometry point is missing a non-empty \"label\"")
+            continue
+        if label in labels:
+            failures.append(f"{context}: duplicate geometry point label {label!r}")
+            continue
+        if not _is_number(p.get("x")) or not _is_number(p.get("y")):
+            failures.append(f"{context}: geometry point {label!r} must have numeric \"x\" and \"y\"")
+            continue
+        labels.add(label)
+
+    def check_label(label: object, where: str) -> None:
+        if label not in labels:
+            failures.append(f"{context}: {where} references unknown point {label!r}")
+
+    for poly in figure.get("polygons", []) or []:
+        pts = poly.get("points") if isinstance(poly, dict) else None
+        if not (isinstance(pts, list) and len(pts) >= 3 and all(isinstance(l, str) for l in pts)):
+            failures.append(f"{context}: a polygon needs at least 3 point labels")
+            continue
+        for label in pts:
+            check_label(label, "a polygon")
+
+    for circle in figure.get("circles", []) or []:
+        if not isinstance(circle, dict):
+            failures.append(f"{context}: a circle must be an object")
+            continue
+        center = circle.get("center")
+        if not isinstance(center, str):
+            failures.append(f"{context}: a circle is missing \"center\"")
+        else:
+            check_label(center, "a circle")
+        if not _is_number(circle.get("radius")):
+            failures.append(f"{context}: a circle is missing a numeric \"radius\"")
+
+    for side in figure.get("sideLabels", []) or []:
+        if not isinstance(side, dict):
+            failures.append(f"{context}: a sideLabel must be an object")
+            continue
+        for key in ("from", "to"):
+            value = side.get(key)
+            if not isinstance(value, str):
+                failures.append(f"{context}: sideLabel is missing \"{key}\"")
+            else:
+                check_label(value, "a sideLabel")
+        if not isinstance(side.get("text"), str) or not side.get("text"):
+            failures.append(f"{context}: sideLabel is missing non-empty \"text\"")
+
+    for angle in figure.get("angleLabels", []) or []:
+        if not isinstance(angle, dict):
+            failures.append(f"{context}: an angleLabel must be an object")
+            continue
+        at = angle.get("at")
+        if not isinstance(at, str):
+            failures.append(f"{context}: angleLabel is missing \"at\"")
+        else:
+            check_label(at, "an angleLabel")
+        if not isinstance(angle.get("text"), str) or not angle.get("text"):
+            failures.append(f"{context}: angleLabel is missing non-empty \"text\"")
+
+    for mark in figure.get("rightAngleMarks", []) or []:
+        if not isinstance(mark, dict):
+            failures.append(f"{context}: a rightAngleMark must be an object")
+            continue
+        at = mark.get("at")
+        if not isinstance(at, str):
+            failures.append(f"{context}: rightAngleMark is missing \"at\"")
+        else:
+            check_label(at, "a rightAngleMark")
+
+    return failures
+
+
+def _check_figure_schema(
+    figure: object, context: str, extra_vars: dict[str, float] | None = None
+) -> list[str]:
+    """Validates an optional figure object (on a lesson intro, a question,
+    or nested inside an explorer). Returns [] when figure is None."""
+    if figure is None:
+        return []
+    if not isinstance(figure, dict):
+        return [f"{context}: figure must be an object"]
+
+    failures: list[str] = []
+    alt = figure.get("alt")
+    if not isinstance(alt, str) or not alt.strip():
+        failures.append(f"{context}: figure is missing non-empty \"alt\" text")
+
+    kind = figure.get("kind")
+    figure_context = f"{context} figure ({kind})"
+    if kind == "graph":
+        failures.extend(_check_graph_schema(figure, figure_context, extra_vars))
+    elif kind == "table":
+        failures.extend(_check_table_schema(figure, figure_context))
+    elif kind == "scatter":
+        failures.extend(_check_scatter_schema(figure, figure_context))
+    elif kind == "bars":
+        failures.extend(_check_bars_schema(figure, figure_context))
+    elif kind == "geometry":
+        failures.extend(_check_geometry_schema(figure, figure_context))
+    else:
+        failures.append(f"{context}: unknown figure kind {kind!r}")
+    return failures
+
+
+def _check_explorer_schema(explorer: object, context: str) -> list[str]:
+    """Validates an optional explorer object. Returns [] when explorer is
+    None. The nested figure is always a "graph", and may reference the
+    slider names as extra variables in its curve expressions."""
+    if explorer is None:
+        return []
+    if not isinstance(explorer, dict):
+        return [f"{context}: explorer must be an object"]
+
+    failures: list[str] = []
+    sliders = explorer.get("sliders")
+    slider_names: set[str] = set()
+    if not (isinstance(sliders, list) and sliders):
+        failures.append(f"{context}: explorer \"sliders\" must be a non-empty list")
+    else:
+        names: list[str] = []
+        for i, slider in enumerate(sliders):
+            if not isinstance(slider, dict):
+                failures.append(f"{context}: slider {i} must be an object")
+                continue
+            name = slider.get("name")
+            if not isinstance(name, str) or not name:
+                failures.append(f"{context}: slider {i} is missing a non-empty \"name\"")
+                continue
+            names.append(name)
+            min_v, max_v, step, start = (slider.get(k) for k in ("min", "max", "step", "start"))
+            if not all(_is_number(v) for v in (min_v, max_v, step, start)):
+                failures.append(f"{context}: slider {name!r} must have numeric min/max/step/start")
+                continue
+            if min_v >= max_v:
+                failures.append(f"{context}: slider {name!r} must have min < max")
+            if step <= 0:
+                failures.append(f"{context}: slider {name!r} step must be positive")
+            if start < min_v or start > max_v:
+                failures.append(f"{context}: slider {name!r} start must be within min..max")
+        if len(set(names)) != len(names):
+            failures.append(f"{context}: explorer slider names are not unique")
+        slider_names = set(names)
+
+    figure = explorer.get("figure")
+    if not isinstance(figure, dict):
+        failures.append(f"{context}: explorer requires a \"figure\" object")
+    else:
+        kind = figure.get("kind", "graph")
+        if kind != "graph":
+            failures.append(f"{context}: explorer figure must be of kind \"graph\"")
+        merged = {**figure, "kind": "graph"}
+        failures.extend(
+            _check_figure_schema(merged, context, extra_vars={n: 0.0 for n in slider_names})
+        )
+    return failures
+
+
 def check_question(question: dict) -> list[str]:
     """Returns a list of failure reasons; empty means the question passed."""
     failures: list[str] = []
+    qid = question.get("id", "<missing id>")
 
-    options = question.get("options", [])
-    if len(options) != 4:
-        failures.append(f"expected exactly 4 options, found {len(options)}")
-
-    option_ids = [o.get("id") for o in options]
-    if len(set(option_ids)) != len(option_ids):
-        failures.append("option ids are not unique")
-
-    option_texts = [o.get("text") for o in options]
-    if len(set(option_texts)) != len(option_texts):
-        failures.append("two or more options have identical text")
-
-    correct_id = question.get("correctOptionId")
-    matching = [o for o in options if o.get("id") == correct_id]
-    if len(matching) != 1:
-        failures.append(f"correctOptionId {correct_id!r} does not match exactly one option")
+    qtype = question.get("type", "mc")
+    if qtype not in ("mc", "numeric"):
+        return [f"unknown question type {qtype!r}"]
 
     if not question.get("hint", "").strip():
         failures.append("hint is empty")
@@ -231,6 +559,44 @@ def check_question(question: dict) -> list[str]:
         if has_dash(text):
             failures.append(f"em or en dash found in: {text!r}")
             break
+
+    failures.extend(_check_figure_schema(question.get("figure"), f"question {qid!r}"))
+    failures.extend(_check_explorer_schema(question.get("explorer"), f"question {qid!r}"))
+    failures.extend(_check_figure_alt_leakage(question))
+    failures.extend(_check_figure_label_overlap(question.get("figure")))
+
+    if qtype == "numeric":
+        answer = question.get("answer")
+        if not _is_number(answer):
+            failures.append(f"numeric question \"answer\" {answer!r} is not a number")
+            return failures
+        also_accept = question.get("alsoAccept", [])
+        if not isinstance(also_accept, list) or any(not _is_number(v) for v in also_accept):
+            failures.append(f"\"alsoAccept\" {also_accept!r} must be a list of numbers")
+            return failures
+        failures.extend(
+            _check_numeric_decimal_places(float(answer), [float(v) for v in also_accept])
+        )
+        correct_id = "_answer"
+        matching = [{"id": "_answer", "text": str(float(answer))}]
+        options = matching
+    else:
+        options = question.get("options", [])
+        if len(options) != 4:
+            failures.append(f"expected exactly 4 options, found {len(options)}")
+
+        option_ids = [o.get("id") for o in options]
+        if len(set(option_ids)) != len(option_ids):
+            failures.append("option ids are not unique")
+
+        option_texts = [o.get("text") for o in options]
+        if len(set(option_texts)) != len(option_texts):
+            failures.append("two or more options have identical text")
+
+        correct_id = question.get("correctOptionId")
+        matching = [o for o in options if o.get("id") == correct_id]
+        if len(matching) != 1:
+            failures.append(f"correctOptionId {correct_id!r} does not match exactly one option")
 
     check = question.get("check")
     if check is None:
@@ -348,10 +714,49 @@ def check_question(question: dict) -> list[str]:
                 failures.extend(_check_trig_complementary(check, matching[0]))
             elif kind == "degrees_radians_convert":
                 failures.extend(_check_degrees_radians_convert(check, matching[0]))
+            elif kind == "figure_curve_value":
+                failures.extend(
+                    _check_figure_curve_value(check, question.get("figure"), matching[0])
+                )
+            elif kind == "figure_bar_value":
+                failures.extend(
+                    _check_figure_bar_value(check, question.get("figure"), matching[0])
+                )
+            elif kind == "figure_table_lookup":
+                failures.extend(
+                    _check_figure_table_lookup(check, question.get("figure"), matching[0])
+                )
+            elif kind == "figure_scatter_trend":
+                failures.extend(
+                    _check_figure_scatter_trend(check, question.get("figure"), matching[0])
+                )
+            elif kind == "figure_geometry_length":
+                failures.extend(
+                    _check_figure_geometry_length(check, question.get("figure"), matching[0])
+                )
+            elif kind == "figure_scatter_trend_interpretation":
+                failures.extend(
+                    _check_figure_scatter_trend_interpretation(
+                        check, question.get("figure"), matching[0]
+                    )
+                )
+            elif kind == "frequency_table_statistic":
+                failures.extend(_check_frequency_table_statistic(check, matching[0]))
+            elif kind == "spread_compare_reasoned":
+                failures.extend(_check_spread_compare_reasoned(check, matching[0]))
+            elif kind == "perpendicular_line_through_points":
+                failures.extend(_check_perpendicular_line_through_points(check, matching[0]))
+            elif kind == "percent_volume_transfer":
+                failures.extend(_check_percent_volume_transfer(check, matching[0]))
             else:
                 failures.append(f"unknown check kind {kind!r}")
         except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
             failures.append(f"could not evaluate check field: {exc}")
+
+        failures.extend(_check_figure_consistency(question.get("figure"), check))
+        failures.extend(
+            _check_geometry_visibility(question.get("figure"), check, question.get("prompt", ""))
+        )
 
     return failures
 
@@ -505,13 +910,69 @@ def _check_parallel_line(check: dict, correct_option: dict) -> list[str]:
     px, py = check["point"]
     intercept = py - slope * px
     property_ = check.get("property", "intercept")
-    computed = slope if property_ == "slope" else intercept
+    if property_ == "slope":
+        computed = slope
+    elif property_ == "intercept":
+        computed = intercept
+    elif property_ == "x_intercept":
+        if slope == 0:
+            return ["parallel_line: a horizontal line has no x-intercept"]
+        computed = -intercept / slope
+    else:
+        return [f"parallel_line: unknown property {property_!r}"]
     return _check_numeric_result(computed, float(check["expected"]), correct_option)
 
 
 def _check_perpendicular_slope_through_points(check: dict, correct_option: dict) -> list[str]:
     slope = slope_through_points(check["p1"], check["p2"])
     computed = float(-1 / slope)
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_perpendicular_line_through_points(check: dict, correct_option: dict) -> list[str]:
+    """Entirely from raw givens: p1/p2 define the original line (its slope
+    is never pre-computed by hand), and the perpendicular line passes
+    through "point". No hand-derived intermediate value is passed in."""
+    slope = slope_through_points(check["p1"], check["p2"])
+    if slope == 0:
+        return ["perpendicular_line_through_points: cannot be perpendicular to a horizontal line"]
+    perp_slope = -1 / slope
+    px, py = check["point"]
+    intercept = py - perp_slope * px
+    property_ = check.get("property", "intercept")
+    if property_ == "slope":
+        computed = perp_slope
+    elif property_ == "intercept":
+        computed = intercept
+    elif property_ == "x_intercept":
+        if perp_slope == 0:
+            return ["perpendicular_line_through_points: a horizontal line has no x-intercept"]
+        computed = -intercept / perp_slope
+    else:
+        return [f"perpendicular_line_through_points: unknown property {property_!r}"]
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _check_percent_volume_transfer(check: dict, correct_option: dict) -> list[str]:
+    """Entirely from raw givens: a percent of a "from" solid's volume is
+    poured into a "to" solid of a given shape, and the missing dimension
+    of the "to" solid ("solve_for") is solved for. No intermediate volume
+    number is ever hand-computed and passed in."""
+    if not _HAVE_SYMPY:
+        return ["percent_volume_transfer check kind requires sympy"]
+    from_volume = _solid_volume(check["from_shape"], check["from_params"])
+    from_coeff = sympy.simplify(from_volume / sympy.pi)
+    target_coeff = from_coeff * sympy.Rational(check["percent"], 100)
+    to_params = dict(check["to_params"])
+    solve_for = check["solve_for"]
+    unknown = sympy.symbols(solve_for)
+    to_params[solve_for] = unknown
+    to_volume = _solid_volume(check["to_shape"], to_params)
+    to_coeff = sympy.simplify(to_volume / sympy.pi)
+    solutions = sympy.solve(sympy.Eq(to_coeff, target_coeff), unknown)
+    if not solutions:
+        return [f"percent_volume_transfer: no solution found for {solve_for!r}"]
+    computed = float(solutions[0])
     return _check_numeric_result(computed, float(check["expected"]), correct_option)
 
 
@@ -961,6 +1422,82 @@ def _check_statistic_after_insert(check: dict, correct_option: dict) -> list[str
     return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
 
 
+def _check_frequency_table_statistic(check: dict, correct_option: dict) -> list[str]:
+    values = check["values"]
+    freqs = check["frequencies"]
+    if len(values) != len(freqs):
+        return ["frequency_table_statistic: \"values\" and \"frequencies\" must be the same length"]
+    expanded: list[float] = []
+    for v, f in zip(values, freqs):
+        expanded.extend([v] * int(f))
+    computed = _statistic_of(expanded, check["stat"])
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _check_spread_compare_reasoned(check: dict, correct_option: dict) -> list[str]:
+    """Like spread_compare, but the correct option is a full reasoned
+    sentence rather than a canonical templated one: only confirm it names
+    the data set that is actually less spread out."""
+    std_a = statistics.pstdev(check["set_a"])
+    std_b = statistics.pstdev(check["set_b"])
+    if abs(std_a - std_b) <= 1e-9:
+        relation = "equal"
+    elif std_a < std_b:
+        relation = "a_smaller"
+    else:
+        relation = "a_larger"
+    if relation != check["expected"]:
+        return [
+            f"computed spread relation {relation!r} does not match expected {check['expected']!r}"
+        ]
+    label_a, label_b = check["label_a"], check["label_b"]
+    expected_label = {"a_smaller": label_a, "a_larger": label_b, "equal": None}[relation]
+    text = correct_option.get("text", "")
+    if expected_label is not None and expected_label not in text:
+        return [
+            f"correct option text {text!r} does not name {expected_label!r}, the less spread-out data set"
+        ]
+    return []
+
+
+_FIRST_NUMBER_RE = re.compile(r"-?\d+(\.\d+)?")
+
+
+def _check_figure_scatter_trend_interpretation(
+    check: dict, figure: dict | None, correct_option: dict
+) -> list[str]:
+    """Recomputes the figure's own trend-line slope/intercept and confirms
+    the correct option's sentence actually mentions that number, rather
+    than requiring the whole option text to be a bare number."""
+    if not isinstance(figure, dict):
+        return ["figure_scatter_trend_interpretation check kind requires a \"figure\" on the question"]
+    trend = figure.get("trendLine")
+    if not isinstance(trend, dict) or not isinstance(trend.get("expr"), str):
+        return ["figure_scatter_trend_interpretation: figure has no \"trendLine\" with an \"expr\""]
+    expr = trend["expr"]
+    query = check.get("query", "slope")
+    try:
+        if query == "slope":
+            computed = _eval_curve_expr(expr, 1.0) - _eval_curve_expr(expr, 0.0)
+        elif query == "intercept":
+            computed = _eval_curve_expr(expr, 0.0)
+        else:
+            return [f"figure_scatter_trend_interpretation: unknown query {query!r}"]
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        return [f"figure_scatter_trend_interpretation: could not evaluate trendLine {expr!r}: {exc}"]
+    expected = float(check["expected"])
+    if not _matches_expected(computed, expected):
+        return [f"check field expected {expected} but the figure's trend line computes {computed}"]
+    text = correct_option.get("text", "")
+    match = _FIRST_NUMBER_RE.search(text)
+    if not match:
+        return [f"correct option text {text!r} does not mention the expected number {expected}"]
+    mentioned = float(match.group())
+    if not _matches_expected(mentioned, expected):
+        return [f"correct option text {text!r} mentions {mentioned}, expected {expected}"]
+    return []
+
+
 def _check_spread_compare(check: dict, correct_option: dict) -> list[str]:
     std_a = statistics.pstdev(check["set_a"])
     std_b = statistics.pstdev(check["set_b"])
@@ -1319,6 +1856,547 @@ def _check_degrees_radians_convert(check: dict, correct_option: dict) -> list[st
     return [f"unknown direction {direction!r}"]
 
 
+def _check_figure_curve_value(check: dict, figure: dict | None, correct_option: dict) -> list[str]:
+    """Recomputes a point on one of the question's own figure curves —
+    never a number copied separately into the check field."""
+    if not isinstance(figure, dict):
+        return ["figure_curve_value check kind requires a \"figure\" on the question"]
+    curves = figure.get("curves", [])
+    curve_idx = check.get("curve")
+    if not isinstance(curve_idx, int) or not isinstance(curves, list) or curve_idx < 0 or curve_idx >= len(curves):
+        return [f"figure_curve_value: curve index {curve_idx!r} out of range"]
+    expr = curves[curve_idx].get("expr") if isinstance(curves[curve_idx], dict) else None
+    if not isinstance(expr, str):
+        return ["figure_curve_value: referenced curve has no \"expr\""]
+    try:
+        computed = _eval_curve_expr(expr, float(check["x"]))
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        return [f"figure_curve_value: could not evaluate curve {expr!r}: {exc}"]
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _check_figure_bar_value(check: dict, figure: dict | None, correct_option: dict) -> list[str]:
+    """Recomputes a value/max/min/difference directly from the question's
+    own figure bars data."""
+    if not isinstance(figure, dict):
+        return ["figure_bar_value check kind requires a \"figure\" on the question"]
+    labels = figure.get("labels", [])
+    values = figure.get("values", [])
+    if not isinstance(labels, list) or not isinstance(values, list) or len(labels) != len(values):
+        return ["figure_bar_value: figure \"labels\"/\"values\" are malformed"]
+    by_label = dict(zip(labels, values))
+    query = check.get("query", "value")
+    if query == "value":
+        bar = check.get("bar")
+        if bar not in by_label:
+            return [f"figure_bar_value: unknown bar {bar!r}"]
+        computed = by_label[bar]
+    elif query == "max":
+        if not values:
+            return ["figure_bar_value: no values to compute a max from"]
+        computed = max(values)
+    elif query == "min":
+        if not values:
+            return ["figure_bar_value: no values to compute a min from"]
+        computed = min(values)
+    elif query == "difference":
+        bar, bar2 = check.get("bar"), check.get("bar2")
+        if bar not in by_label or bar2 not in by_label:
+            return [f"figure_bar_value: unknown bar(s) {bar!r}/{bar2!r}"]
+        computed = abs(by_label[bar] - by_label[bar2])
+    elif query == "range":
+        if not values:
+            return ["figure_bar_value: no values to compute a range from"]
+        computed = max(values) - min(values)
+    else:
+        return [f"figure_bar_value: unknown query {query!r}"]
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _check_figure_table_lookup(check: dict, figure: dict | None, correct_option: dict) -> list[str]:
+    """Recomputes a cell value directly from the question's own figure
+    table data, by (row, column) index."""
+    if not isinstance(figure, dict):
+        return ["figure_table_lookup check kind requires a \"figure\" on the question"]
+    rows = figure.get("rows", [])
+    row_idx, col_idx = check.get("row"), check.get("column")
+    if (
+        not isinstance(rows, list)
+        or not isinstance(row_idx, int)
+        or not isinstance(col_idx, int)
+        or row_idx < 0
+        or row_idx >= len(rows)
+        or not isinstance(rows[row_idx], list)
+        or col_idx < 0
+        or col_idx >= len(rows[row_idx])
+    ):
+        return ["figure_table_lookup: \"row\"/\"column\" index out of range"]
+    cell = rows[row_idx][col_idx]
+    expected = check["expected"]
+    try:
+        cell_value = float(cell)
+        expected_value = float(expected)
+    except (TypeError, ValueError):
+        if str(cell) != str(expected):
+            return [f"figure_table_lookup: table cell is {cell!r}, check expected {expected!r}"]
+    else:
+        if not _matches_expected(cell_value, expected_value):
+            return [f"figure_table_lookup: table cell is {cell_value}, check expected {expected_value}"]
+    correct_text = correct_option.get("text", "")
+    try:
+        option_value = float(correct_text)
+        if not _matches_expected(option_value, float(expected)):
+            raise ValueError
+    except (TypeError, ValueError):
+        if correct_text != str(expected):
+            return [
+                f"correct option text {correct_text!r} does not match computed answer {expected!r}"
+            ]
+    return []
+
+
+def _check_figure_scatter_trend(check: dict, figure: dict | None, correct_option: dict) -> list[str]:
+    """Recomputes a value or slope directly from the question's own
+    figure scatter trendLine."""
+    if not isinstance(figure, dict):
+        return ["figure_scatter_trend check kind requires a \"figure\" on the question"]
+    trend = figure.get("trendLine")
+    if not isinstance(trend, dict) or not isinstance(trend.get("expr"), str):
+        return ["figure_scatter_trend: figure has no \"trendLine\" with an \"expr\""]
+    expr = trend["expr"]
+    query = check.get("query", "value_at_x")
+    try:
+        if query == "value_at_x":
+            computed = _eval_curve_expr(expr, float(check["x"]))
+        elif query == "slope":
+            computed = _eval_curve_expr(expr, 1.0) - _eval_curve_expr(expr, 0.0)
+        else:
+            return [f"figure_scatter_trend: unknown query {query!r}"]
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        return [f"figure_scatter_trend: could not evaluate trendLine {expr!r}: {exc}"]
+    return _check_numeric_result(computed, float(check["expected"]), correct_option)
+
+
+def _segment_length(points: dict, from_label: object, to_label: object) -> float:
+    p1, p2 = points[from_label], points[to_label]
+    return math.sqrt((p1["x"] - p2["x"]) ** 2 + (p1["y"] - p2["y"]) ** 2)
+
+
+def _midpoint(p1: dict, p2: dict) -> tuple[float, float]:
+    return (round((p1["x"] + p2["x"]) / 2, 6), round((p1["y"] + p2["y"]) / 2, 6))
+
+
+def _check_figure_geometry_length(check: dict, figure: dict | None, correct_option: dict) -> list[str]:
+    """Recomputes a length directly from the question's own figure
+    geometry data: either the distance between two labelled points
+    ("from"/"to"), or the total length of a multi-segment path/perimeter
+    ("path", a list of 2+ point labels, consecutive segments summed —
+    include the starting label again at the end to close a polygon)."""
+    if not isinstance(figure, dict):
+        return ["figure_geometry_length check kind requires a \"figure\" on the question"]
+    points = {
+        p.get("label"): p
+        for p in figure.get("points", [])
+        if isinstance(p, dict) and isinstance(p.get("label"), str)
+    }
+    try:
+        if "path" in check:
+            path = check["path"]
+            if not isinstance(path, list) or len(path) < 2:
+                return ["figure_geometry_length: \"path\" must be a list of at least 2 point labels"]
+            unknown = [label for label in path if label not in points]
+            if unknown:
+                return [f"figure_geometry_length: unknown point label(s) in path {unknown!r}"]
+            computed = sum(
+                _segment_length(points, path[i], path[i + 1]) for i in range(len(path) - 1)
+            )
+        else:
+            from_label, to_label = check.get("from"), check.get("to")
+            if from_label not in points or to_label not in points:
+                return [
+                    f"figure_geometry_length: unknown point label(s) {from_label!r}/{to_label!r}"
+                ]
+            computed = _segment_length(points, from_label, to_label)
+    except Exception as exc:  # noqa: BLE001 - reported as a failure, not raised
+        return [f"figure_geometry_length: could not compute distance: {exc}"]
+    return _check_numeric_result(float(computed), float(check["expected"]), correct_option)
+
+
+def _normalize_expr_text(expr: str) -> str:
+    return re.sub(r"\s+", "", expr)
+
+
+def _point_matches(point: object, coords: list[float]) -> bool:
+    return (
+        isinstance(point, dict)
+        and len(coords) == 2
+        and _is_number(point.get("x"))
+        and _is_number(point.get("y"))
+        and _matches_expected(point["x"], coords[0])
+        and _matches_expected(point["y"], coords[1])
+    )
+
+
+def _table_columns(figure: dict) -> list[list[object]]:
+    rows = figure.get("rows", [])
+    if not isinstance(rows, list) or not rows:
+        return []
+    width = max((len(r) for r in rows if isinstance(r, list)), default=0)
+    columns: list[list[object]] = []
+    for col in range(width):
+        column = []
+        for row in rows:
+            if isinstance(row, list) and col < len(row):
+                column.append(row[col])
+        columns.append(column)
+    return columns
+
+
+def _values_match_table_column(values: object, figure: dict) -> bool:
+    if not isinstance(values, list):
+        return False
+    for column in _table_columns(figure):
+        try:
+            column_floats = [float(c) for c in column]
+        except (TypeError, ValueError):
+            continue
+        if len(column_floats) == len(values) and all(
+            _matches_expected(float(v), c) for v, c in zip(values, column_floats)
+        ):
+            return True
+    return False
+
+
+def _check_figure_consistency(figure: dict | None, check: dict) -> list[str]:
+    """For every question with a figure, confirms the check field's own
+    raw numbers (points, values, dimensions) agree with the figure's own
+    data, so the two can never silently drift apart. Self-consistent
+    figure_* check kinds (which read the figure directly) are skipped."""
+    if not isinstance(figure, dict) or not isinstance(check, dict):
+        return []
+    kind = check.get("kind", "solve")
+    failures: list[str] = []
+    fig_kind = figure.get("kind")
+
+    if fig_kind == "graph":
+        curves = figure.get("curves", [])
+        exprs = {
+            _normalize_expr_text(c["expr"])
+            for c in curves
+            if isinstance(c, dict) and isinstance(c.get("expr"), str)
+        }
+        points = figure.get("points", [])
+        if kind in ("parallel_line", "line_property") and isinstance(check.get("expression"), str):
+            if _normalize_expr_text(check["expression"]) not in exprs:
+                failures.append(
+                    f"check expression {check['expression']!r} does not match any curve shown in the figure"
+                )
+        if kind in (
+            "slope_through_points",
+            "perpendicular_slope_through_points",
+            "perpendicular_line_through_points",
+            "line_through_points",
+        ):
+            for key in ("p1", "p2"):
+                coords = check.get(key)
+                if isinstance(coords, list) and not any(
+                    _point_matches(p, coords) for p in points if isinstance(points, list)
+                ):
+                    failures.append(
+                        f"check {key} {coords!r} does not match any plotted point in the figure"
+                    )
+
+    elif fig_kind == "table":
+        if kind in ("statistic_value", "statistic_after_insert") and "values" in check:
+            if not _values_match_table_column(check["values"], figure):
+                failures.append(
+                    f"check \"values\" {check['values']!r} does not match any column of the table"
+                )
+        elif kind == "frequency_table_statistic":
+            if not _values_match_table_column(check.get("values"), figure):
+                failures.append(
+                    f"check \"values\" {check.get('values')!r} does not match any column of the table"
+                )
+            if not _values_match_table_column(check.get("frequencies"), figure):
+                failures.append(
+                    f"check \"frequencies\" {check.get('frequencies')!r} does not match any column of the table"
+                )
+        elif kind in ("spread_compare", "spread_compare_reasoned"):
+            for key in ("set_a", "set_b"):
+                if not _values_match_table_column(check.get(key), figure):
+                    failures.append(
+                        f"check {key!r} {check.get(key)!r} does not match any column of the table"
+                    )
+
+    elif fig_kind == "geometry":
+        points = {
+            p.get("label"): p
+            for p in figure.get("points", [])
+            if isinstance(p, dict) and isinstance(p.get("label"), str)
+        }
+        derivable: set[float] = set()
+        labels = list(points)
+        for i, a in enumerate(labels):
+            for b in labels[i + 1 :]:
+                derivable.add(round(_segment_length(points, a, b), 6))
+        for circle in figure.get("circles", []) or []:
+            if isinstance(circle, dict) and _is_number(circle.get("radius")):
+                derivable.add(round(float(circle["radius"]), 6))
+
+        def _check_len(value: object, where: str) -> None:
+            if not _is_number(value):
+                return
+            if not any(abs(round(float(value), 6) - d) <= 1e-4 for d in derivable):
+                failures.append(
+                    f"{where} {value!r} is not a length or radius derivable from the figure's points/circles"
+                )
+
+        if kind == "composite_area":
+            for shape in check.get("shapes", []) or []:
+                if not isinstance(shape, dict):
+                    continue
+                for field in ("w", "h", "side", "base", "height", "r"):
+                    if field in shape:
+                        _check_len(shape[field], f"composite_area shape {shape.get('type')!r} field {field!r}")
+        elif kind == "similar_triangle_side":
+            for field in ("ratio_to", "ratio_from", "given_side"):
+                if field in check:
+                    _check_len(check[field], f"similar_triangle_side field {field!r}")
+
+    return failures
+
+
+def _prompt_contains_number(prompt: str, value: float) -> bool:
+    token = str(int(value)) if value == int(value) else str(value)
+    pattern = r"(?<![\d.])" + re.escape(token) + r"(?![\d])"
+    return re.search(pattern, prompt) is not None
+
+
+def _check_geometry_visibility(figure: dict | None, check: dict, prompt: str = "") -> list[str]:
+    """Fails a geometry question whose check uses a length/radius that is
+    not actually printed on the figure or stated in the prompt: a value
+    only counts as visible if it is shown as a sideLabel's own text, an
+    automatically-rendered circle radius label, a number stated in the
+    question's prompt text, or (when the figure has showCoordinates true)
+    derivable via the distance formula from two labelled points' visible
+    coordinates. A length that is merely derivable from hidden point
+    coordinates - the points are plotted, but no coordinates or side
+    label are shown, and the value is not stated in the prompt - does NOT
+    count as visible, and must fail."""
+    if not isinstance(figure, dict) or figure.get("kind") != "geometry" or not isinstance(check, dict):
+        return []
+    kind = check.get("kind", "solve")
+    if kind not in ("composite_area", "similar_triangle_side"):
+        return []
+
+    points = {
+        p.get("label"): p
+        for p in figure.get("points", [])
+        if isinstance(p, dict) and isinstance(p.get("label"), str)
+    }
+
+    visible: set[float] = set()
+    for side in figure.get("sideLabels", []) or []:
+        if not isinstance(side, dict):
+            continue
+        try:
+            visible.add(round(float(side.get("text")), 6))
+        except (TypeError, ValueError):
+            continue
+    for circle in figure.get("circles", []) or []:
+        if isinstance(circle, dict) and _is_number(circle.get("radius")):
+            visible.add(round(float(circle["radius"]), 6))
+    if figure.get("showCoordinates") is True:
+        labels = list(points)
+        for i, a in enumerate(labels):
+            for b in labels[i + 1 :]:
+                visible.add(round(_segment_length(points, a, b), 6))
+
+    failures: list[str] = []
+
+    def _check_len(value: object, where: str) -> None:
+        if not _is_number(value):
+            return
+        rounded = round(float(value), 6)
+        if any(abs(rounded - v) <= 1e-4 for v in visible):
+            return
+        if _prompt_contains_number(prompt, float(value)):
+            return
+        failures.append(
+            f"{where} {value!r} is not visible in the figure (no matching sideLabel, "
+            "radius label, showCoordinates reading, or prompt-stated number)"
+        )
+
+    if kind == "composite_area":
+        for shape in check.get("shapes", []) or []:
+            if not isinstance(shape, dict):
+                continue
+            for field in ("w", "h", "side", "base", "height", "r"):
+                if field in shape:
+                    _check_len(shape[field], f"composite_area shape {shape.get('type')!r} field {field!r}")
+    elif kind == "similar_triangle_side":
+        for field in ("ratio_to", "ratio_from", "given_side"):
+            if field in check:
+                _check_len(check[field], f"similar_triangle_side field {field!r}")
+
+    return failures
+
+
+def _check_figure_label_overlap(figure: dict | None) -> list[str]:
+    """Fails a geometry figure that has two sideLabels on the same
+    segment (duplicate/contradictory labelling), or whose labels render
+    at overlapping positions - a side label's position is approximated
+    as its segment's midpoint, a point's position as its own coordinate.
+    Two labels landing on the same spot would overlap on the page even
+    if their text differs."""
+    if not isinstance(figure, dict) or figure.get("kind") != "geometry":
+        return []
+
+    points = {
+        p.get("label"): p
+        for p in figure.get("points", [])
+        if isinstance(p, dict) and isinstance(p.get("label"), str)
+    }
+    side_labels = [s for s in figure.get("sideLabels", []) or [] if isinstance(s, dict)]
+
+    failures: list[str] = []
+
+    seen_segments: dict[frozenset, dict] = {}
+    for side in side_labels:
+        from_label, to_label = side.get("from"), side.get("to")
+        if from_label not in points or to_label not in points:
+            continue
+        segment = frozenset((from_label, to_label))
+        if segment in seen_segments:
+            failures.append(
+                f"segment {from_label!r}-{to_label!r} has two side labels "
+                f"({seen_segments[segment].get('text')!r} and {side.get('text')!r})"
+            )
+        else:
+            seen_segments[segment] = side
+
+    label_positions: list[tuple[str, tuple[float, float]]] = []
+    for label, point in points.items():
+        if _is_number(point.get("x")) and _is_number(point.get("y")):
+            label_positions.append((f"point {label!r}", (round(float(point["x"]), 6), round(float(point["y"]), 6))))
+    for side in side_labels:
+        from_label, to_label = side.get("from"), side.get("to")
+        if from_label not in points or to_label not in points:
+            continue
+        mid = _midpoint(points[from_label], points[to_label])
+        label_positions.append(
+            (f"side label {from_label!r}-{to_label!r} ({side.get('text')!r})", mid)
+        )
+
+    for i, (name_a, pos_a) in enumerate(label_positions):
+        for name_b, pos_b in label_positions[i + 1 :]:
+            if abs(pos_a[0] - pos_b[0]) <= 1e-4 and abs(pos_a[1] - pos_b[1]) <= 1e-4:
+                failures.append(f"{name_a} and {name_b} overlap at the same position")
+
+    return failures
+
+
+def _alt_contains_number(alt: str, value: float) -> bool:
+    token = str(int(value)) if value == int(value) else str(value)
+    pattern = r"(?<![\d.])" + re.escape(token) + r"(?![\d])"
+    return re.search(pattern, alt) is not None
+
+
+def _alt_contains_expr(alt: str, expr: str) -> bool:
+    """Catches both a literal copy of a curve's expr (e.g. "3*x-2") and
+    the equation spelled out in words (e.g. "y = 3x - 2" or "y = 3x minus
+    2") inside a figure's alt text."""
+    normalized_alt = alt.lower().replace(" ", "")
+    normalized_expr = expr.lower().replace(" ", "").replace("*", "")
+    if normalized_expr and normalized_expr in normalized_alt:
+        return True
+    alt_lower = alt.lower()
+    if "x" not in alt_lower or "y" not in alt_lower:
+        return False
+    coefficients = re.findall(r"-?\d+\.?\d*", expr)
+    if not coefficients:
+        return False
+    # A spelled-out equation ("y = 3x minus 2") carries the sign in the
+    # word "minus"/"plus" rather than a literal "-", so match magnitudes.
+    return all(_alt_contains_number(alt_lower, abs(float(c))) for c in coefficients)
+
+
+def _check_figure_alt_leakage(question: dict) -> list[str]:
+    """Fails a question whose figure's alt text gives away the expected
+    answer, or states a graphed curve's/trend line's equation in digits
+    or in words, before the student has solved anything."""
+    figure = question.get("figure")
+    if not isinstance(figure, dict):
+        return []
+    alt = figure.get("alt")
+    if not isinstance(alt, str):
+        return []
+    failures: list[str] = []
+
+    if question.get("type") == "numeric":
+        answer = question.get("answer")
+        if _is_number(answer) and _alt_contains_number(alt, float(answer)):
+            failures.append(f"figure alt text contains the expected numeric answer {answer!r}")
+    else:
+        correct_id = question.get("correctOptionId")
+        matching = [o for o in question.get("options", []) if o.get("id") == correct_id]
+        if matching:
+            try:
+                value = float(matching[0].get("text", ""))
+            except (TypeError, ValueError):
+                value = None
+            if value is not None and _alt_contains_number(alt, value):
+                failures.append(f"figure alt text contains the correct option's value {value!r}")
+
+    if figure.get("kind") == "graph":
+        for curve in figure.get("curves", []) or []:
+            expr = curve.get("expr") if isinstance(curve, dict) else None
+            if isinstance(expr, str) and _alt_contains_expr(alt, expr):
+                failures.append(f"figure alt text appears to state the curve's equation {expr!r}")
+    elif figure.get("kind") == "scatter":
+        trend = figure.get("trendLine")
+        expr = trend.get("expr") if isinstance(trend, dict) else None
+        if isinstance(expr, str) and _alt_contains_expr(alt, expr):
+            failures.append(
+                f"figure alt text appears to state the trend line's equation {expr!r}"
+            )
+
+    return failures
+
+
+def _decimal_places_exceeds(value: float, max_places: int = 4) -> bool:
+    """True if `value` cannot be represented exactly with at most
+    `max_places` decimal digits (e.g. 1/3, which repeats forever)."""
+    rounded = round(value, max_places)
+    return abs(rounded - value) > 1e-9
+
+
+def _check_numeric_decimal_places(answer: float, also_accept: list[float]) -> list[str]:
+    """A numeric answer that needs more than 4 decimal places to state
+    exactly (like 1/3) must list the 3- and 4-decimal rounded and
+    truncated forms of itself in alsoAccept, so a student who types a
+    sensibly rounded answer is not marked wrong."""
+    if not _decimal_places_exceeds(answer):
+        return []
+    sign = -1 if answer < 0 else 1
+    magnitude = abs(answer)
+    required = {
+        round(answer, 3),
+        sign * math.trunc(magnitude * 1000) / 1000,
+        round(answer, 4),
+        sign * math.trunc(magnitude * 10000) / 10000,
+    }
+    accepted = set(also_accept) | {answer}
+    missing = sorted(v for v in required if not any(_matches_expected(v, a) for a in accepted))
+    if missing:
+        return [
+            f"numeric answer {answer!r} needs more than 4 decimal places to state exactly; "
+            f"alsoAccept must include its 3- and 4-decimal rounded and truncated forms "
+            f"(missing {missing!r})"
+        ]
+    return []
+
+
 def iter_lesson_files():
     if not ASSETS_DIR.exists():
         return
@@ -1378,6 +2456,20 @@ def check_roadmap_lesson_files() -> list[str]:
                 "file but is missing from roadmap.json"
             )
 
+    return failures
+
+
+def check_lesson_level_figures() -> list[str]:
+    """Validates the optional lesson-intro-level "figure"/"explorer" field
+    on every lesson file, the same way question-level ones are validated
+    inside check_question()."""
+    failures: list[str] = []
+    for path in iter_lesson_files():
+        with path.open("r", encoding="utf-8") as f:
+            lesson = json.load(f)
+        context = f"{path.relative_to(REPO_ROOT)} lesson {lesson.get('id')!r}"
+        failures.extend(_check_figure_schema(lesson.get("figure"), context))
+        failures.extend(_check_explorer_schema(lesson.get("explorer"), context))
     return failures
 
 
@@ -1446,8 +2538,23 @@ def main() -> int:
     else:
         print("\nLetter-pattern cross-check: PASS")
 
+    figure_failures = check_lesson_level_figures()
+    if figure_failures:
+        print("\nLesson-level figure/explorer cross-check failures:")
+        for failure in figure_failures:
+            print(f"FAIL {failure}")
+    else:
+        print("\nLesson-level figure/explorer cross-check: PASS")
+
     print(f"\n{passed}/{total} questions passed")
-    return 0 if passed == total and not roadmap_failures and not pattern_failures else 1
+    return (
+        0
+        if passed == total
+        and not roadmap_failures
+        and not pattern_failures
+        and not figure_failures
+        else 1
+    )
 
 
 if __name__ == "__main__":

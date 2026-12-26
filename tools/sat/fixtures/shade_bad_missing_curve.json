@@ -1,0 +1,24 @@
+{
+  "id": "fx-shade-bad-missing-curve",
+  "prompt": "The graph shows the line $y = 2x + 1$ with a shaded region. What is the value of y when x = 3?",
+  "options": [
+    { "id": "a", "text": "5" },
+    { "id": "b", "text": "6" },
+    { "id": "c", "text": "7" },
+    { "id": "d", "text": "8" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Substitute x = 3 into the equation.",
+  "explanation": "2 times 3 plus 1 is 7.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "graph",
+    "alt": "A line graph of y = 2x + 1 with a shaded region.",
+    "xRange": [-5, 5],
+    "yRange": [-5, 10],
+    "curves": [{ "expr": "2*x+1" }],
+    "shade": { "curve": 1, "from": -2, "to": 2, "side": "above" }
+  },
+  "check": { "kind": "figure_curve_value", "curve": 0, "x": 3, "expected": 7 }
+}

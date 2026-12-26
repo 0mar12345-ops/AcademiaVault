@@ -1,0 +1,24 @@
+{
+  "id": "fx-scatter-good",
+  "prompt": "The scatter plot's trend line is shown. What value does the trend line predict at x = 5?",
+  "options": [
+    { "id": "a", "text": "4" },
+    { "id": "b", "text": "5" },
+    { "id": "c", "text": "6" },
+    { "id": "d", "text": "7" }
+  ],
+  "correctOptionId": "c",
+  "hint": "Substitute x = 5 into the trend line's equation.",
+  "explanation": "The trend line is y = x + 1, so at x = 5, y = 6.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "scatter",
+    "alt": "A scatter plot with an upward trend line.",
+    "xRange": [0, 10],
+    "yRange": [0, 10],
+    "points": [{ "x": 1, "y": 2 }, { "x": 3, "y": 4 }, { "x": 5, "y": 5 }],
+    "trendLine": { "expr": "x+1" }
+  },
+  "check": { "kind": "figure_scatter_trend", "query": "value_at_x", "x": 5, "expected": 6 }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "fx-geometry-consistency-bad-mismatch",
+  "prompt": "The figure shows a rectangle. What is its area?",
+  "options": [
+    { "id": "a", "text": "12" },
+    { "id": "b", "text": "20" },
+    { "id": "c", "text": "24" },
+    { "id": "d", "text": "35" }
+  ],
+  "correctOptionId": "d",
+  "hint": "Multiply the width by the height.",
+  "explanation": "The rectangle is 7 by 5, so its area is 35.",
+  "difficulty": "easy",
+  "skill": "fixture",
+  "figure": {
+    "kind": "geometry",
+    "alt": "A rectangle with vertices A, B, C, D.",
+    "points": [
+      { "label": "A", "x": 0, "y": 0 },
+      { "label": "B", "x": 6, "y": 0 },
+      { "label": "C", "x": 6, "y": 4 },
+      { "label": "D", "x": 0, "y": 4 }
+    ],
+    "polygons": [{ "points": ["A", "B", "C", "D"] }]
+  },
+  "check": {
+    "kind": "composite_area",
+    "shapes": [{ "type": "rectangle", "w": 7, "h": 5 }],
+    "expected": "35"
+  }
+}

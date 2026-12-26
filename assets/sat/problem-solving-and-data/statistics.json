@@ -1,155 +1,188 @@
 {
   "id": "statistics",
   "title": "Statistics",
-  "intro": "The mean is the sum of all values divided by how many values there are. The median is the middle value when the data is sorted. The range is the largest value minus the smallest value.\n\nWorked example: for the data set 2, 5, 5, 8, the mean is $(2+5+5+8)/4 = 5$, the median is $(5+5)/2 = 5$, and the range is $8-2=6$.\n\nTip: adding a value far from the rest of the data changes the mean a lot, but it changes the median only a little, since the median only cares about position, not distance.",
+  "intro": "The mean is the sum of all values divided by how many values there are. The median is the middle value when the data is sorted. The range is the largest value minus the smallest value. A scatter plot's trend line approximates the relationship between two quantities, and its slope tells you how much one quantity changes for each unit of the other.\n\nWorked example: for the data set 2, 5, 5, 8, the mean is $(2+5+5+8)/4 = 5$, the median is $(5+5)/2 = 5$, and the range is $8-2=6$.\n\nTip: adding a value far from the rest of the data changes the mean a lot, but it changes the median only a little, since the median only cares about position, not distance.",
   "questions": [
     {
       "id": "stat-q1",
       "type": "mc",
-      "skill": "mean",
-      "difficulty": "easy",
-      "prompt": "What is the mean of 4, 7, 9, 12, 18?",
+      "skill": "mean-from-table",
+      "difficulty": "medium",
+      "prompt": "The table shows the number of books read last month by 5 students. What is the mean number of books read?",
       "options": [
-        { "id": "a", "text": "9" },
+        { "id": "a", "text": "7" },
         { "id": "b", "text": "10" },
-        { "id": "c", "text": "14" },
-        { "id": "d", "text": "50" }
+        { "id": "c", "text": "50" },
+        { "id": "d", "text": "14.5" }
       ],
       "correctOptionId": "b",
-      "hint": "Add all the values together, then divide by how many values there are.",
-      "explanation": "The sum is $4+7+9+12+18=50$, and there are 5 values, so the mean is $50/5=10$.",
-      "check": { "kind": "statistic_value", "values": [4, 7, 9, 12, 18], "stat": "mean", "expected": 10 }
+      "hint": "Add all five values together, then divide by 5.",
+      "explanation": "The sum is $3+5+7+9+26=50$, and there are 5 students, so the mean is $50/5=10$.",
+      "figure": {
+        "kind": "table",
+        "alt": "A table of 5 students and the number of books each read: A read 3, B read 5, C read 7, D read 9, E read 26.",
+        "headers": ["Student", "Books read"],
+        "rows": [["A", "3"], ["B", "5"], ["C", "7"], ["D", "9"], ["E", "26"]]
+      },
+      "check": { "kind": "statistic_value", "values": [3, 5, 7, 9, 26], "stat": "mean", "expected": 10 }
     },
     {
       "id": "stat-q2",
-      "type": "mc",
-      "skill": "median",
-      "difficulty": "easy",
-      "prompt": "What is the median of 3, 8, 5, 20, 11?",
-      "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "9.4" },
-        { "id": "c", "text": "17" },
-        { "id": "d", "text": "8" }
-      ],
-      "correctOptionId": "d",
-      "hint": "Sort the values from least to greatest first, then find the middle one.",
-      "explanation": "Sorted, the values are 3, 5, 8, 11, 20, and the middle value is 8.",
-      "check": { "kind": "statistic_value", "values": [3, 8, 5, 20, 11], "stat": "median", "expected": 8 }
+      "type": "numeric",
+      "skill": "frequency-table-weighted-mean",
+      "difficulty": "hard",
+      "prompt": "The frequency table shows the number of days last month with each recorded high temperature. What was the mean high temperature, in degrees, for these days?",
+      "answer": 67,
+      "hint": "Multiply each temperature by its number of days, add those products together, then divide by the total number of days. Do not just average the four listed temperatures.",
+      "explanation": "Weighted total: $60(2) + 65(3) + 70(4) + 75(1) = 120 + 195 + 280 + 75 = 670$. Total days: $2+3+4+1=10$. Mean $= 670/10 = 67$.",
+      "figure": {
+        "kind": "table",
+        "alt": "A frequency table: 60 degrees on 2 days, 65 degrees on 3 days, 70 degrees on 4 days, 75 degrees on 1 day.",
+        "headers": ["Temperature (F)", "Days"],
+        "rows": [["60", "2"], ["65", "3"], ["70", "4"], ["75", "1"]]
+      },
+      "check": {
+        "kind": "frequency_table_statistic",
+        "values": [60, 65, 70, 75],
+        "frequencies": [2, 3, 4, 1],
+        "stat": "mean",
+        "expected": 67
+      }
     },
     {
       "id": "stat-q3",
       "type": "mc",
-      "skill": "range",
-      "difficulty": "easy",
-      "prompt": "What is the range of 22, 9, 15, 30, 17?",
+      "skill": "median-from-table-after-insert",
+      "difficulty": "hard",
+      "prompt": "The table shows the ages of 5 people at a party. If a sixth person, age 50, joins the party, what is the new median age?",
       "options": [
-        { "id": "a", "text": "18.6" },
-        { "id": "b", "text": "17" },
-        { "id": "c", "text": "21" },
-        { "id": "d", "text": "30" }
+        { "id": "a", "text": "26" },
+        { "id": "b", "text": "50" },
+        { "id": "c", "text": "28" },
+        { "id": "d", "text": "27" }
       ],
-      "correctOptionId": "c",
-      "hint": "Subtract the smallest value from the largest value.",
-      "explanation": "The largest value is 30 and the smallest is 9, so the range is $30-9=21$.",
-      "check": { "kind": "statistic_value", "values": [22, 9, 15, 30, 17], "stat": "range", "expected": 21 }
+      "correctOptionId": "d",
+      "hint": "Add the new age to the data set, sort all six ages, then average the two middle values.",
+      "explanation": "Sorted with the new person, the ages are 22, 24, 26, 28, 30, 50. With 6 values, the median is the average of the 3rd and 4th: $(26+28)/2=27$.",
+      "figure": {
+        "kind": "table",
+        "alt": "A table of 5 people and their ages: P1 is 22, P2 is 24, P3 is 26, P4 is 28, P5 is 30.",
+        "headers": ["Person", "Age"],
+        "rows": [["P1", "22"], ["P2", "24"], ["P3", "26"], ["P4", "28"], ["P5", "30"]]
+      },
+      "check": { "kind": "statistic_after_insert", "values": [22, 24, 26, 28, 30], "new_value": 50, "stat": "median", "expected": 27 }
     },
     {
       "id": "stat-q4",
       "type": "mc",
-      "skill": "mean-after-insert",
+      "skill": "scatter-trend-predict-value",
       "difficulty": "medium",
-      "prompt": "A data set of 6, 8, 10, 12 has a mean of 9. If the value 20 is added to the data set, what is the new mean?",
+      "prompt": "The scatter plot shows data with a trend line. Using the trend line, what value does it predict at x = 12?",
       "options": [
-        { "id": "a", "text": "11.2" },
-        { "id": "b", "text": "14" },
-        { "id": "c", "text": "14.5" },
-        { "id": "d", "text": "9" }
+        { "id": "a", "text": "18" },
+        { "id": "b", "text": "15.5" },
+        { "id": "c", "text": "20" },
+        { "id": "d", "text": "17" }
       ],
-      "correctOptionId": "a",
-      "hint": "Add the new value to the sum of the data set, then divide by the new, larger number of values.",
-      "explanation": "The new sum is $6+8+10+12+20=56$, and there are now 5 values, so the new mean is $56/5=11.2$.",
-      "check": { "kind": "statistic_after_insert", "values": [6, 8, 10, 12], "new_value": 20, "stat": "mean", "expected": 11.2 }
+      "correctOptionId": "c",
+      "hint": "Read the trend line's slope and y-intercept from the graph, then substitute x = 12.",
+      "explanation": "The trend line is $y = 1.5x + 2$. At x = 12: $y = 1.5(12) + 2 = 20$.",
+      "figure": {
+        "kind": "scatter",
+        "alt": "A scatter plot of five points clustered around an upward trend line, with no equation given.",
+        "xRange": [0, 14],
+        "yRange": [0, 24],
+        "points": [
+          { "x": 2, "y": 4.8 },
+          { "x": 4, "y": 8.3 },
+          { "x": 6, "y": 10.6 },
+          { "x": 8, "y": 14.4 },
+          { "x": 10, "y": 16.9 }
+        ],
+        "trendLine": { "expr": "1.5*x+2" }
+      },
+      "check": { "kind": "figure_scatter_trend", "query": "value_at_x", "x": 12, "expected": 20 }
     },
     {
       "id": "stat-q5",
       "type": "mc",
-      "skill": "median-after-insert",
-      "difficulty": "medium",
-      "prompt": "A data set of 2, 4, 6, 8 has a median of 5. If the value 100 is added to the data set, what is the new median?",
+      "skill": "scatter-trend-slope-interpretation",
+      "difficulty": "hard",
+      "prompt": "The scatter plot shows the relationship between hours studied and test score, with a trend line. Which statement best describes what the slope of the trend line means in this context?",
       "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "6" },
-        { "id": "c", "text": "54" },
-        { "id": "d", "text": "100" }
+        { "id": "a", "text": "Each additional hour studied is associated with about a 4-point increase in predicted test score." },
+        { "id": "b", "text": "Each additional hour studied is associated with about a 50-point increase in predicted test score." },
+        { "id": "c", "text": "A student who studies for zero hours is predicted to score about 4 points." },
+        { "id": "d", "text": "The slope has no meaningful interpretation in this context." }
       ],
-      "correctOptionId": "b",
-      "hint": "Sort the new, larger data set, then find the middle value.",
-      "explanation": "Sorted, the new data set is 2, 4, 6, 8, 100, and the middle value is 6.",
-      "check": { "kind": "statistic_after_insert", "values": [2, 4, 6, 8], "new_value": 100, "stat": "median", "expected": 6 }
+      "correctOptionId": "a",
+      "hint": "The slope of a trend line is the predicted change in y for each 1-unit increase in x, here, the change in score for each additional hour studied.",
+      "explanation": "The trend line is $y = 4x + 50$, so its slope is 4: each additional hour studied is associated with about a 4-point increase in predicted score. The 50 is the intercept, the predicted score at zero hours studied, not the slope.",
+      "figure": {
+        "kind": "scatter",
+        "alt": "A scatter plot of hours studied versus test score, with an upward trend line and no equation given.",
+        "xRange": [0, 10],
+        "yRange": [40, 100],
+        "points": [
+          { "x": 1, "y": 55.2 },
+          { "x": 3, "y": 60.8 },
+          { "x": 5, "y": 71.4 },
+          { "x": 7, "y": 76.9 },
+          { "x": 9, "y": 87.3 }
+        ],
+        "trendLine": { "expr": "4*x+50" }
+      },
+      "check": { "kind": "figure_scatter_trend_interpretation", "query": "slope", "expected": 4 }
     },
     {
       "id": "stat-q6",
-      "type": "mc",
-      "skill": "range-after-insert",
-      "difficulty": "medium",
-      "prompt": "A data set of 10, 15, 20, 25 has a range of 15. If the value 5 is added to the data set, what is the new range?",
-      "options": [
-        { "id": "a", "text": "5" },
-        { "id": "b", "text": "15" },
-        { "id": "c", "text": "10" },
-        { "id": "d", "text": "20" }
-      ],
-      "correctOptionId": "d",
-      "hint": "Find the new largest and smallest values in the data set, including the one you just added.",
-      "explanation": "The new smallest value is 5 and the largest is still 25, so the new range is $25-5=20$.",
-      "check": { "kind": "statistic_after_insert", "values": [10, 15, 20, 25], "new_value": 5, "stat": "range", "expected": 20 }
+      "type": "numeric",
+      "skill": "weighted-mean-of-two-groups",
+      "difficulty": "hard",
+      "prompt": "Group P has 8 students with a mean score of 72. Group Q has 12 students with a mean score of 82. What is the mean score of all 20 students combined?",
+      "answer": 78,
+      "hint": "Convert each group's mean back into a total sum, add the two sums together, then divide by the combined number of students.",
+      "explanation": "Group P's total is $8 \\times 72 = 576$, and Group Q's total is $12 \\times 82 = 984$. Combined: $(576 + 984) / 20 = 1560 / 20 = 78$.",
+      "check": { "kind": "solve", "equation": "(8*72 + 12*82)/20 = x", "variable": "x", "expected": 78 }
     },
     {
       "id": "stat-q7",
-      "type": "mc",
-      "skill": "compare-standard-deviation",
-      "difficulty": "hard",
-      "prompt": "Data set A is 10, 10, 10, 10 and data set B is 2, 8, 12, 18. Without calculating either standard deviation exactly, which statement is true?",
-      "options": [
-        { "id": "a", "text": "A and B have equal standard deviation" },
-        { "id": "b", "text": "A has a larger standard deviation than B" },
-        { "id": "c", "text": "A has a smaller standard deviation than B" },
-        { "id": "d", "text": "It cannot be determined without more information" }
-      ],
-      "correctOptionId": "c",
-      "hint": "Standard deviation measures how spread out the values are from the mean. One of these data sets has no spread at all.",
-      "explanation": "Every value in A equals the mean, so A has a standard deviation of 0. B's values are spread out around its mean, so A has a smaller standard deviation than B.",
-      "check": {
-        "kind": "spread_compare",
-        "set_a": [10, 10, 10, 10],
-        "set_b": [2, 8, 12, 18],
-        "label_a": "A",
-        "label_b": "B",
-        "expected": "a_smaller"
-      }
+      "type": "numeric",
+      "skill": "find-outlier-from-mean",
+      "difficulty": "very hard",
+      "prompt": "A data set has 6 values: 14, 16, 18, 20, 22, and one more. The mean of all six values is 25. What is the value of the sixth number?",
+      "answer": 60,
+      "hint": "Use the mean to find the total sum of all six values, then subtract the sum of the five known values.",
+      "explanation": "The total sum is $25 \\times 6 = 150$. The five known values sum to $14+16+18+20+22=90$, so the sixth value is $150-90=60$.",
+      "check": { "kind": "solve", "equation": "14+16+18+20+22+x = 25*6", "variable": "x", "expected": 60 }
     },
     {
       "id": "stat-q8",
       "type": "mc",
-      "skill": "compare-standard-deviation-equal-mean",
-      "difficulty": "hard",
-      "prompt": "Data set C is 50, 52, 48, 50 and data set D is 20, 80, 10, 90. Both data sets have the same mean. Which statement is true?",
+      "skill": "spread-compare-same-mean",
+      "difficulty": "medium",
+      "prompt": "Two vending machines, A and B, each recorded the number of sodas sold over the same 4 days, shown in the table. Both machines have a mean of 20 sodas sold per day. Based on the values shown, which machine has more consistent (less spread out) daily sales, and why?",
       "options": [
-        { "id": "a", "text": "C has a smaller standard deviation than D" },
-        { "id": "b", "text": "C and D have equal standard deviation" },
-        { "id": "c", "text": "The means being equal means the standard deviations must be equal too" },
-        { "id": "d", "text": "C has a larger standard deviation than D" }
+        { "id": "a", "text": "Machine A, because its daily values stay close to 20 while Machine B's values vary widely from 20." },
+        { "id": "b", "text": "Machine B, because its highest value (35) is greater than Machine A's highest value (22)." },
+        { "id": "c", "text": "They are equally consistent, since they have the same mean." },
+        { "id": "d", "text": "It cannot be determined without calculating the exact standard deviation." }
       ],
       "correctOptionId": "a",
-      "hint": "Two data sets can share the same mean while having very different amounts of spread around it. Look at how far each set's values are from 50.",
-      "explanation": "C's values stay close to 50, while D's values are spread much farther from 50, so C has a smaller standard deviation than D even though the means are equal.",
+      "hint": "Having the same mean does not mean the same spread. Compare how far each machine's values are from 20.",
+      "explanation": "Machine A's values (18, 19, 21, 22) stay close to the mean of 20. Machine B's values (5, 15, 25, 35) are much more spread out, even though both data sets average to 20. So Machine A is more consistent.",
+      "figure": {
+        "kind": "table",
+        "alt": "A table of sodas sold per day by two machines over 4 days: Machine A 18, 19, 21, 22; Machine B 5, 15, 25, 35.",
+        "headers": ["Day", "Machine A", "Machine B"],
+        "rows": [["1", "18", "5"], ["2", "19", "15"], ["3", "21", "25"], ["4", "22", "35"]]
+      },
       "check": {
-        "kind": "spread_compare",
-        "set_a": [50, 52, 48, 50],
-        "set_b": [20, 80, 10, 90],
-        "label_a": "C",
-        "label_b": "D",
+        "kind": "spread_compare_reasoned",
+        "set_a": [18, 19, 21, 22],
+        "set_b": [5, 15, 25, 35],
+        "label_a": "Machine A",
+        "label_b": "Machine B",
         "expected": "a_smaller"
       }
     }

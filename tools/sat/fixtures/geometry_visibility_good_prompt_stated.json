@@ -1,0 +1,37 @@
+{
+  "id": "fx-geometry-visibility-good-prompt-stated",
+  "prompt": "A square plate with side length 10 has a circular hole of radius 3 cut out of its center, as shown. What is the area of the remaining plate, in terms of $\\pi$?",
+  "options": [
+    { "id": "a", "text": "$100 + 9\\pi$" },
+    { "id": "b", "text": "$100 - 36\\pi$" },
+    { "id": "c", "text": "$91\\pi$" },
+    { "id": "d", "text": "$100 - 9\\pi$" }
+  ],
+  "correctOptionId": "d",
+  "hint": "Find the square's area and the circle's area separately, then subtract the circle's area since it is cut out.",
+  "explanation": "The square's area is $10^2 = 100$. The circle has radius 3, so its area is $\\pi (3)^2 = 9\\pi$. The remaining area is $100 - 9\\pi$.",
+  "difficulty": "hard",
+  "skill": "fixture",
+  "figure": {
+    "kind": "geometry",
+    "alt": "A square with vertices A, B, C, D and a circle of radius 3 centered at O in the middle of the square.",
+    "points": [
+      { "label": "A", "x": 0, "y": 0 },
+      { "label": "B", "x": 10, "y": 0 },
+      { "label": "C", "x": 10, "y": 10 },
+      { "label": "D", "x": 0, "y": 10 },
+      { "label": "O", "x": 5, "y": 5 }
+    ],
+    "polygons": [{ "points": ["A", "B", "C", "D"] }],
+    "circles": [{ "center": "O", "radius": 3 }],
+    "rightAngleMarks": [{ "at": "A" }]
+  },
+  "check": {
+    "kind": "composite_area",
+    "shapes": [
+      { "type": "square", "side": 10 },
+      { "type": "circle", "r": 3, "sign": -1 }
+    ],
+    "expected": "100 - 9*pi"
+  }
+}
